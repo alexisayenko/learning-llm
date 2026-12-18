@@ -23,13 +23,15 @@ point have its say.
 
 [`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs) has 2
 training points and takes the number of epochs as a command-line
-argument (`epoch_max`). With 1,000 epochs that is 2,000 updates.
-The inner loop over the points is one epoch.
+argument (`epochsCount`). With 1,000 epochs that is 2,000
+updates. The inner loop over the points, in the `Train` method,
+is one epoch.
 
 The mistake that showed why: 1,000 updates on (0, 3) and then
 1,000 on (1, 5) ended at about `k = 1`, `b = 4` — right for the
 second point, wrong for the first. With the points taking turns
-the result is `k = 1.998`, `b = 3.001`. See
+the result is `k = 1.998`, `b = 3.001` (printed as `Weight` and
+`Bias`). See
 [gradient descent](gradient-descent.md).
 
 More epochs help only up to a point: by 10,000 the numbers have

@@ -44,7 +44,8 @@ neuron.Weight += LearningRate * error * x;
 ```
 
 With 1,000 [epochs](epoch.md) it reaches `k = 1.998`,
-`b = 3.001` for the line `y = 2x + 3`.
+`b = 3.001` for the line `y = 2x + 3` (printed as `Weight` and
+`Bias`).
 
 Measured on these two points: the final error is about
 `2.2e-16 / rate`. Rate 0.0001 stops 2.2e-12 from `b = 3`, rate

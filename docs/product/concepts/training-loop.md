@@ -42,6 +42,11 @@ naive one: a random nudge ([hill climbing](hill-climbing.md)).
 The loss is the [mean squared error](mean-squared-error.md).
 Introduced in [task-0012](../../tasks/task-0012.md).
 
+The `Train` method of
+[`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs) is the
+same loop with a computed step instead of a random nudge
+([journal chapter 12](../../journal.md#the-loop-predict-compare-adjust)).
+
 `fit-line` and `fit-sine` run it and print the loss history:
 
 | Run | Parameters | Iterations | Final loss |

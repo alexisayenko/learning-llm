@@ -57,7 +57,9 @@ separate [optimizer](optimizer.md) class. Run with
 the epoch count):
 
 ```text
-Epoch max: 1000    Learning rate: 0.01        [k: 1.9976635143676509, b: 3.001454560911526].
+Epoch max: 1000
+Learning rate: 0.01
+Weight: 1.9976635143676509, Bias: 3.001454560911526
 ```
 
 Compare hill climbing on the same line: 256 tries, 42.2% kept.

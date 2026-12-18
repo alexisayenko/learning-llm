@@ -1457,7 +1457,7 @@ dotnet run llm/neural/hello-neuron.cs -- 1000
 ```
 
 The number after `--` is how many epochs to train; the program
-reads it into `epoch_max`. (An epoch is one full pass over the
+reads it into `epochsCount`. (An epoch is one full pass over the
 training data — more on it below.)
 
 It is a .NET 10 *file-based program*: one `.cs` file, no project
@@ -1482,9 +1482,9 @@ flowchart LR
 
 The `Neuron` class *is* the neuron: it holds `Weight` and `Bias`,
 and `Predict` computes its output. `Optimizer.AdjustWeights` is
-how it learns, and `Main` is the training loop around both.
+how it learns, and `Train` is the training loop around both.
 
-The program got here in two refactoring steps. The first version
+The program got here in three refactoring steps. The first version
 kept k and b as loose variables in `Main`.
 
 1. k and b moved into a `Neuron` class, together with the rule
@@ -1494,6 +1494,9 @@ kept k and b as loose variables in `Main`.
    `Optimizer` class. Now the neuron only holds its weights and
    computes the output. Why is explained in "Who adjusts the
    weights?" below.
+3. The loop moved out of `Main` into a `Train` method. Now `Main`
+   reads as three steps: create the neuron, train it, print the
+   result. `Train` is the training loop of chapter 11.
 
 ### Is a neuron a perceptron?
 
@@ -1517,17 +1520,21 @@ perceptron's sibling.
 
 ### The loop: predict, compare, adjust
 
-The whole of training is these lines in `Main`:
+The whole of training is the `Train` method. `Main` calls it as
+`Train(neuron, epochsCount, trainingData)`:
 
 ```csharp
-for (int i = 0; i < epoch_max; i++)
+private static void Train(Neuron neuron, int epochsCount, double[,] trainingData)
 {
-  for (int p = 0; p < training_data.GetLength(0); p++)
+  for (int i = 0; i < epochsCount; i++)
   {
-    var x = training_data[p, 0];
-    var expected = training_data[p, 1];
-    var output = neuron.Predict(x);
-    Optimizer.AdjustWeights(x, expected, output, neuron);
+    for (int p = 0; p < trainingData.GetLength(0); p++)
+    {
+      var x = trainingData[p, 0];
+      var expected = trainingData[p, 1];
+      var output = neuron.Predict(x);
+      Optimizer.AdjustWeights(x, expected, output, neuron);
+    }
   }
 }
 ```
@@ -1552,7 +1559,7 @@ public static void AdjustWeights(double x, double expected, double output, Neuro
 ```
 
 1. **Predict.** `Predict` computes `Weight * x + Bias` with the
-   numbers we have now, and returns the output. `Main` passes it
+   numbers we have now, and returns the output. `Train` passes it
    on to the next step.
 2. **Compare.** `error = expected - output`, the first line of
    `AdjustWeights`. Its sign is the useful part: positive means
@@ -1576,7 +1583,7 @@ by `x`, so changing `k` changes the prediction `x` times as much. At
 with no `if`: there, raising `k` lowers `y`.
 
 `Optimizer.LearningRate` is the *learning rate*, set to `0.01`
-in `Main` before the loop: how much of the error we correct in
+in `Main` before training: how much of the error we correct in
 one step.
 Too large and the numbers jump over the answer; too small and training
 takes long — and, less expected, ends further from the answer
@@ -1630,7 +1637,7 @@ copy of it.
 
 The program then made the split in code. `Neuron` now holds only
 `Weight` and `Bias` and has `Predict(x)`. A separate `Optimizer`
-class has `LearningRate` and `AdjustWeights`, and `Main` passes
+class has `LearningRate` and `AdjustWeights`, and the loop passes
 the output from one to the other.
 
 **Are the error, the loss function and autograd part of the
@@ -1671,11 +1678,16 @@ Three things went wrong on the way. Each one is a lesson.
 
 ### The result
 
-With 1,000 epochs (`epoch_max`) and learning rate 0.01:
+With 1,000 epochs (`epochsCount`) and learning rate 0.01:
 
 ```text
-Epoch max: 1000    Learning rate: 0.01        [k: 1.9976635143676509, b: 3.001454560911526].
+Epoch max: 1000
+Learning rate: 0.01
+Weight: 1.9976635143676509, Bias: 3.001454560911526
 ```
+
+The last line comes from `Neuron.ToString()`: `Weight` is k and
+`Bias` is b.
 
 Not 2 and 3, but off by less than 0.002 at both points. More or
 less close — the same standard as in chapter 11. Other epoch
@@ -1697,7 +1709,8 @@ The same program, run with different epoch counts (learning rate
 | 1,000,000 to 100,000,000 | 1.9999999999999667 | 3.000000000000022 |
 
 (The first four rows are shortened to 6 decimals; the rest show
-every digit the program prints.)
+every digit the program prints. The current program prints k as
+`Weight` and b as `Bias`.)
 
 **Convergence.** The moment the numbers stop changing in any way
 that matters: training has settled on its answer. "The model
@@ -1764,7 +1777,8 @@ each set by hand and run until an epoch changes nothing:
 | 1       | 2                | 2                  | 3                  | 0          | 2.2e-16        |
 
 (`2.2e-11` means 2.2 divided by 10 eleven times:
-0.000000000022.)
+0.000000000022. The current program prints k as `Weight` and b
+as `Bias`.)
 
 **Why.** Training stops when the update `rate * error` is too
 small to change `b`. A `double` near 3 cannot hold every number:

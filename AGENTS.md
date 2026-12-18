@@ -58,7 +58,8 @@ A change that makes a doc wrong fixes that doc in the same commit.
 Task-file updates ship with the work they describe
 ([docs/tasks/README.md](docs/tasks/README.md)).
 Concept notes in [docs/product/concepts/](docs/product/concepts/)
-are written as each concept is learned.
+are written as each concept is learned. [docs/journal.md](docs/journal.md)
+gets an entry per working day: what was done and what was learned.
 
 ## Repo
 

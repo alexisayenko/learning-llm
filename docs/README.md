@@ -141,6 +141,8 @@ and rules):
   verb pattern
 - [`milestones.md`](milestones.md) — dated project events
   (extracts to `milestones/` when entries accrue)
+- [`journal.md`](journal.md) — running log of what was done and
+  learned, newest first
 - [`release/README.md`](release/README.md) — per-release checklist,
   store metadata and legal-page drafts
 - [`tasks/README.md`](tasks/README.md) — task spec + frontmatter
@@ -181,6 +183,7 @@ docs/
 │   ├── compliance.md                   # external obligations
 │   └── budget.md                       # out-of-pocket costs
 ├── content/                            # entry: content/README.md
+├── journal.md                          # running log: done + learned
 ├── milestones.md                       # dated project events
 ├── product/                            # entry: product/README.md
 │   ├── concepts/                       # entry: concepts/README.md

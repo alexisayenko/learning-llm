@@ -938,15 +938,19 @@ A line is a very simple object. Still, a complicated path can be
 drawn as a chain of straight segments joined end to end — a
 *polygonal chain*.
 
-```text
-y                         y
-|     .-''-.              |      ____
-|   .'      '.            |     /    \
-|  /          \           |    /      \
-| /            '.         |   /        `-.
-+----------------> x      +----------------> x
-  a smooth curve            a chain of 4 segments
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#1f77b4, #d62728"}}}}%%
+xychart-beta
+    title "A smooth curve and a chain of 4 segments"
+    x-axis "x" [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8]
+    y-axis "y" 0 --> 18
+    line [0, 3.75, 7, 9.75, 12, 13.75, 15, 15.75, 16, 15.75, 15, 13.75, 12, 9.75, 7, 3.75, 0]
+    line [0, 3, 6, 9, 12, 13, 14, 15, 16, 15, 14, 13, 12, 9, 6, 3, 0]
 ```
+
+The blue line is the smooth curve; the red line is the chain,
+which touches the curve at its 5 knots and runs straight between
+them.
 
 With enough segments the chain comes as close to the curve as you
 like. It is exact only when the path is already made of straight
@@ -1020,6 +1024,59 @@ everything, we need to know in which direction to nudge each
 parameter to make the loss smaller. That is *gradient descent*,
 and computing those directions is the job of autograd
 ([task-0004](tasks/task-0004.md)).
+
+### A more complex path: many lines, many numbers
+
+Now a harder path: a sine wave, `y = sin(x)` for `x` from 0 to
+2π. No single `y = kx + b` fits it. So we give up smoothness and
+draw it as a polygonal chain, as in "From one line to any curve"
+above. The x-axis labels are in degrees (360 degrees = 2π) to
+keep them short.
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#1f77b4, #d62728"}}}}%%
+xychart-beta
+    title "A sine wave and a chain of 8 segments"
+    x-axis "x, degrees" [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 360]
+    y-axis "y" -1.2 --> 1.2
+    line [0, 0.26, 0.5, 0.71, 0.87, 0.97, 1, 0.97, 0.87, 0.71, 0.5, 0.26, 0, -0.26, -0.5, -0.71, -0.87, -0.97, -1, -0.97, -0.87, -0.71, -0.5, -0.26, 0]
+    line [0, 0.24, 0.47, 0.71, 0.8, 0.9, 1, 0.9, 0.8, 0.71, 0.47, 0.24, 0, -0.24, -0.47, -0.71, -0.8, -0.9, -1, -0.9, -0.8, -0.71, -0.47, -0.24, 0]
+```
+
+The blue line is the sine wave; the red line is the chain, with
+a knot on the curve every 45 degrees.
+
+Each segment is its own line, so it needs its own `k` and `b`
+(here `x` is in radians, as in `sin(x)`):
+
+| segment, degrees | `k`   | `b`   |
+|------------------|------:|------:|
+| 0 to 45          | 0.90  | 0.00  |
+| 45 to 90         | 0.37  | 0.41  |
+| 90 to 135        | -0.37 | 1.59  |
+| 135 to 180       | -0.90 | 2.83  |
+| 180 to 225       | -0.90 | 2.83  |
+| 225 to 270       | -0.37 | 0.76  |
+| 270 to 315       | 0.37  | -2.76 |
+| 315 to 360       | 0.90  | -5.66 |
+
+Two rows match by luck: the sine wave is symmetric around 180
+degrees, so the chain does not bend there. In general every
+segment has its own pair: 8 segments are 16 numbers to find, `N`
+segments are `2N`. More segments give a closer fit and more
+parameters. This is why real models have so many of them.
+
+It also makes the wall above concrete. Brute force over 16
+numbers with 100 candidate values each is 100^16 = 10^32 tries —
+hopeless already, for one small wave. Hence gradient descent
+([task-0004](tasks/task-0004.md)).
+
+An honest note: a neural network does not store the segments as
+"if `x` is in this range, use this line". It adds up bent lines —
+a line followed by ReLU — and each neuron adds one kink; the sum
+comes out as the same kind of polygonal chain. The count grows
+the same way: more kinks, more parameters. It is built in
+[task-0005](tasks/task-0005.md).
 
 ## What comes next
 

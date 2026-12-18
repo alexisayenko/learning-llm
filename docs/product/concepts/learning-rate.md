@@ -33,13 +33,14 @@ undoes what the others taught.
 
 ## In this project
 
-`LearningRate = 0.01` in
-[`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs), where
-`Weight` is k and `Bias` is b:
+`Optimizer.LearningRate = 0.01` in
+[`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs). The
+rate is a property of the `Optimizer` class, and its
+`AdjustWeights` uses it, where `Weight` is k and `Bias` is b:
 
 ```text
-Bias += LearningRate * error;
-Weight += LearningRate * error * x;
+neuron.Bias += LearningRate * error;
+neuron.Weight += LearningRate * error * x;
 ```
 
 With 1,000 [epochs](epoch.md) it reaches `k = 1.998`,

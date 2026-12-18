@@ -42,14 +42,14 @@ already here, outside the main solution:
 [`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs) is
 exactly one neuron — one input `x`, one weight `k`, one bias `b`,
 no bend, two parameters. Its `Neuron` class is the neuron, with
-k as `Weight` and b as `Bias`: `Predict` computes the output,
-`AdjustWeights` is how it learns, and `Main` is the training
-loop around it
+k as `Weight` and b as `Bias`, and `Predict(x)` computes the
+output. `Main` is the training loop around it
 ([journal chapter 12](../../journal.md#what-we-have-here-is-one-neuron)).
 In the standard design a neuron only holds its weights and
 computes the output; it does not train itself. Adjusting the
-weights is the job of an [optimizer](optimizer.md). Ours adjusts
-itself, which is fine for one neuron.
+weights is the job of an [optimizer](optimizer.md). Ours follows
+that: the adjusting is in a separate `Optimizer` class, in
+`Optimizer.AdjustWeights`.
 Many such neurons, with bends, come with
 [task-0005](../../tasks/task-0005.md).
 

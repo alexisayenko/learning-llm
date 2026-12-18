@@ -48,10 +48,11 @@ wastes nothing: every step moves every parameter the right way.
 
 [`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs), a
 single hand-written file: two points of `y = 2x + 3`, (0, 3) and
-(1, 5), start at `k = 0`, `b = 0`, `LearningRate = 0.01`, 1,000
-[epochs](epoch.md). In the code a `Neuron` class holds k as
-`Weight` and b as `Bias`; its `AdjustWeights` method is the two
-update lines. Run with
+(1, 5), start at `k = 0`, `b = 0`,
+`Optimizer.LearningRate = 0.01`, 1,000 [epochs](epoch.md). In
+the code a `Neuron` class holds k as `Weight` and b as `Bias`;
+the two update lines are in `Optimizer.AdjustWeights`, a
+separate [optimizer](optimizer.md) class. Run with
 `dotnet run llm/neural/hello-neuron.cs -- 1000` (the number is
 the epoch count):
 

@@ -21,6 +21,15 @@ two into an update. The simplest rule is
 [gradient descent](gradient-descent.md):
 `parameter -= rate * gradient`.
 
+The four are separate pieces, and each passes its result on:
+
+| Piece | Gets | Gives |
+|-------|------|-------|
+| model | input | output |
+| loss function | output, expected | loss |
+| autograd | loss | a gradient for each weight |
+| optimizer | gradients, learning rate | updated weights |
+
 The [learning rate](learning-rate.md) is a setting of the
 optimizer, not of the model.
 
@@ -32,29 +41,32 @@ the rule can be changed without touching the model.
 
 ## In this project
 
-There is no separate optimizer yet. In
-[`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs) the
-neuron adjusts itself: `AdjustWeights` is the optimizer step,
-and `LearningRate` is a property of `Neuron`.
+[`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs) has a
+static `Optimizer` class, separate from `Neuron`. It holds
+`LearningRate`, and its
+`AdjustWeights(x, expected, output, neuron)` is the optimizer
+step:
 
 ```text
-Bias += LearningRate * error;
-Weight += LearningRate * error * x;
+var error = expected - output;
+neuron.Bias += LearningRate * error;
+neuron.Weight += LearningRate * error * x;
 ```
 
 Here `error` is `expected - output` for one point. The loss
 itself (the error squared) is never computed. Its slope, the
 gradient, is `-2 * error` for `Bias` and `-2 * error * x` for
-`Weight`; the two lines step against it, with the 2 folded into
-the learning rate.
+`Weight`; the two update lines step against it, with the 2
+folded into the learning rate.
 
-That is fine for one neuron, and the program is left that way.
-One consequence shows in the code: `Predict` is handed the
-expected answer, which a model does not need to compute an
-output, only so that `AdjustWeights` can use it later
+So this `Optimizer` does three jobs in three lines: the error
+(the loss function's part), the "times `x`" (autograd's part,
+done by hand) and the update. That is fine for one neuron. A
+strict optimizer receives the gradients ready-made and only
+applies them
 ([journal chapter 12](../../journal.md#who-adjusts-the-weights)).
 
-The split is planned: autograd in
+The rest of the split is planned: autograd in
 [task-0004](../../tasks/task-0004.md), and the MLP of
 [task-0005](../../tasks/task-0005.md) is trained by a separate
 update step.

@@ -1480,15 +1480,20 @@ flowchart LR
   and can only ever draw a straight line;
 - two parameters in total.
 
-The `Neuron` class *is* the neuron. `Predict` computes its
-output, `AdjustWeights` is how it learns, and `Main` is the
-training loop around it.
+The `Neuron` class *is* the neuron: it holds `Weight` and `Bias`,
+and `Predict` computes its output. `Optimizer.AdjustWeights` is
+how it learns, and `Main` is the training loop around both.
 
-The first version of the program kept k and b as loose variables
-in `Main`. Moving them into a `Neuron` class puts the numbers and
-the rule that changes them in one place. That is what makes it
-possible to have many neurons later
-([task-0005](tasks/task-0005.md)).
+The program got here in two refactoring steps. The first version
+kept k and b as loose variables in `Main`.
+
+1. k and b moved into a `Neuron` class, together with the rule
+   that changes them. That is what makes it possible to have many
+   neurons later ([task-0005](tasks/task-0005.md)).
+2. The adjusting moved out of the neuron into a separate
+   `Optimizer` class. Now the neuron only holds its weights and
+   computes the output. Why is explained in "Who adjusts the
+   weights?" below.
 
 ### Is a neuron a perceptron?
 
@@ -1521,65 +1526,67 @@ for (int i = 0; i < epoch_max; i++)
   {
     var x = training_data[p, 0];
     var expected = training_data[p, 1];
-
-    neuron.Predict(x, expected);
-    neuron.AdjustWeights();
+    var output = neuron.Predict(x);
+    Optimizer.AdjustWeights(x, expected, output, neuron);
   }
 }
 ```
 
-and the two methods of `Neuron` that they call:
+and the two methods that they call, one in `Neuron` and one in
+`Optimizer`:
 
 ```csharp
-public void Predict(double x, double expected)
+// in Neuron
+public double Predict(double x)
 {
-  output = Weight * x + Bias;
-  this.x = x;
-  this.expected = expected;
+  return Weight * x + Bias;
 }
 
-public void AdjustWeights()
+// in Optimizer
+public static void AdjustWeights(double x, double expected, double output, Neuron neuron)
 {
   var error = expected - output;
-  Bias += LearningRate * error;
-  Weight += LearningRate * error * x;
+  neuron.Bias += LearningRate * error;
+  neuron.Weight += LearningRate * error * x;
 }
 ```
 
 1. **Predict.** `Predict` computes `Weight * x + Bias` with the
-   numbers we have now, and keeps the output, `x` and `expected`
-   for the next step.
+   numbers we have now, and returns the output. `Main` passes it
+   on to the next step.
 2. **Compare.** `error = expected - output`, the first line of
    `AdjustWeights`. Its sign is the useful part: positive means
    the prediction is too low, negative means too high.
-3. **Adjust.** Move `Bias` and `Weight` a little, using the
-   error.
+3. **Adjust.** Move `neuron.Bias` and `neuron.Weight` a little,
+   using the error.
 
 ### The adjust rule, and why it works
 
-`Bias += LearningRate * error;` — raising `b` raises `y`. So when
-the prediction is too low (positive error) `b` must go up, and
+`neuron.Bias += LearningRate * error;` — raising `b` raises `y`.
+So when the prediction is too low (positive error) `b` must go up, and
 when it is too high, down. The sign of the error already says which,
 so no `if` is needed. The step is proportional to the error: a
 big error gives a big step, a small error a small one. Near the
 answer the steps shrink by themselves, and the number settles.
 
-`Weight += LearningRate * error * x;` — `k` is multiplied by `x`,
-so changing `k` changes the prediction `x` times as much. At
+`neuron.Weight += LearningRate * error * x;` — `k` is multiplied
+by `x`, so changing `k` changes the prediction `x` times as much. At
 `x = 0` it has no effect at all: that point says nothing about
 `k`, and its nudge is zero. A negative `x` turns the direction around, again
 with no `if`: there, raising `k` lowers `y`.
 
-`LearningRate` is the *learning rate*, set to `0.01` in `Main`
-before the loop: how much of the error we correct in one step.
+`Optimizer.LearningRate` is the *learning rate*, set to `0.01`
+in `Main` before the loop: how much of the error we correct in
+one step.
 Too large and the numbers jump over the answer; too small and training
 takes long — and, less expected, ends further from the answer
 (measured at the end of this chapter).
 
 ### Who adjusts the weights?
 
-A fair question about the `Neuron` class: does the neuron adjust
-its own weights, or does it only keep them?
+A fair question about the first `Neuron` class, which had its
+own `AdjustWeights` method: does the neuron adjust its own
+weights, or does it only keep them?
 
 In the standard design it only keeps them and computes the
 output. Adjusting is someone else's job. Training is split into
@@ -1587,10 +1594,10 @@ four roles:
 
 | Role | Standard name | In our program |
 |------|---------------|----------------|
-| holds the weights, computes the output | *model* (neuron, layer) | `Weight`, `Bias`, `Predict` |
-| measures how wrong the output is | *loss function* | only the error, `expected - output`; the loss is never computed |
-| works out which way to nudge each weight | *autograd* (backpropagation) | the "times `x`" reasoning above, done by hand |
-| applies the nudge | *optimizer* | `AdjustWeights` |
+| holds the weights, computes the output | *model* (neuron, layer) | `Neuron`: `Weight`, `Bias`, `Predict` |
+| measures how wrong the output is | *loss function* | only the error, `expected - output`, computed inside `Optimizer.AdjustWeights`; the loss is never computed |
+| works out which way to nudge each weight | *autograd* (backpropagation) | the "times `x`" reasoning above, done by hand, also inside `AdjustWeights` |
+| applies the nudge | *optimizer* | `Optimizer.AdjustWeights`, with `Optimizer.LearningRate` |
 
 **Error or loss?** Not the same thing. The *error* is
 `expected - output` for one point, and it has a sign: positive
@@ -1612,17 +1619,37 @@ Two things follow from the split:
   neuron. It says how big a step to take, and taking the step is
   the optimizer's work.
 - **The neuron should not need the expected answer.** To compute
-  an output it needs only `x`. In our program `Predict` is handed
-  `expected` only so that `AdjustWeights` can use it later.
+  an output it needs only `x`. The first `Predict` was handed
+  `expected` too, only so that `AdjustWeights` could use it
+  later.
 
-Our version, where the neuron adjusts itself, is fine for one
-neuron. The split pays off with thousands of them: one optimizer
-updates them all with the same rule, and no neuron has to carry
-its own copy of it.
+A neuron that adjusts itself is fine when there is only one. The
+split pays off with thousands of them: one optimizer updates
+them all with the same rule, and no neuron has to carry its own
+copy of it.
 
-The program is left as it was written; nothing here changes it.
-Autograd comes in [task-0004](tasks/task-0004.md), and the MLP of
-[task-0005](tasks/task-0005.md) uses the split.
+The program then made the split in code. `Neuron` now holds only
+`Weight` and `Bias` and has `Predict(x)`. A separate `Optimizer`
+class has `LearningRate` and `AdjustWeights`, and `Main` passes
+the output from one to the other.
+
+**Are the error, the loss function and autograd part of the
+optimizer?** No. In the standard design they are four separate
+pieces, and each passes its result to the next:
+
+| Piece | Gets | Gives |
+|-------|------|-------|
+| model | input | output |
+| loss function | output, expected | loss |
+| autograd | loss | a gradient for each weight |
+| optimizer | gradients, learning rate | updated weights |
+
+Our `Optimizer.AdjustWeights` does the last three jobs in its
+three lines: the error, the "times `x`", and the update. That is
+fine for one neuron. A strict optimizer receives the gradients
+ready-made and only applies them. The autograd piece is built in
+[task-0004](tasks/task-0004.md), and the MLP of
+[task-0005](tasks/task-0005.md) uses the full split.
 
 ### Mistakes worth making
 

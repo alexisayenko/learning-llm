@@ -2,11 +2,11 @@
 
 class HelloNeuron
 {
-  static double[,] training_data = new double[,] { { 0, 3 }, { 1, 5 } };
+  static double[,] trainingData = new double[,] { { 0, 3 }, { 1, 5 } };
 
   static void Main(string[] args)
   {
-    var epoch_max = int.Parse(args[0]);
+    var epochsCount = int.Parse(args[0]);
 
     var neuron = new Neuron();
     neuron.Weight = 0.0;
@@ -14,18 +14,25 @@ class HelloNeuron
 
     Optimizer.LearningRate = 0.01;
 
-    for (int i = 0; i < epoch_max; i++)
+    Train(neuron, epochsCount, trainingData);
+
+    Console.WriteLine($"Epochs: {epochsCount}");
+    Console.WriteLine($"Learning rate: {Optimizer.LearningRate}");
+    Console.WriteLine(neuron);
+  }
+
+  private static void Train(Neuron neuron, int epochsCount, double[,] trainingData)
+  {
+    for (int i = 0; i < epochsCount; i++)
     {
-      for (int p = 0; p < training_data.GetLength(0); p++)
+      for (int p = 0; p < trainingData.GetLength(0); p++)
       {
-        var x = training_data[p, 0];
-        var expected = training_data[p, 1];
+        var x = trainingData[p, 0];
+        var expected = trainingData[p, 1];
         var output = neuron.Predict(x);
         Optimizer.AdjustWeights(x, expected, output, neuron);
       }
     }
-
-    Console.WriteLine($"Epoch max: {epoch_max}\tLearning rate: {Optimizer.LearningRate}\t\t[k: {neuron.Weight}, b: {neuron.Bias}].");
   }
 }
 
@@ -38,11 +45,10 @@ static class Optimizer
   /// </summary>
   public static void AdjustWeights(double x, double expected, double output, Neuron neuron)
   {
-    // Error: how far the predicted output is from the expected one. The loss would be its square.
+    // Error: how far off the prediction is.
     var error = expected - output;
 
-    // Gradient (what autograd would compute): error for the bias, error * x for the weight.
-    // Update (the optimizer's own job): step each one by LearningRate in that direction.
+    // Move the bias and the weight a small step toward the right answer.
     neuron.Bias += LearningRate * error;
     neuron.Weight += LearningRate * error * x;
   }
@@ -77,5 +83,10 @@ class Neuron
   public double Predict(double x)
   {
     return Weight * x + Bias;
+  }
+
+  public override string ToString()
+  {
+    return $"Weight: {Weight}, Bias: {Bias}";
   }
 }

@@ -38,10 +38,11 @@ static class Optimizer
   /// </summary>
   public static void AdjustWeights(double x, double expected, double output, Neuron neuron)
   {
-    // Loss function. Calculate the error between the expected output and the predicted output.
+    // Error: how far the predicted output is from the expected one. The loss would be its square.
     var error = expected - output;
 
-    // Autograd. Update the bias and weight of the neuron using gradient descent
+    // Gradient (what autograd would compute): error for the bias, error * x for the weight.
+    // Update (the optimizer's own job): step each one by LearningRate in that direction.
     neuron.Bias += LearningRate * error;
     neuron.Weight += LearningRate * error * x;
   }

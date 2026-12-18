@@ -1,0 +1,65 @@
+# CLAUDE.md
+
+Fast-path context for Claude Code. Full human-oriented docs:
+[docs/](docs/). `AGENTS.md` mirrors this file; both are kept in step.
+
+## Key principle
+
+> Learn by building — every LLM concept gets a naive, self-made
+> implementation.
+
+Academic research only. Understanding beats performance: a piece
+earns its place by explaining a concept, not by being fast, clever
+or production-grade. Anything that hides the mechanism behind a
+library gets cut.
+
+## Product
+
+A learning project: a naive, self-made ("poor man's") LLM built
+step by step to understand how LLMs work. No users, no
+monetization. Concepts to cover: LLM / AI, machine learning, neural
+network, transformer, text corpus, token, tokenizer, vocabulary,
+context, tensor, vector database, stochastic vs deterministic —
+full list in [docs/product/README.md](docs/product/README.md).
+
+## Tech stack
+
+C# / .NET, no ML libraries for now — foundational concepts are
+implemented by hand. No deploy targets.
+
+## Project-meta
+
+General infrastructure work, releases and store uploads go through a
+[project-meta](https://github.com/alexisayenko/project-meta) session,
+not this project's session. Details:
+[docs/README.md](docs/README.md#project-meta).
+
+## Working in a shared checkout
+
+[TODO: delete if only one session ever works in this checkout.]
+Several sessions may work in this one checkout at once:
+
+- Run `git status` first; files already modified or untracked belong
+  to other work — never edit, stage or commit them.
+- Stage explicit paths only (`git add <file>`), never `git add -A`
+  or `git add .`.
+- Never `git stash pop` / `apply` blindly — an old, unrelated stash
+  may sit in the list.
+
+## Docs change with code
+
+A change that makes a doc wrong fixes that doc in the same commit.
+Task-file updates ship with the work they describe
+([docs/tasks/README.md](docs/tasks/README.md)).
+
+## Repo
+
+[alexisayenko/learning-llm](https://github.com/alexisayenko/learning-llm)
+(public, SSH).
+
+## Where to look for more
+
+- [README.md](README.md) — repo entry point + structure
+- [docs/README.md](docs/README.md) — docs subtree map
+- [docs/tech/ci-cd.md](docs/tech/ci-cd.md) — CI/CD playbook
+- [TODO: add project-specific docs as they land]

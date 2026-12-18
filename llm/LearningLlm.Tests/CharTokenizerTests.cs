@@ -21,7 +21,7 @@ public class CharTokenizerTests
     [Fact]
     public void Round_trip_returns_the_whole_corpus_text()
     {
-        var corpus = Corpus.Load(Path.Combine(AppContext.BaseDirectory, "data", "sample.txt"));
+        var corpus = Corpus.Load(Path.Combine(AppContext.BaseDirectory, "data", "sample.normalized.txt"));
         var tokenizer = TokenizerFor(corpus.Text);
 
         Assert.True(corpus.Length > 0);

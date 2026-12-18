@@ -25,13 +25,21 @@ plain-text file into memory as a single string and exposes its
 length in characters. Introduced in
 [task-0001](../../tasks/task-0001.md).
 
-- The corpus path is the first command-line argument; the default
-  is the small placeholder `llm/data/sample.txt`.
+- Two files, two steps. The **raw source** is the text as it was
+  found. The **normalized text corpus** is what the `normalize`
+  command writes from it after
+  [text normalization](text-normalization.md), as a separate file
+  (`book.txt` to `book.normalized.txt`). The model only ever sees
+  the second one.
+- The `tokenize` command reads a normalized text corpus as is and
+  feeds the [vocabulary](vocabulary.md) and the
+  [tokenizer](tokenizer.md). Its path is the argument after the
+  command; the default is the small placeholder
+  `llm/data/sample.normalized.txt`, generated from the raw
+  `llm/data/sample.txt`.
 - The working corpus is a Russian text of about 135k characters.
-  It is kept local and gitignored — it is not part of the repo.
-- Before use the text goes through
-  [text normalization](text-normalization.md), then feeds the
-  [vocabulary](vocabulary.md) and the [tokenizer](tokenizer.md).
+  Both its raw and normalized files are kept local and
+  gitignored — they are not part of the repo.
 
 ## Example
 

@@ -1,7 +1,8 @@
 # Text normalization
 
-Cleaning the [corpus](text-corpus.md) before tokenizing, so that
-variants of the same thing become one [token](token.md).
+Cleaning a raw source text before tokenizing, so that variants of
+the same thing become one [token](token.md). The result is the
+normalized [text corpus](text-corpus.md).
 
 ## What it is
 
@@ -19,8 +20,16 @@ case, Latin words, digits. It is a trade, not a free win.
 
 ## In this project
 
+Normalization is its own pipeline step with its own output file.
+The `normalize` command
+([`NormalizeStep`](../../../llm/LearningLlm/NormalizeStep.cs))
+reads a raw source file and writes a **normalized text corpus**
+file next to it (`book.txt` to `book.normalized.txt`), so the
+normalized text can be opened and read. The tokenizer then reads
+that file and never normalizes anything itself.
+
 [`TextNormalizer`](../../../llm/LearningLlm/TextNormalizer.cs)
-applies these steps in order (added as part of
+applies these rules in order (added as part of
 [task-0001](../../tasks/task-0001.md)):
 
 1. Lowercase everything.
@@ -33,7 +42,7 @@ applies these steps in order (added as part of
 
 The result has at most 42 distinct characters (33 letters,
 2 whitespace, 7 punctuation) — down from 116 in the raw local
-corpus. The `--raw` flag skips normalization.
+corpus. To skip normalization, run `tokenize` on the raw file.
 
 ## Example
 

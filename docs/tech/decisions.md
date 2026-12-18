@@ -30,8 +30,9 @@ can neither read nor produce them.
 - Letters and space only (34 tokens) — simpler still, but text
   loses sentence and line boundaries.
 
-**How.** `TextNormalizer` runs before the vocabulary is built;
-`--raw` skips it. Concept note:
+**How.** `TextNormalizer` runs as its own `normalize` step, which
+writes a normalized text corpus file; the vocabulary is built
+from that file. Concept note:
 [text normalization](../product/concepts/text-normalization.md).
 
 Revisit when the tokenizer moves to subwords

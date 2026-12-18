@@ -1,42 +1,54 @@
 using LearningLlm;
 
-const string RawFlag = "--raw";
+const string Usage = """
+    Usage:
+      normalize <input> [output]   raw source file -> normalized text corpus file
+                                   (default output: <input name>.normalized<.ext>)
+      tokenize [corpus]            normalized text corpus file -> vocabulary + token ids
+                                   (default corpus: data/sample.normalized.txt)
+    """;
 
-var raw = args.Contains(RawFlag);
-var positional = args.Where(argument => argument != RawFlag).ToArray();
-var corpusPath = ResolvePath(positional.Length > 0 ? positional[0] : Path.Combine("data", "sample.txt"));
-
-var loaded = Corpus.Load(corpusPath);
-var corpus = raw ? loaded : new Corpus(TextNormalizer.Normalize(loaded.Text));
-var vocabulary = new Vocabulary(corpus.Text);
-var tokenizer = new CharTokenizer(vocabulary);
-
-Console.WriteLine($"Corpus:          {corpusPath}");
-
-if (raw)
+return args switch
 {
-    Console.WriteLine($"Corpus size:     {corpus.Length} characters (raw, not normalized)");
-}
-else
+    ["normalize", var input] => Normalize(input, null),
+    ["normalize", var input, var output] => Normalize(input, output),
+    ["tokenize"] => Tokenize(Path.Combine("data", "sample.normalized.txt")),
+    ["tokenize", var corpus] => Tokenize(corpus),
+    [] or ["--help"] => PrintUsage(exitCode: 0),
+    _ => PrintUsage(exitCode: 1)
+};
+
+static int Normalize(string inputPath, string? outputPath)
 {
-    Console.WriteLine($"Corpus size:     {loaded.Length} characters before normalization");
-    Console.WriteLine($"Normalized size: {corpus.Length} characters");
+    if (!File.Exists(inputPath))
+        return FileNotFound(inputPath);
+
+    NormalizeStep.Run(inputPath, outputPath, Console.Out);
+    return 0;
 }
 
-Console.WriteLine($"Vocabulary size: {vocabulary.Size} tokens");
-Console.WriteLine($"Vocabulary:      {string.Join(' ', vocabulary.Characters.Select(Escape.Visible))}");
-Console.WriteLine();
+static int Tokenize(string corpusPath)
+{
+    corpusPath = ResolvePath(corpusPath);
 
-var sample = corpus.Text[..Math.Min(60, corpus.Length)];
-var sampleIds = tokenizer.Encode(sample);
+    if (!File.Exists(corpusPath))
+        return FileNotFound(corpusPath);
 
-Console.WriteLine($"Sample text:     {Escape.Visible(sample)}");
-Console.WriteLine($"Encoded:         {string.Join(' ', sampleIds)}");
-Console.WriteLine($"Decoded:         {Escape.Visible(tokenizer.Decode(sampleIds))}");
-Console.WriteLine();
+    TokenizeStep.Run(corpusPath, Console.Out);
+    return 0;
+}
 
-var roundTrip = tokenizer.Decode(tokenizer.Encode(corpus.Text)) == corpus.Text;
-Console.WriteLine($"Whole corpus round trip matches: {roundTrip}");
+static int PrintUsage(int exitCode)
+{
+    Console.WriteLine(Usage);
+    return exitCode;
+}
+
+static int FileNotFound(string path)
+{
+    Console.Error.WriteLine($"File not found: {Path.GetFullPath(path)}");
+    return 1;
+}
 
 // `dotnet run --project` keeps the caller's working directory, so a relative
 // path that is not found there falls back to the copy next to the binary.

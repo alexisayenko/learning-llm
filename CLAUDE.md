@@ -28,8 +28,11 @@ C# / .NET, no ML libraries for now — foundational concepts are
 implemented by hand. No deploy targets. The code lives in `llm/`
 (console app `LearningLlm`, xUnit tests `LearningLlm.Tests`, corpus
 in `llm/data/`): build with `dotnet build llm/LearningLlm.slnx`,
-test with `dotnet test llm/LearningLlm.slnx`, run with
-`dotnet run --project llm/LearningLlm`.
+test with `dotnet test llm/LearningLlm.slnx`. The run is a
+two-step pipeline, raw source file to normalized text corpus file
+to vocabulary and token ids:
+`dotnet run --project llm/LearningLlm -- normalize <input> [output]`
+then `dotnet run --project llm/LearningLlm -- tokenize [corpus]`.
 
 ## Project-meta
 

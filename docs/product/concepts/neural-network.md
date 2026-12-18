@@ -20,6 +20,10 @@ The smallest useful shape: the input goes to a row of neurons —
 a *hidden layer* — and their outputs are added up, each
 multiplied by its own weight, plus one bias.
 
+A hidden neuron does not see the error directly. Training passes
+it back from the output, layer by layer, to work out each
+weight's share of it — *backpropagation*.
+
 The words around it:
 
 | Plain words | Standard name |

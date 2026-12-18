@@ -1860,9 +1860,52 @@ between them nobody can reason it out by hand. Computing the
 gradient automatically, for any formula, is *autograd*
 ([task-0004](tasks/task-0004.md)).
 
+### From one neuron to many
+
+Is the next step a few more neurons, and then the next layer?
+Yes, in that order, with one step before both.
+
+1. **Add the bend.** Give the neuron ReLU. Without it any number
+   of linear neurons added together is still one straight line
+   ([chapter 10](#from-one-line-to-any-curve) showed why).
+2. **Several neurons side by side**, plus one output neuron that
+   sums them: one *hidden layer*. This is exactly the
+   [one formula](#one-formula-for-the-whole-chain) of chapter 10,
+   and it can fit the sine chain.
+3. **Another layer** after the first one.
+
+```mermaid
+flowchart LR
+    x(["x (input)"]) --> h1["neuron 1"] & h2["neuron 2"] & h3["neuron 3"]
+    h1 & h2 & h3 --> o["output neuron: sum"]
+    o --> y(["y (output)"])
+```
+
+Each neuron adds one bend. So `N` neurons give up to `N` bends
+and up to `N + 1` straight pieces. That count holds for one input
+and one hidden layer: with more layers the number of pieces grows
+much faster than the number of neurons, and with many inputs the
+pieces are flat patches, not lines.
+
+What changes at step 2 is the adjust rule. The output neuron
+keeps a rule like ours. A hidden neuron does not see the error
+directly: "which way to step" has to be passed back to it through
+the output neuron. This is *backpropagation* — working out each
+weight's share of the error by going backwards from the output,
+layer by layer.
+
+For a few neurons it can be done by hand; beyond that it is
+tiresome and easy to get wrong. That is exactly why
+[task-0004](tasks/task-0004.md) automates it (autograd). Tensors
+([task-0003](tasks/task-0003.md)) hold the many weights, and
+[task-0005](tasks/task-0005.md) builds the network.
+
 ## What comes next
 
 Chapter 12 replaced the guessing of chapter 11 with a reasoned
 step, for one neuron. Next comes the machinery that does it for
-any network, in that order: the tensor type, then automatic
-gradients, then the first network trained on text.
+many neurons, built in the order of the tasks: the tensor type,
+then automatic gradients, then the first network — the bend and
+the hidden layer of
+["From one neuron to many"](#from-one-neuron-to-many) — trained
+on text.

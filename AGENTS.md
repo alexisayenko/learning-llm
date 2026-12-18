@@ -51,7 +51,9 @@ take no file: `fit-line [--method grid|climb] [--steps N]
 `y = 2x + 3` from its points, by grid search or hill climbing)
 and `fit-sine [--segments N] [--steps N] [--seed S]
 [--tolerance T]` (fits a chain of segments to a sine wave by
-hill climbing; prints the loss as it falls).
+hill climbing; prints the loss as it falls). Hand-written
+single-file programs live in `llm/neural/`, outside the solution:
+`dotnet run llm/neural/hello-neuron.cs -- 1000`.
 
 ## Project-meta
 

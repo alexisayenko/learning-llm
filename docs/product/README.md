@@ -39,8 +39,10 @@ Candidates to add:
 - Training: [loss](concepts/loss.md),
   [mean squared error](concepts/mean-squared-error.md),
   [training loop](concepts/training-loop.md),
-  [hill climbing](concepts/hill-climbing.md), gradient descent,
-  backpropagation
+  [hill climbing](concepts/hill-climbing.md),
+  [gradient descent](concepts/gradient-descent.md),
+  [learning rate](concepts/learning-rate.md),
+  [epoch](concepts/epoch.md), backpropagation
 - [Sparsity](concepts/sparsity.md),
   [smoothing](concepts/smoothing.md)
 - [Validation set](concepts/validation-set.md),

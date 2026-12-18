@@ -867,7 +867,8 @@ architecture, not in size.
 
 From chapter 10 on the models compute instead of count: a formula
 with learned parameters replaces the table. Chapter 10 gives the
-idea; chapter 11 builds the first, naive training loop.
+idea; chapter 11 builds the first, naive training loop; chapter
+12 teaches one neuron to step in the right direction.
 
 ## 10. From a table to a function
 
@@ -1424,9 +1425,186 @@ Our neuron has one input, `x`. A real neuron takes many inputs,
 is why the next step is a container for many numbers at once, the
 tensor ([task-0003](tasks/task-0003.md)).
 
+## 12. Hello, neuron: learn in the right direction
+
+**Idea.** Chapter 11 guessed a nudge and undid it when it did not
+help. Here we stop guessing. After every prediction we look at
+how wrong it was, and move each number the way that makes it less
+wrong. Nothing is ever undone.
+
+**Why.** This is the step chapter 11 pointed to. We do it by hand
+first, on the smallest case there is, to see that the "right
+direction" is plain reasoning and not magic.
+
+**The setup.** Two training points from `y = 2x + 3`: (0, 3) and
+(1, 5). One neuron without a bend, `y = kx + b`. Both numbers
+start at 0, and a loop has to find them.
+
+**Here.** One hand-written file,
+[`hello-neuron.cs`](../llm/neural/hello-neuron.cs), outside the
+main solution:
+
+```text
+dotnet run llm/neural/hello-neuron.cs -- 1000
+```
+
+The number after `--` is how many epochs to train; the program
+reads it into `epoch_max`. (An epoch is one full pass over the
+training data — more on it below.)
+
+It is a .NET 10 *file-based program*: one `.cs` file, no project
+file. Its first line, `#:property PublishAot=false`, turns off
+native compilation, so it builds without downloading packages.
+
+### The loop: predict, compare, adjust
+
+The whole of training is these lines:
+
+```csharp
+for (int i = 0; i < epoch_max; i++)
+{
+  for (int p = 0; p < training_data.GetLength(0); p++)
+  {
+    double x = training_data[p, 0];
+    double expected = training_data[p, 1];
+
+    double y = Predict(k, x, b);
+    double error = expected - y;
+
+    b += 0.01 * error;
+    k += 0.01 * error * x;
+  }
+}
+```
+
+1. **Predict.** `Predict` returns `k * x + b` with the numbers we
+   have now.
+2. **Compare.** `error = expected - y`. Its sign is the useful
+   part: positive means the prediction is too low, negative means
+   too high.
+3. **Adjust.** Move `b` and `k` a little, using the error.
+
+### The adjust rule, and why it works
+
+`b += 0.01 * error;` — raising `b` raises `y`. So when the
+prediction is too low (positive error) `b` must go up, and when
+it is too high, down. The sign of the error already says which,
+so no `if` is needed. The step is proportional to the error: a
+big error gives a big step, a small error a small one. Near the
+answer the steps shrink by themselves, and the number settles.
+
+`k += 0.01 * error * x;` — `k` is multiplied by `x`, so changing
+`k` changes the prediction `x` times as much. At `x = 0` it has
+no effect at all: that point says nothing about `k`, and its
+nudge is zero. A negative `x` turns the direction around, again
+with no `if`: there, raising `k` lowers `y`.
+
+`0.01` is the *learning rate*: how much of the error we correct
+in one step. Too large and the numbers jump over the answer; too
+small and training takes long.
+
+### Mistakes worth making
+
+Three things went wrong on the way. Each one is a lesson.
+
+- **Whole numbers cannot take small steps.** With `int`, a step
+  of `0.01 * error` rounds to nothing. The parameters must be
+  `double`. (Real networks use `float`, 32 bits instead of 64, to
+  save memory.)
+- **Multiplying does not work.** `k *= 1.1` never leaves zero and
+  never changes sign, and a fixed 10% step never settles — it
+  keeps jumping around the answer. Adding a step proportional to
+  the error fixes all three.
+- **The points must take turns.** Training on point 1 for 1,000
+  iterations and then on point 2 for 1,000 ends at about `k = 1`,
+  `b = 4`. That fits (1, 5) and misses (0, 3): the second point
+  undid the first. So both points go inside each iteration. One
+  full pass over all the training data is an *epoch*.
+
+### The result
+
+With 1,000 epochs (`epoch_max`) and learning rate 0.01:
+
+```text
+Epoch max: 1000    k: 1.9976635143676509, b: 3.001454560911526.
+```
+
+Not 2 and 3, but off by less than 0.002 at both points. More or
+less close — the same standard as in chapter 11. Other epoch
+counts are in the table below.
+
+### How many epochs are enough?
+
+The same program, run with different epoch counts (learning rate
+0.01, 2 points):
+
+| Epochs                   | k                  | b                 |
+| ------------------------ | ------------------ | ----------------- |
+| 1                        | 0.0497             | 0.0797            |
+| 10                       | 0.442969           | 0.709493          |
+| 100                      | 1.790862           | 2.827530          |
+| 1,000                    | 1.997664           | 3.001455          |
+| 10,000                   | 1.9999999999999667 | 3.000000000000022 |
+| 100,000                  | 1.9999999999999667 | 3.000000000000022 |
+| 1,000,000 to 100,000,000 | 1.9999999999999667 | 3.000000000000022 |
+
+(The first four rows are shortened to 6 decimals; the rest show
+every digit the program prints.)
+
+There are three phases.
+
+1. **Learning.** From 1 to 1,000 epochs, every tenfold increase
+   gets much closer to 2 and 3.
+2. **Converged.** By 10,000 epochs the numbers are right to 13
+   decimal places. Arriving at a value and staying there is
+   called *convergence*.
+3. **Nothing changes.** After that not even the last digit moves.
+   The error is now so small that `0.01 * error` is below what a
+   `double` can add to `b`, so the update rounds to nothing. The
+   flat part of the curve is called a *plateau*.
+
+So exactly 2 and 3 is out of reach for this rule in `double` —
+but only by about 0.00000000000003.
+
+The lesson is shared with real training: past convergence, extra
+epochs only burn time. 100,000,000 epochs give the same numbers
+as 10,000. Real training watches the loss and stops when it no
+longer improves; this is called *early stopping*.
+
+The learning rate decides how many epochs are needed. A larger
+rate (0.1, say) converges in fewer epochs; too large a rate
+overshoots the answer further each time and the numbers explode —
+they *diverge*.
+
+**The names.** The two update lines are *gradient descent*. For a
+single neuron like ours the rule also has an older name, the
+*delta rule*. The direction and strength of the nudge for each
+parameter — here `error` for `b` and `error * x` for `k` — is the
+*gradient*. Our loop updates after every single point; that
+variant is called *stochastic* gradient descent.
+
+**Against chapter 11.** On the line, hill climbing needed 256
+tries and threw away more than half of them (108 kept, 42.2%); on
+the sine it kept 1 in 44. Here there were 2,000 updates — 1,000
+epochs of 2 points — and every one moved the right way. An honest
+note: 2,000 is more than 256. With two parameters guessing is
+cheap, and our learning rate is cautious. The gain is that
+nothing is wasted, however many parameters there are — and that
+is exactly where the random nudges failed.
+
+**Real LLMs.** The same three steps — predict, compare, adjust —
+with a learning rate and many epochs, or less than one: the
+largest models see most of their text only once.
+
+**What is still missing.** We found the directions by reasoning:
+"raising `b` raises `y`". With thousands of parameters and bends
+between them nobody can reason it out by hand. Computing the
+gradient automatically, for any formula, is *autograd*
+([task-0004](tasks/task-0004.md)).
+
 ## What comes next
 
-The search loop of chapter 11 works but guesses. Next comes the
-machinery that replaces the guessing, in that order: the tensor
-type, then automatic gradients, then the first network trained on
-text.
+Chapter 12 replaced the guessing of chapter 11 with a reasoned
+step, for one neuron. Next comes the machinery that does it for
+any network, in that order: the tensor type, then automatic
+gradients, then the first network trained on text.

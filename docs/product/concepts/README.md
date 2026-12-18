@@ -56,6 +56,11 @@ this project does it, how real LLMs differ.
   repeat until it is small enough
 - [Hill climbing](hill-climbing.md) — random nudges, kept only
   when the loss drops
+- [Gradient descent](gradient-descent.md) — step every parameter
+  the way that shrinks the error
+- [Learning rate](learning-rate.md) — how big each training step
+  is
+- [Epoch](epoch.md) — one full pass over the training data
 - [Neuron](neuron.md) — a line followed by a bend
 - [Neural network](neural-network.md) — a formula built from
   neurons, with trained numbers

@@ -2,21 +2,21 @@
 
 class HelloNeuron
 {
-  static double[,] data = new double[,] { { 0, 3 }, { 1, 5 } };
+  static double[,] training_data = new double[,] { { 0, 3 }, { 1, 5 } };
 
-  static void Main()
+  static void Main(string[] args)
   {
+    int epoch_max = int.Parse(args[0]);
+
     double k = 0;
     double b = 0;
 
-    int max_iteration = 1000;
-
-    for (int i = 0; i < max_iteration; i++)
+    for (int i = 0; i < epoch_max; i++)
     {
-      for (int p = 0; p < data.GetLength(0); p++)
+      for (int p = 0; p < training_data.GetLength(0); p++)
       {
-        double x = data[p, 0];
-        double expected = data[p, 1];
+        double x = training_data[p, 0];
+        double expected = training_data[p, 1];
 
         double y = Predict(k, x, b);
         double error = expected - y;
@@ -26,7 +26,7 @@ class HelloNeuron
       }
     }
 
-    Console.WriteLine($"k: {k}, b: {b}");
+    Console.WriteLine($"Epoch max: {epoch_max}\t\tk: {k}, b: {b}.");
   }
 
   static double Predict(double k, double x, double b)

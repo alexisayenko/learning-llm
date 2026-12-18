@@ -40,18 +40,17 @@ against it.
 
 ---
 
-## C1 — [TODO: concern name]
+## C1 — Naive LLM build
 
-[TODO: 1-3 sentences — what work falls under this slice. What it
-spans across sections.]
+Building the naive LLM by hand, step by step: from a text corpus
+and a character tokenizer through tensors, autograd and a
+transformer to a tiny GPT, then a BPE tokenizer and a vector
+database. A bounded goal — it closes when the last build step
+ships. Spans product (the concepts each step teaches) and tech
+(the C# / .NET implementation).
 
-- Lives in: [TODO: paths where this work shows up — e.g.
-  `web/`, `data/`, `scripts/`]
-- Source spec: [TODO: link to the relevant section/file]
-
-## C2 — [TODO: concern name]
-
-[TODO: …]
-
-- Lives in: [TODO]
-- Source spec: [TODO]
+- Lives in: the C# / .NET code (no folder yet — created by the
+  first build task), [`tasks/`](tasks/)
+- Source spec: [`product/README.md`](product/README.md) (concepts
+  to cover), [`milestones.md`](milestones.md#planned) (build
+  order)

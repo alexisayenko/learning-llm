@@ -43,3 +43,5 @@ Questions and answers:
   text would lose word and sentence boundaries. Result: 42
   tokens, done by a separate `TextNormalizer` step; `--raw`
   skips it.
+  Decided for simplicity:
+  [ADR-0001](tech/decisions.md#adr-0001--cyrillic-only-case-insensitive-text).

@@ -14,9 +14,13 @@ A [training loop](training-loop.md) with three steps:
 3. **Adjust** — move each parameter a little, in the direction
    that shrinks the error.
 
-The direction and strength of the nudge for one parameter is its
-*gradient*. For one [neuron](neuron.md) without a bend,
-`y = kx + b`:
+The *gradient* of a parameter is the slope of the loss for it:
+which way, and how steeply, the loss changes when the parameter
+grows. Gradient descent steps *against* the gradient — downhill.
+For one [neuron](neuron.md) without a bend, `y = kx + b`, with
+the squared error as the loss, the gradient is `-2 * error` for
+`b` and `-2 * error * x` for `k`. Stepping against it, with the 2
+folded into the rate:
 
 ```text
 b += rate * error

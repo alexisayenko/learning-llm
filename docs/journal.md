@@ -1011,8 +1011,8 @@ from -5 to 5 in whole steps that is 11 x 11 = 121 pairs. Keep the
 one that fits best.
 
 "Fits best" must be a number. For each pair, compute the
-predicted `y` at every known point, take the difference from the
-real `y`, square it, and add the squares up. That number is the
+predicted `y` at every known point, subtract it from the real
+`y`, square the difference, and add the squares up. That number is the
 loss of chapter 7 in a new form: 0 means a perfect fit. Divided
 by the number of points it has a standard name, the *mean squared
 error*. On the points `x = 0, 1, 2` (real `y = 3, 5, 7`):
@@ -1152,7 +1152,7 @@ works — and exactly where it stops working.
 **In plain words.** The standard terms, each one a plain idea:
 
 - *Mean squared error* (MSE) — the loss used here. For every
-  training point take predicted `y` minus real `y`, square it,
+  training point take real `y` minus predicted `y`, square it,
   and average the squares. 0 means a perfect fit. The table in
   chapter 10 showed the sums 83, 27, 5, 0; divided by the 3
   points they are the MSE.
@@ -1588,9 +1588,23 @@ four roles:
 | Role | Standard name | In our program |
 |------|---------------|----------------|
 | holds the weights, computes the output | *model* (neuron, layer) | `Weight`, `Bias`, `Predict` |
-| measures how wrong the output is | *loss function* | `expected - output` |
+| measures how wrong the output is | *loss function* | only the error, `expected - output`; the loss is never computed |
 | works out which way to nudge each weight | *autograd* (backpropagation) | the "times `x`" reasoning above, done by hand |
 | applies the nudge | *optimizer* | `AdjustWeights` |
+
+**Error or loss?** Not the same thing. The *error* is
+`expected - output` for one point, and it has a sign: positive
+means the prediction is too low, negative too high. The *loss* is
+one number that says how wrong the model is overall, and it is
+never negative: here the error squared, and over all points the
+average of the squares — the mean squared error of chapter 11.
+Our program never computes the loss, yet it lowers it. The two
+update lines are what you get by asking "which way does the
+squared error go down?": its slope with respect to `b` is
+`-2 * error`, and with respect to `k` it is `-2 * error * x`. We
+step against the slope, and the 2 is absorbed into the learning
+rate. That is exactly the calculation autograd will do for us in
+[task-0004](tasks/task-0004.md).
 
 Two things follow from the split:
 
@@ -1778,9 +1792,12 @@ For our program one fixed rate for both is the standard choice.
 
 **The names.** The two update lines are *gradient descent*. For a
 single neuron like ours the rule also has an older name, the
-*delta rule*. The direction and strength of the nudge for each
-parameter — here `error` for `b` and `error * x` for `k` — is the
-*gradient*. Our loop updates after every single point; that
+*delta rule*. The *gradient* is the slope of the loss for each
+parameter: `-2 * error` for `b` and `-2 * error * x` for `k`, as
+shown in "Error or loss?". Gradient descent steps *against* it.
+That is why the program adds `error` and `error * x`: the
+downhill direction, with the 2 folded into the learning rate.
+Our loop updates after every single point; that
 variant is called *stochastic* gradient descent.
 
 **Against chapter 11.** On the line, hill climbing needed 256

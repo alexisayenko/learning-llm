@@ -11,7 +11,7 @@ public static class MeanSquaredError
 
         foreach (var point in points)
         {
-            var difference = model(point.X) - point.Y;
+            var difference = point.Y - model(point.X);
             total += difference * difference;
         }
 

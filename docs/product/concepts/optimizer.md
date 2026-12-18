@@ -42,6 +42,12 @@ Bias += LearningRate * error;
 Weight += LearningRate * error * x;
 ```
 
+Here `error` is `expected - output` for one point. The loss
+itself (the error squared) is never computed. Its slope, the
+gradient, is `-2 * error` for `Bias` and `-2 * error * x` for
+`Weight`; the two lines step against it, with the 2 folded into
+the learning rate.
+
 That is fine for one neuron, and the program is left that way.
 One consequence shows in the code: `Predict` is handed the
 expected answer, which a model does not need to compute an

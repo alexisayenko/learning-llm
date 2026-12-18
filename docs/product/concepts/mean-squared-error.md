@@ -9,10 +9,16 @@ Short name: MSE.
 For every training point `(x, y)`:
 
 1. ask the model for its prediction at `x`;
-2. subtract the real `y` — the *error*;
+2. subtract it from the real `y` — the *error*, real minus
+   predicted;
 3. square it.
 
 The mean squared error is the average of those squares.
+
+Error and loss are not the same. The error belongs to one point
+and has a sign (positive: predicted too low; negative: too
+high). The loss is one number for
+the whole model and is never negative.
 
 - 0 means every prediction is exact; it is never negative.
 - Squaring makes too high and too low count the same.
@@ -43,7 +49,7 @@ its knots on the curve scores 0.001522.
 ## Example
 
 Points `(0, 3)`, `(1, 5)`, `(2, 7)`, model `y = 1x + 3`. It
-predicts 3, 4, 5; the errors are 0, -1, -2; the squares are 0,
+predicts 3, 4, 5; the errors are 0, 1, 2; the squares are 0,
 1, 4. MSE = 5 / 3 = 1.67. The model `y = 2x + 3` predicts all
 three exactly: MSE = 0.
 

@@ -7,10 +7,12 @@ class HelloNeuron
   static void Main(string[] args)
   {
     var epoch_max = int.Parse(args[0]);
+
     var neuron = new Neuron();
     neuron.Weight = 0.0;
     neuron.Bias = 0.0;
-    neuron.LearningRate = 0.01;
+
+    Optimizer.LearningRate = 0.01;
 
     for (int i = 0; i < epoch_max; i++)
     {
@@ -18,13 +20,30 @@ class HelloNeuron
       {
         var x = training_data[p, 0];
         var expected = training_data[p, 1];
-
-        neuron.Predict(x, expected);
-        neuron.AdjustWeights();
+        var output = neuron.Predict(x);
+        Optimizer.AdjustWeights(x, expected, output, neuron);
       }
     }
 
-    Console.WriteLine($"Epoch max: {epoch_max}\tLearning rate: {neuron.LearningRate}\t\t[k: {neuron.Weight}, b: {neuron.Bias}].");
+    Console.WriteLine($"Epoch max: {epoch_max}\tLearning rate: {Optimizer.LearningRate}\t\t[k: {neuron.Weight}, b: {neuron.Bias}].");
+  }
+}
+
+static class Optimizer
+{
+  public static double LearningRate { get; set; }
+
+  /// <summary>
+  /// Adjusts the weights of the neuron based on the difference between the expected output and the predicted output, using gradient descent to minimize the error.
+  /// </summary>
+  public static void AdjustWeights(double x, double expected, double output, Neuron neuron)
+  {
+    // Loss function. Calculate the error between the expected output and the predicted output.
+    var error = expected - output;
+
+    // Autograd. Update the bias and weight of the neuron using gradient descent
+    neuron.Bias += LearningRate * error;
+    neuron.Weight += LearningRate * error * x;
   }
 }
 
@@ -50,37 +69,12 @@ class Neuron
   public double Bias { get; set; }
 
   /// <summary>
-  /// Gets or sets the learning rate of the neuron, which determines the step size of the weight adjustments during training.
-  /// </summary>
-  public double LearningRate { get; set; }
-
-  private double x;
-  private double expected;
-  private double output;
-
-  public Neuron()
-  {
-  }
-
-  /// <summary>
-  /// Predicts the output of the neuron for a given input (x) and expected output, and stores the input and expected output for later use in weight adjustment.
+  /// Predicts the output (y) of the neuron for a given input (x) using the linear equation y = k * x + b, where k is the weight and b is the bias.
   /// </summary>
   /// <param name="x"></param>
-  /// <param name="expected"></param>
-  public void Predict(double x, double expected)
+  /// <returns></returns>
+  public double Predict(double x)
   {
-    output = Weight * x + Bias;
-    this.x = x;
-    this.expected = expected;
-  }
-
-  /// <summary>
-  /// Adjusts the weights of the neuron based on the difference between the expected output and the predicted output, using gradient descent to minimize the error.
-  /// </summary>
-  public void AdjustWeights()
-  {
-    var error = expected - output;
-    Bias += LearningRate * error;
-    Weight += LearningRate * error * x;
+    return Weight * x + Bias;
   }
 }

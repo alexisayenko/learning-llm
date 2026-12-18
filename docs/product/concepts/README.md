@@ -28,6 +28,17 @@ this project does it, how real LLMs differ.
 - [Tokenizer](tokenizer.md) — text to token ids and back
 - [Vocabulary](vocabulary.md) — the fixed set of tokens and
   their ids
+- [Language model](language-model.md) — predicting the next token
+- [Bigram model](bigram-model.md) — the simplest language model,
+  built from counts
+- [Probability distribution](probability-distribution.md) — how
+  likely each token is to come next
+- [Sampling](sampling.md) — picking a token from a distribution
+- [Temperature](temperature.md) — making sampling more cautious
+  or more adventurous
+- [Loss](loss.md) — one number for how badly a model predicts
+- [Stochastic vs deterministic](stochastic-vs-deterministic.md)
+  — generation with and without chance
 
 The full list still to cover is in
 [`../README.md`](../README.md#concepts-to-cover).

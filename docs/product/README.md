@@ -20,18 +20,23 @@ Initial list:
 - [Text normalization](concepts/text-normalization.md)
 - [Token](concepts/token.md), [tokenizer](concepts/tokenizer.md),
   [vocabulary](concepts/vocabulary.md)
+- [Language model](concepts/language-model.md),
+  [bigram model](concepts/bigram-model.md)
+- [Probability distribution](concepts/probability-distribution.md)
 - Context
 - Tensor
 - Vector database
-- Stochastic vs deterministic
+- [Stochastic vs deterministic](concepts/stochastic-vs-deterministic.md)
 
 Candidates to add:
 
 - Embedding
 - Attention
 - Parameters / weights
-- Training: loss, gradient descent, backpropagation
-- Inference, sampling, temperature
+- Training: [loss](concepts/loss.md), gradient descent,
+  backpropagation
+- Inference, [sampling](concepts/sampling.md),
+  [temperature](concepts/temperature.md)
 - Fine-tuning
 - Prompt
 - Hallucination

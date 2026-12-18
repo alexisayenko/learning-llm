@@ -31,10 +31,14 @@ implemented by hand. No deploy targets. The code lives in `llm/`
 (console app `LearningLlm`, xUnit tests `LearningLlm.Tests`, corpus
 in `llm/data/`): build with `dotnet build llm/LearningLlm.slnx`,
 test with `dotnet test llm/LearningLlm.slnx`. The run is a
-two-step pipeline, raw source file to normalized text corpus file
-to vocabulary and token ids:
-`dotnet run --project llm/LearningLlm -- normalize <input> [output]`
-then `dotnet run --project llm/LearningLlm -- tokenize [corpus]`.
+pipeline of commands, each turning one file into the next, all run
+as `dotnet run --project llm/LearningLlm -- <command>`:
+`normalize <input> [output]` (raw source file to normalized text
+corpus file), `tokenize [corpus]` (vocabulary and token ids),
+`bigram-train <corpus> [model]` (bigram count table as a TSV model
+file, plus the loss) and `bigram-generate <model> [--length N]
+[--temperature T] [--seed S] [--greedy] [--start TEXT]` (generated
+text).
 
 ## Project-meta
 
@@ -61,8 +65,10 @@ A change that makes a doc wrong fixes that doc in the same commit.
 Task-file updates ship with the work they describe
 ([docs/tasks/README.md](docs/tasks/README.md)).
 Concept notes in [docs/product/concepts/](docs/product/concepts/)
-are written as each concept is learned. [docs/journal.md](docs/journal.md)
-gets an entry per working day: what was done and what was learned.
+are written as each concept is learned.
+[docs/journal.md](docs/journal.md) is the conspect — teaching notes on
+how the LLM is built, one chapter per step; each new step adds or
+extends a chapter.
 
 ## Repo
 

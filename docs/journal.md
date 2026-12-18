@@ -19,13 +19,56 @@ a piece, append it, predict the next.
 Everything else is preparation for that prediction, or a better
 way of making it. The road:
 
-```text
-raw text -> clean -> normalize -> vocabulary -> token ids
-         -> train a model -> generate text
+```mermaid
+flowchart TD
+    raw([Raw data]):::data --> clean[Data cleaning]:::step
+    subgraph pre [Data preprocessing]
+        clean --> norm[Text normalization]:::step
+    end
+    norm --> corpus([Training corpus]):::data
+
+    subgraph tok [Tokenizer]
+        toktrain[Tokenizer training]:::step
+        encode["Tokenization (encode)"]:::step
+        detok["Detokenization (decode)"]:::step
+    end
+    corpus --> toktrain --> vocab([Vocabulary]):::data
+    corpus --> encode
+    vocab --> encode --> ids([Token IDs]):::data
+
+    ids --> train[Training]:::step --> model(["Model (parameters)"]):::data
+    model --> infer["Inference (generation)"]:::step
+    infer --> genids([Generated token IDs]):::data --> detok
+    vocab -.-> detok --> gentext([Generated text]):::data
+
+    classDef data fill:#ffec99,stroke:#1e1e1e,color:#1e1e1e
+    classDef step fill:#a5d8ff,stroke:#1e1e1e,color:#1e1e1e
 ```
 
-Each arrow is a step you can run, and each step leaves a file or
-an output you can look at. Nothing is hidden inside a library:
+Yellow, rounded boxes are data; blue boxes are steps. The names
+are the standard industry terms; this project's own names map to
+them like this:
+
+| Standard term | Here |
+| --- | --- |
+| Raw data | the downloaded `book.txt` |
+| Data cleaning | by hand: encoding, site boilerplate |
+| Text normalization | `normalize` command |
+| Training corpus | `book.normalized.txt` |
+| Tokenizer training | building the vocabulary (`Vocabulary`) |
+| Tokenization, detokenization | `CharTokenizer` encode and decode |
+| Token IDs | an `int[]` |
+| Training | `bigram-train` command |
+| Model (parameters) | the count table, `book.bigram.tsv` |
+| Inference | `bigram-generate` command |
+
+One trap in the vocabulary: "decoding" is also used for the way
+the next token is picked during inference (greedy decoding,
+sampling), so turning ids back into text is called
+detokenization here.
+
+Each blue box is a step you can run, and each step leaves a file
+or an output you can look at. Nothing is hidden inside a library:
 the project uses C# with no machine-learning packages, so every
 mechanism is in plain code.
 
@@ -198,9 +241,141 @@ trip ([`TokenizeStep.cs`](../llm/LearningLlm/TokenizeStep.cs)).
 **Real LLMs.** The same two operations, with a subword
 vocabulary: `море` might be one or two tokens instead of four.
 
+## 6. The first model: count what follows what
+
+**Idea.** A *language model* answers one question: given the text
+so far, how likely is each token to come next? The answer is a
+*probability distribution* — one number per vocabulary token, all
+adding up to 1.
+
+The simplest model looks at only the current token and ignores
+everything before it. It is called a *bigram* model, because it
+works with pairs: (current token, next token).
+
+**Why.** It needs no mathematics beyond counting, yet it is a
+complete language model: it trains, it predicts, it generates.
+Every later model is this one with a better way of producing the
+distribution.
+
+**Here.** "Training" is counting. Walk through the corpus and
+tally every pair. On the tiny corpus `мама мыла раму`, the letter
+`м` occurs four times, followed by:
+
+```text
+а  twice     ->  2 / 4 = 0.50
+ы  once      ->  1 / 4 = 0.25
+у  once      ->  1 / 4 = 0.25
+```
+
+Divide each count by the row total and the counts become
+probabilities: after `м`, the model says `а` with 50%. The whole
+model is one table — a row per current token, a column per next
+token ([`BigramModel.cs`](../llm/LearningLlm/BigramModel.cs)).
+
+The step writes that table to a text file you can open in any
+editor or spreadsheet
+([`BigramTrainStep.cs`](../llm/LearningLlm/BigramTrainStep.cs)):
+
+```text
+dotnet run --project llm/LearningLlm -- bigram-train llm/data/sample.normalized.txt
+```
+
+On the sample corpus, after a space the most likely letters are
+`в` 0.106, `с` 0.092, `н` 0.078; after a full stop only two
+things ever follow — a space (0.63) or a new line (0.37). Of the
+1,600 possible pairs, only 367 ever occur. That is the model
+having learned something: most letter pairs are not Russian.
+
+**Real LLMs.** The same output — a distribution over the next
+token — but computed by a neural network from thousands of
+previous tokens, not looked up from one.
+
+## 7. How good is the model? The loss
+
+**Idea.** The *loss* is one number that says how surprised the
+model is by real text. Lower is better.
+
+**Why.** Without a number there is no way to say that one model
+is better than another, and later no way to train: training is
+nothing but changing the model to push this number down.
+
+**Here.** Go through the corpus; at each position look up the
+probability the model gave to the token that really came next;
+take `-ln` of it; average. A confident, correct model gets
+numbers near 0; a model that gave the true token a low
+probability gets a large one. This is the *negative
+log-likelihood*, measured in nats.
+
+The number has a meaning once you undo the logarithm:
+
+| Model | Loss | Same as choosing among |
+| --- | --- | --- |
+| Blind guess, sample (40 tokens) | ln 40 = 3.69 | 40 tokens |
+| Bigram, sample corpus | 2.25 | about 9.5 tokens |
+| Blind guess, book (42 tokens) | ln 42 = 3.74 | 42 tokens |
+| Bigram, book | 2.46 | about 11.7 tokens |
+
+So knowing just one previous letter narrows 42 choices to about
+12. This is the baseline every later model has to beat.
+
+**Real LLMs.** The same loss, under the name *cross-entropy*.
+
+## 8. Generate text
+
+**Idea.** Start with a token. Ask the model for the distribution
+of the next one, pick a token from it, append, repeat.
+
+**Why.** This loop is all "text generation" ever is — in this
+project and in the largest LLM.
+
+**Here.** How the token is picked decides the character of the
+output ([`Sampler.cs`](../llm/LearningLlm/Sampler.cs)):
+
+- **Deterministic (greedy):** always take the most likely token.
+  The same start always gives the same text — and with a bigram
+  model it falls into a loop almost at once:
+  `сто в в в в в в в …`
+- **Stochastic (sampling):** roll dice weighted by the
+  probabilities. `а` after `м` comes up half the time, not every
+  time. Each run differs — unless the random generator gets a
+  fixed *seed*, which makes a run repeatable.
+
+*Temperature* reshapes the distribution before the dice are
+rolled: each probability is raised to the power `1/T` and the
+row is rescaled to sum to 1. For the `м` row above:
+
+```text
+T = 0.5 (sharper):   а 0.67   ы 0.17   у 0.17
+T = 1.0 (as is):     а 0.50   ы 0.25   у 0.25
+T = 2.0 (flatter):   а 0.41   ы 0.29   у 0.29
+```
+
+Low temperature plays it safe and approaches greedy; high
+temperature takes risks and approaches a blind guess. Generated
+from the sample corpus, same seed
+([`BigramGenerateStep.cs`](../llm/LearningLlm/BigramGenerateStep.cs)):
+
+```text
+dotnet run --project llm/LearningLlm -- bigram-generate llm/data/sample.bigram.tsv --start с --temperature 0.5
+
+T = 0.5:  ста на пи пе ма за сто вери песто в но нона в по жу.
+T = 1.5:  ста м жни сибовего спи вори печкл. внц, сти а ста, зи
+```
+
+It looks like Russian from a distance — plausible letter pairs,
+word lengths, a full stop followed by a space — and means
+nothing. The model only ever sees one letter back; it cannot
+know it is in the middle of a word.
+
+**Real LLMs.** The same loop and the same temperature knob. The
+only difference is how much of the text behind it the model can
+see.
+
 ## What comes next
 
-The corpus is now a long list of numbers between 0 and 41. The
-next step builds the first model on top of it: count which token
-follows which, and use the counts to generate text
-([task-0002](tasks/task-0002.md)).
+The bigram model is a lookup table, and a table cannot grow: to
+look two letters back it needs 42 × 42 rows, three letters back
+74,088. The way out is to *compute* the distribution instead of
+storing it — a neural network. That needs machinery first:
+a tensor type ([task-0003](tasks/task-0003.md)), then automatic
+gradients ([task-0004](tasks/task-0004.md)).

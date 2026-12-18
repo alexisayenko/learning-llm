@@ -33,11 +33,14 @@ A language model with no learning: text in, counted, text out.
 
 Everything needed to train a model by gradient descent.
 
-1. [task-0003](tasks/task-0003.md) — tensor type and its math
+1. [task-0012](tasks/task-0012.md) — fit a line and a sine wave
+   with a search loop: mean squared error, grid search, hill
+   climbing (added to the original ten steps).
+2. [task-0003](tasks/task-0003.md) — tensor type and its math
    (add, matmul, transpose, broadcasting).
-2. [task-0004](tasks/task-0004.md) — autograd: backpropagation by
+3. [task-0004](tasks/task-0004.md) — autograd: backpropagation by
    hand, verified against numerical gradients.
-3. [task-0005](tasks/task-0005.md) — MLP language model with
+4. [task-0005](tasks/task-0005.md) — MLP language model with
    embeddings, cross-entropy loss, training loop.
 
 ### M3 — Transformer

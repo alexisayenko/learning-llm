@@ -43,7 +43,13 @@ text), `ngram-train <corpus> --n N [--vocab FILE] [--model FILE]
 `<corpus name>.<N>gram.tsv`, plus train and validation loss) and
 `ngram-generate <model> [bigram-generate options]
 [--corpus FILE]` (generated text, plus the longest run copied
-from the corpus).
+from the corpus). Two commands stand outside the pipeline and
+take no file: `fit-line [--method grid|climb] [--steps N]
+[--seed S] [--tolerance T]` (finds the `k` and `b` of
+`y = 2x + 3` from its points, by grid search or hill climbing)
+and `fit-sine [--segments N] [--steps N] [--seed S]
+[--tolerance T]` (fits a chain of segments to a sine wave by
+hill climbing; prints the loss as it falls).
 
 ## Project-meta
 

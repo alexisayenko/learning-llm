@@ -866,8 +866,8 @@ architecture, not in size.
 ## Part 2. Neural networks
 
 From chapter 10 on the models compute instead of count: a formula
-with learned parameters replaces the table. Nothing in this part
-is built yet.
+with learned parameters replaces the table. Chapter 10 gives the
+idea; chapter 11 builds the first, naive training loop.
 
 ## 10. From a table to a function
 
@@ -948,9 +948,19 @@ xychart-beta
     line [0, 3, 6, 9, 12, 13, 14, 15, 16, 15, 14, 13, 12, 9, 6, 3, 0]
 ```
 
-The blue line is the smooth curve; the red line is the chain,
-which touches the curve at its 5 knots and runs straight between
-them.
+The blue line is the smooth curve; the red line is the chain. The
+knots are at `x` = 0, 2, 4, 6 and 8, where the red chain touches
+the blue curve.
+
+A *knot* is a point where two neighbouring segments of the chain
+meet — the place where the line bends. The two ends of the chain
+count as knots too, so a chain of `N` segments has `N + 1` knots:
+here 4 segments and 5 knots, at `x` = 0, 2, 4, 6 and 8. "Knot" is
+the standard term for piecewise functions and splines; for a
+polygonal chain the same point is also called a *vertex*.
+
+The chain touches the curve at its knots and runs straight
+between them.
 
 With enough segments the chain comes as close to the curve as you
 like. It is exact only when the path is already made of straight
@@ -964,11 +974,12 @@ back, because each `x` has only one `y`.
 
 This is what a neural network does. Each neuron is one
 `y = kx + b` followed by a bend — a kink where the line changes
-direction. The network adds such pieces up into a polygonal chain
-that fits the data. More neurons give more segments and a closer
-fit; this is the idea behind the *universal approximation
-theorem*. Without the bend, many lines added together are still
-just one line.
+direction. One neuron gives one bend, and one bend is one inner
+knot of the chain. The network adds such pieces up into a
+polygonal chain that fits the data. More neurons give more
+segments and a closer fit; this is the idea behind the *universal
+approximation theorem*. Without the bend, many lines added
+together are still just one line.
 
 The standard name for the bend is an *activation function*; the
 simplest one, ReLU, is `max(0, x)`, and it is built later in
@@ -1043,8 +1054,9 @@ xychart-beta
     line [0, 0.24, 0.47, 0.71, 0.8, 0.9, 1, 0.9, 0.8, 0.71, 0.47, 0.24, 0, -0.24, -0.47, -0.71, -0.8, -0.9, -1, -0.9, -0.8, -0.71, -0.47, -0.24, 0]
 ```
 
-The blue line is the sine wave; the red line is the chain, with
-a knot on the curve every 45 degrees.
+The blue line is the sine wave; the red line is the chain. Its 9
+knots are every 45 degrees, at `x` = 0, 45, 90, … 360, where the
+red chain touches the blue curve.
 
 Each segment is its own line, so it needs its own `k` and `b`
 (here `x` is in radians, as in `sin(x)`):
@@ -1061,10 +1073,10 @@ Each segment is its own line, so it needs its own `k` and `b`
 | 315 to 360       | 0.90  | -5.66 |
 
 Two rows match by luck: the sine wave is symmetric around 180
-degrees, so the chain does not bend there. In general every
-segment has its own pair: 8 segments are 16 numbers to find, `N`
-segments are `2N`. More segments give a closer fit and more
-parameters. This is why real models have so many of them.
+degrees, so the chain does not bend at that knot. In general
+every segment has its own pair: 8 segments are 16 numbers to
+find, `N` segments are `2N`. More segments give a closer fit and
+more parameters. This is why real models have so many of them.
 
 It also makes the wall above concrete. Brute force over 16
 numbers with 100 candidate values each is 100^16 = 10^32 tries —
@@ -1072,14 +1084,349 @@ hopeless already, for one small wave. Hence gradient descent
 ([task-0004](tasks/task-0004.md)).
 
 An honest note: a neural network does not store the segments as
-"if `x` is in this range, use this line". It adds up bent lines —
-a line followed by ReLU — and each neuron adds one kink; the sum
-comes out as the same kind of polygonal chain. The count grows
-the same way: more kinks, more parameters. It is built in
+"if `x` is in this range, use this line". It writes the whole
+chain as one formula, shown next.
+
+### One formula for the whole chain
+
+So far the chain is 8 separate lines, each with its own `k` and
+`b` — 16 numbers — and each valid only on its own stretch of `x`.
+Two observations make this simpler.
+
+**Fewer free numbers.** The segments are not independent: each
+must start where the previous one ends. With the knot positions
+fixed, the heights of the 9 knots decide the whole chain. That is
+9 numbers, not 16.
+
+**One formula instead of 8.** Take a *bent line*, `max(0, x - a)`:
+it is zero up to `x = a` and rises straight after it. Add several
+bent lines, each starting at one knot and each multiplied by its
+own number:
+
+`y = b + c1*max(0, x - x1) + c2*max(0, x - x2) + ...`
+
+Left of its knot a term adds nothing; right of it, it changes the
+slope by its `c`. Take the 4-segment chain of the first chart:
+knots (0, 0), (2, 12), (4, 16), (6, 12), (8, 0), slopes 6, 2, -2,
+-6. The slope starts at 6 and drops by 4 at each inner knot:
+
+`y = 6*max(0, x) - 4*max(0, x - 2) - 4*max(0, x - 4) - 4*max(0, x - 6)`
+
+Check at `x = 3`: 6*3 - 4*1 = 14, halfway between 12 and 16. At
+`x = 7`: 6*7 - 4*5 - 4*3 - 4*1 = 42 - 20 - 12 - 4 = 6, halfway
+between 12 and 0. One formula, valid for every `x` from 0 to 8.
+
+**The names.** `max(0, x)` is ReLU. Each term is one neuron, and
+the sum is a neural network with one hidden layer. Its parameters
+are the knot positions and the multipliers, and they are found by
+training, not by hand. It is built in
 [task-0005](tasks/task-0005.md).
+
+**The wall again.** Even 9 numbers with 100 candidate values each
+are 100^9 = 10^18 tries. Fewer parameters do not save brute
+force; the search itself has to become smarter. That is gradient
+descent ([task-0004](tasks/task-0004.md)).
+
+## 11. The training loop: let the program search
+
+**Idea.** Finding `k` and `b` by hand is tiresome. So we do not
+do it by hand. We write a loop and let the program try thousands
+of times, until the numbers are "more or less close". The loop is
+four steps:
+
+1. **Try** — change the parameters a little.
+2. **Measure** — compute the loss.
+3. **Keep or undo** — keep the change if the loss went down,
+   otherwise put the old value back.
+4. **Repeat.**
+
+This is a *training loop*. One pass through it is an *iteration*
+(or a *step*).
+
+**Why.** Every neural network, including a real LLM, is trained
+by a loop of this shape. Only step 1 gets smarter later. This
+chapter builds the loop in its most naive form, to see that it
+works — and exactly where it stops working.
+
+**In plain words.** The standard terms, each one a plain idea:
+
+- *Mean squared error* (MSE) — the loss used here. For every
+  training point take predicted `y` minus real `y`, square it,
+  and average the squares. 0 means a perfect fit. The table in
+  chapter 10 showed the sums 83, 27, 5, 0; divided by the 3
+  points they are the MSE.
+- *Tolerance* — how small the loss must get before we call it
+  good enough and stop.
+- *Convergence* — the loss has stopped changing much; the search
+  has settled. A run *converged* when it reached the tolerance.
+- *Grid search* (brute force) — try every combination on a
+  regular grid of values.
+- *Random search* — try random changes. The kind built here
+  keeps a change only when it helps, never accepts a worse loss,
+  and so only ever walks downhill. Its standard name is *hill
+  climbing* (the name comes from maximizing a score; minimizing
+  a loss is the same walk turned upside down).
+
+**"More or less close" is the real standard.** Training does not
+stop when the loss is zero. It stops when the loss is small
+enough, or when the budget of iterations runs out. For the real
+models zero is never reached, and nobody waits for it.
+
+**Here.** The loss is `MeanSquaredError.Of` in
+[`MeanSquaredError.cs`](../llm/LearningLlm/MeanSquaredError.cs).
+The two formulas of chapter 10 are
+[`LineModel.cs`](../llm/LearningLlm/LineModel.cs)
+(`y = kx + b`) and
+[`ChainModel.cs`](../llm/LearningLlm/ChainModel.cs) (the sum of
+bent lines, with the knots fixed). Two commands run the search,
+with no input file — the training points are computed:
+
+```text
+dotnet run --project llm/LearningLlm -- fit-line --method grid
+dotnet run --project llm/LearningLlm -- fit-line
+dotnet run --project llm/LearningLlm -- fit-sine
+```
+
+`fit-line` also takes `--steps N` (the most iterations),
+`--seed S` and `--tolerance T`; `fit-sine` takes the same and
+`--segments N`.
+
+### Search 1: try every pair
+
+The training data is the 6 points of the chart in chapter 10:
+`y = 2x + 3` at `x` = -2 … 3. The search does not know the 2 and
+the 3; it sees only the points.
+
+Grid search
+([`GridSearch.cs`](../llm/LearningLlm/GridSearch.cs)) tries every
+whole `k` and `b` from -5 to 5:
+
+```text
+Method:          grid search, k and b from -5 to 5 in steps of 1
+Tries:           121
+Best:            k = 2, b = 3
+Loss:            0.000000
+```
+
+121 tries and an exact answer — but only because the true values
+happen to lie on the grid. With `k = 2.4` no whole number is
+right, and a finer grid costs more tries: steps of 0.5 are 441
+pairs, steps of 0.01 are about a million. And this is 2
+parameters. The wall of chapter 10 is unchanged.
+
+### Search 2: nudge, and keep what helps
+
+Hill climbing
+([`HillClimbing.cs`](../llm/LearningLlm/HillClimbing.cs)) starts
+from `k = 0`, `b = 0`. Each iteration picks ONE parameter at
+random and moves it by a random amount between -0.1 and +0.1 — a
+*nudge*. The whole of training is this loop (`Minimize`, slightly
+shortened):
+
+```csharp
+while (best > options.Tolerance && iteration < options.MaxIterations)
+{
+    iteration++;
+
+    var index = random.Next(parameters.Length);
+    var before = parameters[index];
+
+    parameters[index] += (random.NextDouble() * 2 - 1) * options.StepSize;
+
+    var candidate = loss(parameters);
+
+    if (candidate < best)
+        best = candidate;
+    else
+        parameters[index] = before;
+}
+```
+
+Try, measure, keep or undo, repeat. The loop knows nothing about
+lines: it gets an array of numbers and a function that returns
+the loss. The random numbers come from a seed, so the same seed
+gives the same run (chapter 8).
+
+On the line, with tolerance 0.0001:
+
+```text
+Stopped:         converged: the loss reached the tolerance 0.0001
+Iterations:      256
+Nudges kept:     108 (42.2%); the rest were undone
+Found:           k = 2.0015, b = 2.9922
+Final loss:      0.000056
+```
+
+| iteration | loss |
+|----------:|-----:|
+| 0         | 27.666667 |
+| 50        | 16.469631 |
+| 100       | 6.300069 |
+| 150       | 1.617797 |
+| 200       | 0.427489 |
+| 225       | 0.007577 |
+| 250       | 0.000157 |
+| 256       | 0.000056 |
+
+```mermaid
+xychart-beta
+    title "Hill climbing on y = 2x + 3: loss by iteration"
+    x-axis "iteration" [0, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250]
+    y-axis "loss" 0 --> 28
+    line [27.67, 21.9, 16.47, 11.42, 6.3, 4.0, 1.62, 0.95, 0.43, 0.01, 0]
+```
+
+Not `k = 2`, `b = 3` — but `2.0015` and `2.9922`. More or less
+close, and no grid needed. Nearly half of the nudges helped,
+because far from the answer almost any step in the right
+direction lowers the loss. Close to the answer that changes: run
+it with `--tolerance 0` and it uses all 10,000 iterations, keeps
+only 123 of them (1.2%), and reaches loss 0.000000 to six
+decimals.
+
+### The same loop on the sine wave
+
+Now the harder path of chapter 10. The model is the chain
+formula:
+
+`y = b + c1*max(0, x - a1) + c2*max(0, x - a2) + ...`
+
+The knot positions `a` are fixed, every 45 degrees. The learned
+parameters are `b` and the 8 multipliers `c` — 9 numbers, all
+starting at 0. The training data is `sin(x)` every 5 degrees, 73
+points. The loop is the same `Minimize`, not one line changed
+([`FitSineStep.cs`](../llm/LearningLlm/FitSineStep.cs)).
+
+```text
+Iteration        Loss
+        0    0.493151
+    20000    0.023746
+    40000    0.017318
+    60000    0.013578
+    80000    0.012172
+   100000    0.010656
+   113510    0.009998
+
+Stopped:         converged: the loss reached the tolerance 0.01
+Iterations:      113510
+Nudges kept:     2576 (2.3%); the rest were undone
+
+Final loss:      0.009998  (fitted by the search)
+Hand-made chain: 0.001522  (same knots, heights taken from the curve)
+Flat line y = 0: 0.493151  (the starting point)
+```
+
+It works: starting from a flat line, the program found a chain
+that follows the wave, with nobody telling it what a sine is. A
+loss of 0.01 means the chain is off by about 0.1 on average, on a
+wave that goes from -1 to 1.
+
+But compare the cost. The line took 256 iterations. The sine took
+113,510, and only 1 nudge in 44 was kept.
+
+**An honest result.** The hand-made chain of chapter 10 puts its
+knots on the curve. That is not the best possible fit: such a
+chain cuts the corners and always stays inside the bends, so a
+chain that pokes a little outside them is closer on average. A
+search should therefore beat the hand-made one. Ours does — but
+late:
+
+| iterations | fitted loss | against hand-made 0.001522 |
+|-----------:|------------:|----------------------------|
+| 20,000     | 0.023746    | 16 times worse |
+| 200,000    | 0.007226    | 5 times worse |
+| 1,000,000  | 0.003062    | 2 times worse |
+| 3,500,000  | 0.001550    | about equal |
+| 5,000,000  | 0.001236    | better |
+
+(Run with `--steps 5000000 --tolerance 0`; about 20 seconds.) By
+then only 0.4% of the nudges are kept: of every 280 tries, 279
+are thrown away.
+
+### The limit: most tries are wasted
+
+Why so slow? Look at what one multiplier `c` does: it turns the
+whole chain to the right of its knot. Nudge `c1` and every point
+after the first knot moves. A change that helps near the start
+hurts further along, so the loss goes up and the nudge is undone.
+To really improve, several parameters must move together, each by
+the right amount — and the loop moves one at a time, blindly.
+
+It gets worse as the parameters grow. More segments should mean a
+closer fit, and for the hand-made chain they do. The search
+barely notices (20,000 iterations each):
+
+| segments | parameters | fitted loss | hand-made loss |
+|---------:|-----------:|------------:|---------------:|
+| 4        | 5          | 0.030159    | 0.022452       |
+| 8        | 9          | 0.023746    | 0.001522       |
+| 16       | 17         | 0.020949    | 0.000097       |
+| 32       | 33         | 0.013020    | 0.000006       |
+
+The better chain exists; the random nudges cannot find it in
+time. With a million parameters they never would.
+
+The fix is to stop guessing. For every parameter one can
+*compute* which way to nudge it, and how strongly, so that the
+loss goes down — and then nudge all of them at once. That
+computed direction is the *gradient*, and the loop that uses it
+is *gradient descent* ([task-0004](tasks/task-0004.md)). The loop
+stays: try, measure, repeat. Only "try at random, then keep or
+undo" becomes "step where the loss falls".
+
+**Real LLMs.** The same loop, run for millions of iterations
+over billions of parameters, each iteration measuring the loss on
+a small batch of text. Always gradient descent, never random
+nudges. And it stops the same way: when the loss is low enough or
+the budget is spent — never at zero.
+
+### What we have just built is a neural network
+
+Nothing new is needed to call it that. Each piece already has a
+standard name:
+
+| What we did | Standard name |
+|-------------|---------------|
+| `kx + b` followed by the bend `max(0, ...)` | a *neuron* |
+| `k` | a *weight* |
+| `b` | a *bias* |
+| all the `k` and `b` together | the *parameters* |
+| the bend `max(0, ...)` | the *activation function* (here ReLU) |
+| the sum of bent lines | a *neural network* with one hidden layer |
+| finding the numbers with the loop | *training* |
+| the number that says how wrong we are | the *loss* |
+| the numbers the loop ends with | the *trained model*, "the weights" |
+
+Three points to get exactly right:
+
+- **A line alone is not yet a neuron** in the useful sense.
+  Without the bend, any sum of lines is still one line. Fitting
+  one plain line, as `fit-line` does, has its own name: *linear
+  regression*. The sine chain — a sum of bent lines — is a real
+  neural network. In our formula each neuron is
+  `max(0, x - a)`: weight 1 and bias `-a`, fixed by hand; the
+  multipliers `c` are the weights of the output, and they are
+  what the loop learned.
+- **"The weights" is loose talk.** People say it for all the
+  parameters, biases included.
+- **The numbers alone are not the network.** Our commands only
+  print the fitted numbers. If we saved them to a file, that
+  would be a *weights file* (a *checkpoint*) — but 9 numbers
+  mean nothing without the formula they go into. A neural
+  network is the *architecture* — the shape of the formula: how
+  many neurons, how they are connected — plus the weights. This
+  is the same split as in
+  ["What exactly is 'the model'?"](#what-exactly-is-the-model)
+  in Part 1.
+
+Our neuron has one input, `x`. A real neuron takes many inputs,
+`k1*x1 + k2*x2 + ... + b`, and a network has many neurons — which
+is why the next step is a container for many numbers at once, the
+tensor ([task-0003](tasks/task-0003.md)).
 
 ## What comes next
 
-The work on chapter 10 starts with the machinery, in that order:
-the tensor type, then automatic gradients, then the first
-network.
+The search loop of chapter 11 works but guesses. Next comes the
+machinery that replaces the guessing, in that order: the tensor
+type, then automatic gradients, then the first network trained on
+text.

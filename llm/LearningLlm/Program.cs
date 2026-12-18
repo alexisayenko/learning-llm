@@ -29,6 +29,15 @@ const string Usage = """
                                    n-gram model file -> generated text
                                    (same defaults as bigram-generate; with --corpus also the
                                    longest run of generated text found word for word in FILE)
+      fit-line [--method grid|climb] [--steps N] [--seed S] [--tolerance T]
+                                   points of y = 2x + 3 -> the k and b of y = kx + b, found by search
+                                   (grid: every whole k and b from -5 to 5; climb: hill climbing,
+                                   random nudges kept only when the loss drops)
+                                   (defaults: method climb, steps 10000 = the most iterations,
+                                   seed 42, tolerance 0.0001 = the loss to stop at)
+      fit-sine [--segments N] [--steps N] [--seed S] [--tolerance T]
+                                   points of y = sin(x) -> a chain of N segments, found by hill climbing
+                                   (defaults: segments 8, steps 200000, seed 42, tolerance 0.01)
 
     <corpus name> is the corpus file name without its extension and without ".normalized".
     """;
@@ -47,6 +56,8 @@ try
         ["ngram-train", var corpus, .. var options] => NgramTrain(
             corpus, ParseOptions(options, "--n", "--vocab", "--model", "--validation", "--smoothing")),
         ["ngram-generate", var model, .. var options] => NgramGenerate(model, options),
+        ["fit-line", .. var options] => FitLine(ParseOptions(options, "--method", "--steps", "--seed", "--tolerance")),
+        ["fit-sine", .. var options] => FitSine(ParseOptions(options, "--segments", "--steps", "--seed", "--tolerance")),
         [] or ["--help"] => PrintUsage(exitCode: 0),
         _ => PrintUsage(exitCode: 1)
     };
@@ -137,6 +148,18 @@ static int NgramGenerate(string modelPath, string[] options)
     }
 
     NgramGenerateStep.Run(modelPath, GenerateOptions.Parse(options), corpusPath, Console.Out);
+    return 0;
+}
+
+static int FitLine(Dictionary<string, string> options)
+{
+    FitLineStep.Run(FitLineOptions.Parse(options), Console.Out);
+    return 0;
+}
+
+static int FitSine(Dictionary<string, string> options)
+{
+    FitSineStep.Run(FitSineOptions.Parse(options), Console.Out);
     return 0;
 }
 

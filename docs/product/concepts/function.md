@@ -19,6 +19,11 @@ is the slope, `b` is where the line crosses the Y axis.
 - A chain of straight segments joined end to end is a *piecewise
   linear function*. With enough segments it comes as close as you
   like to any continuous curve: *piecewise linear approximation*.
+- A *knot* is a point where two neighbouring segments meet (the
+  two ends count too): `N` segments have `N + 1` knots.
+- The whole chain fits in one formula, a sum of bent lines:
+  `y = b + c1*max(0, x - x1) + c2*max(0, x - x2) + ...`, one
+  term per knot.
 - *Fitting* is finding the parameters (`k` and `b`) that make
   the formula match known points — the same thing as training.
   The naive method is *brute-force search*: try every pair and
@@ -39,7 +44,11 @@ The count tables of the [bigram model](bigram-model.md) and the
 distribution out. They know nothing about a context they never
 saw.
 
-The formula version is not built yet. It is planned as tensors
+A first formula is fitted by search in
+[task-0012](../../tasks/task-0012.md): a line and a chain of
+segments ([training loop](training-loop.md),
+[neural network](neural-network.md)). A formula that predicts
+tokens is not built yet. It is planned as tensors
 ([task-0003](../../tasks/task-0003.md)), autograd
 ([task-0004](../../tasks/task-0004.md)) and the MLP language
 model ([task-0005](../../tasks/task-0005.md)).

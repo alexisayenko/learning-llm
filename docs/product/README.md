@@ -14,7 +14,8 @@ Initial list:
 
 - LLM / AI
 - Machine learning
-- Neural network
+- [Neural network](concepts/neural-network.md),
+  [neuron](concepts/neuron.md)
 - Transformer
 - [Text corpus](concepts/text-corpus.md)
 - [Text normalization](concepts/text-normalization.md)
@@ -35,7 +36,10 @@ Candidates to add:
 - Embedding
 - Attention
 - Parameters / weights
-- Training: [loss](concepts/loss.md), gradient descent,
+- Training: [loss](concepts/loss.md),
+  [mean squared error](concepts/mean-squared-error.md),
+  [training loop](concepts/training-loop.md),
+  [hill climbing](concepts/hill-climbing.md), gradient descent,
   backpropagation
 - [Sparsity](concepts/sparsity.md),
   [smoothing](concepts/smoothing.md)

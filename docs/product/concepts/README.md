@@ -50,6 +50,15 @@ this project does it, how real LLMs differ.
   — generation with and without chance
 - [Function](function.md) — a rule that gives each input exactly
   one output; a table or a formula
+- [Mean squared error](mean-squared-error.md) — a loss for
+  models that predict a number
+- [Training loop](training-loop.md) — try, measure the loss,
+  repeat until it is small enough
+- [Hill climbing](hill-climbing.md) — random nudges, kept only
+  when the loss drops
+- [Neuron](neuron.md) — a line followed by a bend
+- [Neural network](neural-network.md) — a formula built from
+  neurons, with trained numbers
 
 The full list still to cover is in
 [`../README.md`](../README.md#concepts-to-cover).

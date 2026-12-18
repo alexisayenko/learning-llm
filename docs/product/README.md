@@ -15,7 +15,8 @@ Initial list:
 - LLM / AI
 - Machine learning
 - [Neural network](concepts/neural-network.md),
-  [neuron](concepts/neuron.md)
+  [neuron](concepts/neuron.md),
+  [perceptron](concepts/perceptron.md)
 - Transformer
 - [Text corpus](concepts/text-corpus.md)
 - [Text normalization](concepts/text-normalization.md)

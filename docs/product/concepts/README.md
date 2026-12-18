@@ -64,6 +64,8 @@ this project does it, how real LLMs differ.
 - [Convergence](convergence.md) — the numbers stop changing;
   training has settled
 - [Neuron](neuron.md) — a line followed by a bend
+- [Perceptron](perceptron.md) — a neuron whose bend is a step:
+  it answers yes or no
 - [Neural network](neural-network.md) — a formula built from
   neurons, with trained numbers
 

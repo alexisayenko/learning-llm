@@ -1441,7 +1441,8 @@ direction" is plain reasoning and not magic.
 
 **The setup.** Two training points from `y = 2x + 3`: (0, 3) and
 (1, 5). One neuron without a bend, `y = kx + b`. Both numbers
-start at 0, and a loop has to find them.
+start at 0, and a loop has to find them. In the code k is
+`Weight` and b is `Bias`.
 
 **Here.** One hand-written file,
 [`hello-neuron.cs`](../llm/neural/hello-neuron.cs), outside the
@@ -1459,61 +1460,126 @@ It is a .NET 10 *file-based program*: one `.cs` file, no project
 file. Its first line, `#:property PublishAot=false`, turns off
 native compilation, so it builds without downloading packages.
 
+### What we have here is one neuron
+
+Exactly one, the simplest possible:
+
+```mermaid
+flowchart LR
+    x(["x (input)"]) -- "weight k" --> n["neuron: k·x + b"] --> y(["y (output)"])
+```
+
+- one input, `x`;
+- one weight, `k`, on the connection from the input;
+- one bias, `b`, inside the neuron;
+- no bend (no activation function), so it is a *linear* neuron
+  and can only ever draw a straight line;
+- two parameters in total.
+
+The `Neuron` class *is* the neuron. `Predict` computes its
+output, `AdjustWeights` is how it learns, and `Main` is the
+training loop around it.
+
+The first version of the program kept k and b as loose variables
+in `Main`. Moving them into a `Neuron` class puts the numbers and
+the rule that changes them in one place. That is what makes it
+possible to have many neurons later
+([task-0005](tasks/task-0005.md)).
+
+### Is a neuron a perceptron?
+
+Almost. A perceptron is one specific kind of neuron; "neuron" is
+the general term.
+
+- **Neuron.** A weighted sum plus a bias, followed by any
+  activation function — or by none, like ours.
+- **Perceptron** (Frank Rosenblatt, 1958). A weighted sum plus a
+  bias, followed by a step: the output is 1 if the sum is above
+  zero, else 0. It answers yes/no questions and has its own
+  learning rule, very close to our two update lines.
+- **Multilayer perceptron (MLP).** Layers of neurons with smooth
+  bends. The name is historical: they are not strict
+  perceptrons. We build one in
+  [task-0005](tasks/task-0005.md).
+
+Our program — a linear neuron trained with the delta rule — is
+historically closest to ADALINE (Widrow and Hoff, 1960), the
+perceptron's sibling.
+
 ### The loop: predict, compare, adjust
 
-The whole of training is these lines:
+The whole of training is these lines in `Main`:
 
 ```csharp
 for (int i = 0; i < epoch_max; i++)
 {
   for (int p = 0; p < training_data.GetLength(0); p++)
   {
-    double x = training_data[p, 0];
-    double expected = training_data[p, 1];
+    var x = training_data[p, 0];
+    var expected = training_data[p, 1];
 
-    double y = Predict(k, x, b);
-    double error = expected - y;
-
-    b += 0.01 * error;
-    k += 0.01 * error * x;
+    neuron.Predict(x, expected);
+    neuron.AdjustWeights();
   }
 }
 ```
 
-1. **Predict.** `Predict` returns `k * x + b` with the numbers we
-   have now.
-2. **Compare.** `error = expected - y`. Its sign is the useful
-   part: positive means the prediction is too low, negative means
-   too high.
-3. **Adjust.** Move `b` and `k` a little, using the error.
+and the two methods of `Neuron` that they call:
+
+```csharp
+public void Predict(double x, double expected)
+{
+  output = Weight * x + Bias;
+  this.x = x;
+  this.expected = expected;
+}
+
+public void AdjustWeights()
+{
+  var error = expected - output;
+  Bias += LearningRate * error;
+  Weight += LearningRate * error * x;
+}
+```
+
+1. **Predict.** `Predict` computes `Weight * x + Bias` with the
+   numbers we have now, and keeps the output, `x` and `expected`
+   for the next step.
+2. **Compare.** `error = expected - output`, the first line of
+   `AdjustWeights`. Its sign is the useful part: positive means
+   the prediction is too low, negative means too high.
+3. **Adjust.** Move `Bias` and `Weight` a little, using the
+   error.
 
 ### The adjust rule, and why it works
 
-`b += 0.01 * error;` — raising `b` raises `y`. So when the
-prediction is too low (positive error) `b` must go up, and when
-it is too high, down. The sign of the error already says which,
+`Bias += LearningRate * error;` — raising `b` raises `y`. So when
+the prediction is too low (positive error) `b` must go up, and
+when it is too high, down. The sign of the error already says which,
 so no `if` is needed. The step is proportional to the error: a
 big error gives a big step, a small error a small one. Near the
 answer the steps shrink by themselves, and the number settles.
 
-`k += 0.01 * error * x;` — `k` is multiplied by `x`, so changing
-`k` changes the prediction `x` times as much. At `x = 0` it has
-no effect at all: that point says nothing about `k`, and its
-nudge is zero. A negative `x` turns the direction around, again
+`Weight += LearningRate * error * x;` — `k` is multiplied by `x`,
+so changing `k` changes the prediction `x` times as much. At
+`x = 0` it has no effect at all: that point says nothing about
+`k`, and its nudge is zero. A negative `x` turns the direction around, again
 with no `if`: there, raising `k` lowers `y`.
 
-`0.01` is the *learning rate*: how much of the error we correct
-in one step. Too large and the numbers jump over the answer; too
-small and training takes long.
+`LearningRate` is the *learning rate*, set to `0.01` in `Main`
+before the loop: how much of the error we correct in one step.
+Too large and the numbers jump over the answer; too small and training
+takes long — and, less expected, ends further from the answer
+(measured at the end of this chapter).
 
 ### Mistakes worth making
 
 Three things went wrong on the way. Each one is a lesson.
 
 - **Whole numbers cannot take small steps.** With `int`, a step
-  of `0.01 * error` rounds to nothing. The parameters must be
-  `double`. (Real networks use `float`, 32 bits instead of 64, to
-  save memory.)
+  of `learning_rate * error` rounds to nothing. The parameters
+  must be `double`. (Real networks use `float`, 32 bits instead
+  of 64, to save memory.)
 - **Multiplying does not work.** `k *= 1.1` never leaves zero and
   never changes sign, and a fixed 10% step never settles — it
   keeps jumping around the answer. Adding a step proportional to
@@ -1529,7 +1595,7 @@ Three things went wrong on the way. Each one is a lesson.
 With 1,000 epochs (`epoch_max`) and learning rate 0.01:
 
 ```text
-Epoch max: 1000    k: 1.9976635143676509, b: 3.001454560911526.
+Epoch max: 1000    Learning rate: 0.01        [k: 1.9976635143676509, b: 3.001454560911526].
 ```
 
 Not 2 and 3, but off by less than 0.002 at both points. More or
@@ -1570,9 +1636,9 @@ There are three phases.
 2. **Converged.** By 10,000 epochs the numbers are right to 13
    decimal places.
 3. **Nothing changes.** After that not even the last digit moves.
-   The error is now so small that `0.01 * error` is below what a
-   `double` can add to `b`, so the update rounds to nothing. The
-   flat part of the curve is called a *plateau*.
+   The error is now so small that `LearningRate * error` is
+   below what a `double` can add to `b`, so the update rounds to
+   nothing. The flat part of the curve is called a *plateau*.
 
 So exactly 2 and 3 is out of reach for this rule in `double` —
 but only by about 0.00000000000003.
@@ -1582,11 +1648,95 @@ epochs only burn time. 100,000,000 epochs give the same numbers
 as 10,000. Real training watches the loss and stops when it no
 longer improves; this is called *early stopping*.
 
-The learning rate decides how many epochs are needed. A larger
-rate (0.1, say) converges in fewer epochs. Too large a rate
-overshoots the answer further each time. That is *divergence*,
-the opposite of convergence: the numbers run away instead of
-settling.
+The learning rate decides how many epochs are needed, and also
+where the numbers stop. That has a surprise in it — the next
+section.
+
+### A smaller learning rate is not more precise
+
+The run above stops 0.00000000000003 short of 2 and 3. A natural
+idea: take smaller, more careful steps and get closer. So
+`learning_rate` was changed by hand in the file from 0.01 to
+0.0001, with 100,000,000 epochs (an earlier version of the
+program, which printed only `k` and `b`):
+
+```text
+k: 1.9999999999966689, b: 3.0000000000022204
+```
+
+Worse — a hundred times further away. Then the other way, the
+rate set by hand to 0.1, again 100,000,000 epochs:
+
+```text
+k: 1.9999999999999971, b: 3.0000000000000018
+```
+
+Ten times closer than with 0.01. Measured for a row of rates,
+each set by hand and run until an epoch changes nothing:
+
+| Rate    | Epochs to settle | Final k            | Final b            | Error in b | 2.2e-16 / rate |
+| ------- | ---------------- | ------------------ | ------------------ | ---------- | -------------- |
+| 0.00001 | 5,741,668        | 1.9999999999666929 | 3.0000000000222045 | 2.2e-11    | 2.2e-11        |
+| 0.0001  | 634,418          | 1.9999999999966689 | 3.0000000000022204 | 2.2e-12    | 2.2e-12        |
+| 0.001   | 69,438           | 1.999999999999667  | 3.000000000000222  | 2.2e-13    | 2.2e-13        |
+| 0.01    | 7,510            | 1.9999999999999667 | 3.000000000000022  | 2.2e-14    | 2.2e-14        |
+| 0.1     | 772              | 1.9999999999999971 | 3.0000000000000018 | 1.8e-15    | 2.2e-15        |
+| 0.5     | 120              | 1.9999999999999996 | 3                  | 0          | 4.4e-16        |
+| 1       | 2                | 2                  | 3                  | 0          | 2.2e-16        |
+
+(`2.2e-11` means 2.2 divided by 10 eleven times:
+0.000000000022.)
+
+**Why.** Training stops when the update `rate * error` is too
+small to change `b`. A `double` near 3 cannot hold every number:
+its neighbours are about 4.4e-16 apart, so an update under half
+of that, 2.2e-16, rounds away. With a smaller rate the update
+falls under this limit while the error itself is still large.
+Rule of thumb: the final error is about `2.2e-16 / rate` — the
+last column, next to the measured one. A ten times smaller rate
+means a ten times larger final error and about ten times more
+epochs. And 100,000,000 epochs were far too many both times:
+rate 0.0001 settles after 634,418 epochs, rate 0.1 after 772.
+
+**The other direction.** Larger rates settle faster and closer.
+Rate 1 corrects the whole error in one step, and on this data it
+lands on exactly 2 and 3 after two epochs. Above 1 every step
+jumps over the answer. Up to 1.5 the jumps still shrink (rate
+1.25 settles after 74 epochs). At 1.5 they stop shrinking: `k`
+and `b` circle the answer forever. Above 1.5 they grow — this is
+*divergence*, the opposite of convergence:
+
+| Rate | After 10 epochs  | After 100 epochs      | End                     |
+| ---- | ---------------- | --------------------- | ----------------------- |
+| 1.5  | k 4.06, b 2.14   | k 0.05, b -0.06       | never settles           |
+| 1.6  | k 11.8, b 3.68   | k 2,630,682, b 207,015 | not a number, epoch 5,103 |
+| 2    | k 488, b 732     | k -1.4e24, b -2.2e24  | infinity, epoch 1,290   |
+
+**These numbers belong to this tiny data set.** Two points, two
+parameters, a line that fits exactly — here rate 1 is the best.
+In real training rates near 1 diverge at once; usable rates are
+far smaller, and the right one is found by trying. The learning
+rate is a *hyperparameter*: a setting chosen by a person, not
+learned by training. What carries over is the shape: too small
+is slow and stops early, too large runs away, and smaller is not
+the same as more precise.
+
+**Does the rate have to stay the same?** No. One fixed rate is a
+convention, not a requirement, in two senses.
+
+1. **The same for `k` and `b`.** A separate rate for each would
+   still work here. The standard is one rate for all parameters,
+   because with millions of them nobody could tune each by hand.
+   Real training often uses an optimizer such as Adam, which
+   adapts the step size for every parameter automatically.
+2. **The same during the whole run.** Not required either. A
+   *learning rate schedule* starts with a large rate to move
+   fast and shrinks it later. On our data that gains nothing:
+   the table shows a large rate settling both faster and closer.
+   Schedules matter in real training, where a large rate makes
+   the loss bounce and a smaller one lets it settle.
+
+For our program one fixed rate for both is the standard choice.
 
 **The names.** The two update lines are *gradient descent*. For a
 single neuron like ours the rule also has an older name, the

@@ -13,10 +13,13 @@ the learning rate gives the size of the step.
   or fly away from it (*divergence*, the opposite of
   [convergence](convergence.md)).
 - **Too small** — every step is right, but training takes very
-  long.
+  long. It also stops further from the answer: the update
+  `rate * error` becomes too small for a `double` to add while
+  the error is still large. Smaller is not more precise.
 
 It is not learned by the model. A person picks it before
-training; such a setting is called a *hyperparameter*.
+training, usually by trying several; such a setting is called a
+*hyperparameter*.
 
 ## Why an LLM needs it
 
@@ -26,19 +29,29 @@ undoes what the others taught.
 
 ## In this project
 
-`0.01` in
-[`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs):
+`LearningRate = 0.01` in
+[`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs), where
+`Weight` is k and `Bias` is b:
 
 ```text
-b += 0.01 * error;
-k += 0.01 * error * x;
+Bias += LearningRate * error;
+Weight += LearningRate * error * x;
 ```
 
 With 1,000 [epochs](epoch.md) it reaches `k = 1.998`,
 `b = 3.001` for the line `y = 2x + 3`.
 
+Measured on these two points: the final error is about
+`2.2e-16 / rate`. Rate 0.0001 stops 2.2e-12 from `b = 3`, rate
+0.01 stops 2.2e-14 away, rate 1 lands on exactly 2 and 3 in two
+epochs, and above 1.5 the numbers diverge. These thresholds
+belong to this data set only — see
+[journal chapter 12](../../journal.md#a-smaller-learning-rate-is-not-more-precise).
+
 ## How real LLMs differ
 
 Much smaller rates, around 0.0001, and not fixed: the rate
 usually rises for a short time at the start and then falls as
-training goes on — a *learning rate schedule*.
+training goes on — a *learning rate schedule*. One rate for all
+parameters is a convention, not a requirement: optimizers such
+as Adam adapt the step size for each parameter automatically.

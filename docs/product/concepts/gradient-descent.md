@@ -44,13 +44,15 @@ wastes nothing: every step moves every parameter the right way.
 
 [`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs), a
 single hand-written file: two points of `y = 2x + 3`, (0, 3) and
-(1, 5), start at `k = 0`, `b = 0`, learning rate 0.01, 1,000
-[epochs](epoch.md). Run with
+(1, 5), start at `k = 0`, `b = 0`, `LearningRate = 0.01`, 1,000
+[epochs](epoch.md). In the code a `Neuron` class holds k as
+`Weight` and b as `Bias`; its `AdjustWeights` method is the two
+update lines. Run with
 `dotnet run llm/neural/hello-neuron.cs -- 1000` (the number is
 the epoch count):
 
 ```text
-Epoch max: 1000    k: 1.9976635143676509, b: 3.001454560911526.
+Epoch max: 1000    Learning rate: 0.01        [k: 1.9976635143676509, b: 3.001454560911526].
 ```
 
 Compare hill climbing on the same line: 256 tries, 42.2% kept.

@@ -29,14 +29,28 @@ formula flexible enough to learn from data.
 
 ## In this project
 
-There is no `Neuron` class yet. The neurons are the terms of
+There is no `Neuron` class in the main solution yet. There the
+neurons are the terms of
 [`ChainModel`](../../../llm/LearningLlm/ChainModel.cs):
 `max(0, x - a)` is a neuron with weight 1 and bias `-a`. Both are
 fixed by hand (the knot position); only the multiplier each
 neuron's output gets in the sum is learned. Introduced in
-[task-0012](../../tasks/task-0012.md). Neurons whose own weight
-and bias are learned come with
+[task-0012](../../tasks/task-0012.md).
+
+The first neuron whose own weight and bias are learned is
+already here, outside the main solution:
+[`hello-neuron.cs`](../../../llm/neural/hello-neuron.cs) is
+exactly one neuron — one input `x`, one weight `k`, one bias `b`,
+no bend, two parameters. Its `Neuron` class is the neuron, with
+k as `Weight` and b as `Bias`: `Predict` computes the output,
+`AdjustWeights` is how it learns, and `Main` is the training
+loop around it
+([journal chapter 12](../../journal.md#what-we-have-here-is-one-neuron)).
+Many such neurons, with bends, come with
 [task-0005](../../tasks/task-0005.md).
+
+A neuron whose bend is a step is a
+[perceptron](perceptron.md).
 
 ## Example
 

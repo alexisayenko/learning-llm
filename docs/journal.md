@@ -1401,6 +1401,10 @@ standard name:
 | the number that says how wrong we are | the *loss* |
 | the numbers the loop ends with | the *trained model*, "the weights" |
 
+Training itself is split into roles — who keeps the weights, who
+adjusts them — in
+[chapter 12](#who-adjusts-the-weights).
+
 Three points to get exactly right:
 
 - **A line alone is not yet a neuron** in the useful sense.
@@ -1571,6 +1575,40 @@ before the loop: how much of the error we correct in one step.
 Too large and the numbers jump over the answer; too small and training
 takes long — and, less expected, ends further from the answer
 (measured at the end of this chapter).
+
+### Who adjusts the weights?
+
+A fair question about the `Neuron` class: does the neuron adjust
+its own weights, or does it only keep them?
+
+In the standard design it only keeps them and computes the
+output. Adjusting is someone else's job. Training is split into
+four roles:
+
+| Role | Standard name | In our program |
+|------|---------------|----------------|
+| holds the weights, computes the output | *model* (neuron, layer) | `Weight`, `Bias`, `Predict` |
+| measures how wrong the output is | *loss function* | `expected - output` |
+| works out which way to nudge each weight | *autograd* (backpropagation) | the "times `x`" reasoning above, done by hand |
+| applies the nudge | *optimizer* | `AdjustWeights` |
+
+Two things follow from the split:
+
+- **The learning rate belongs to the optimizer**, not to the
+  neuron. It says how big a step to take, and taking the step is
+  the optimizer's work.
+- **The neuron should not need the expected answer.** To compute
+  an output it needs only `x`. In our program `Predict` is handed
+  `expected` only so that `AdjustWeights` can use it later.
+
+Our version, where the neuron adjusts itself, is fine for one
+neuron. The split pays off with thousands of them: one optimizer
+updates them all with the same rule, and no neuron has to carry
+its own copy of it.
+
+The program is left as it was written; nothing here changes it.
+Autograd comes in [task-0004](tasks/task-0004.md), and the MLP of
+[task-0005](tasks/task-0005.md) uses the split.
 
 ### Mistakes worth making
 

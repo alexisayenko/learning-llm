@@ -21,6 +21,10 @@ It is not learned by the model. A person picks it before
 training, usually by trying several; such a setting is called a
 *hyperparameter*.
 
+In the standard design the rate is a setting of the
+[optimizer](optimizer.md) — the part that applies the step — not
+of the neuron.
+
 ## Why an LLM needs it
 
 One point of training data is only a hint. A small rate lets
@@ -53,5 +57,6 @@ belong to this data set only — see
 Much smaller rates, around 0.0001, and not fixed: the rate
 usually rises for a short time at the start and then falls as
 training goes on — a *learning rate schedule*. One rate for all
-parameters is a convention, not a requirement: optimizers such
-as Adam adapt the step size for each parameter automatically.
+parameters is a convention, not a requirement:
+[optimizers](optimizer.md) such as Adam adapt the step size for
+each parameter automatically.

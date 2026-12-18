@@ -43,6 +43,7 @@ Candidates to add:
   [hill climbing](concepts/hill-climbing.md),
   [gradient descent](concepts/gradient-descent.md),
   [learning rate](concepts/learning-rate.md),
+  [optimizer](concepts/optimizer.md),
   [epoch](concepts/epoch.md),
   [convergence](concepts/convergence.md), backpropagation
 - [Sparsity](concepts/sparsity.md),

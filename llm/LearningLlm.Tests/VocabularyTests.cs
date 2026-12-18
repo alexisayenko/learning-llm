@@ -57,6 +57,32 @@ public class VocabularyTests
     }
 
     [Fact]
+    public void From_tokens_uses_the_position_in_the_list_as_the_id()
+    {
+        var vocabulary = Vocabulary.FromTokens(['b', ' ', 'a']);
+
+        Assert.Equal(new[] { 'b', ' ', 'a' }, vocabulary.Characters);
+        Assert.True(vocabulary.TryGetId('a', out var id));
+        Assert.Equal(2, id);
+    }
+
+    [Fact]
+    public void From_tokens_gives_the_same_vocabulary_as_building_from_text()
+    {
+        var built = new Vocabulary("мама мыла раму");
+
+        Assert.Equal(built.Characters, Vocabulary.FromTokens(built.Characters).Characters);
+    }
+
+    [Fact]
+    public void From_tokens_rejects_a_token_listed_twice()
+    {
+        var error = Assert.Throws<ArgumentException>(() => Vocabulary.FromTokens(['a', 'b', 'a']));
+
+        Assert.Contains("'a'", error.Message);
+    }
+
+    [Fact]
     public void Empty_text_gives_empty_vocabulary()
     {
         Assert.Equal(0, new Vocabulary("").Size);

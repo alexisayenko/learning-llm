@@ -36,10 +36,11 @@ public static class BigramModelFile
             throw new FormatException("Model file is empty.");
 
         var characters = lines[0].Split('\t').Skip(1).Select(ParseCharacter).ToArray();
-        var vocabulary = new Vocabulary(new string(characters));
 
-        if (!vocabulary.Characters.SequenceEqual(characters))
-            throw new FormatException("Header characters must be distinct and in ordinal order.");
+        if (characters.Distinct().Count() != characters.Length)
+            throw new FormatException("Header characters must be distinct.");
+
+        var vocabulary = Vocabulary.FromTokens(characters);
 
         if (lines.Length != characters.Length + 1)
             throw new FormatException($"Expected {characters.Length} count rows, found {lines.Length - 1}.");

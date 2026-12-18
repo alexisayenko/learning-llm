@@ -78,7 +78,8 @@ public sealed class BigramStepTests : IDisposable
         var corpus = WriteCorpus("book.normalized.txt", "abab");
         var report = new StringWriter();
 
-        var modelPath = BigramTrainStep.Run(corpus, null, report);
+        TokenizerTrainStep.Run(corpus, null, TextWriter.Null);
+        var modelPath = BigramTrainStep.Run(corpus, null, null, report);
 
         Assert.Equal(Path.Combine(_directory, "book.bigram.tsv"), modelPath);
         Assert.True(File.Exists(modelPath));
@@ -87,6 +88,37 @@ public sealed class BigramStepTests : IDisposable
         Assert.Contains("Distinct bigrams: 2 seen out of 4 possible", report.ToString());
         Assert.Contains("Loss:             0.0000 nats", report.ToString());
         Assert.Contains("Uniform guess:    0.6931 nats", report.ToString());
+    }
+
+    [Fact]
+    public void Train_takes_token_ids_from_the_vocabulary_file_and_writes_to_the_given_model_path()
+    {
+        var corpus = WriteCorpus("book.normalized.txt", "abab");
+        var vocabularyPath = WriteCorpus("shuffled.tsv", "id\ttoken\n0\tb\n1\ta\n");
+        var modelPath = Path.Combine(_directory, "custom.tsv");
+
+        Assert.Equal(modelPath, BigramTrainStep.Run(corpus, vocabularyPath, modelPath, TextWriter.Null));
+
+        Assert.Equal("current -> next\tb\ta\nb\t0\t1\na\t2\t0\n", File.ReadAllText(modelPath));
+        Assert.Equal(new[] { 'b', 'a' }, BigramModelFile.Read(modelPath).Vocabulary.Characters);
+    }
+
+    [Fact]
+    public void Train_without_a_vocabulary_file_fails_and_says_to_run_tokenizer_train()
+    {
+        var corpus = WriteCorpus("book.normalized.txt", "abab");
+
+        var error = Assert.Throws<FileNotFoundException>(() => BigramTrainStep.Run(corpus, null, null, TextWriter.Null));
+
+        Assert.Contains("Run tokenizer-train first", error.Message);
+    }
+
+    [Fact]
+    public void Model_file_with_a_repeated_header_character_is_rejected()
+    {
+        var path = WriteCorpus("broken.tsv", "current -> next\ta\ta\na\t0\t1\na\t1\t0\n");
+
+        Assert.Throws<FormatException>(() => BigramModelFile.Read(path));
     }
 
     [Fact]

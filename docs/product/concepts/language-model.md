@@ -35,6 +35,19 @@ The first language model here is the
 predicts the next token from the current one alone. Introduced in
 [task-0002](../../tasks/task-0002.md). Its
 [loss](loss.md) is the baseline every later model has to beat.
+The [n-gram](n-gram.md) model
+([`NgramModel`](../../../llm/LearningLlm/NgramModel.cs),
+[task-0011](../../tasks/task-0011.md)) widens the context to the
+previous `n - 1` tokens.
+
+## Language model, LLM, SLM
+
+"Language model" says nothing about size or neural networks, so
+a table of counts qualifies: ours is a *statistical* (n-gram)
+language model. An *LLM* is a large neural language model — a
+transformer with billions of parameters; an *SLM* is a small
+neural one. Ours is neither until it becomes neural
+([task-0005](../../tasks/task-0005.md)).
 
 ## Example
 

@@ -17,3 +17,7 @@ indent_style = tab
 
 [*.{bat,cmd}]
 end_of_line = crlf
+
+# A vocabulary file has a line that ends with the space token.
+[*.tsv]
+trim_trailing_whitespace = false

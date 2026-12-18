@@ -31,12 +31,13 @@ length in characters. Introduced in
   [text normalization](text-normalization.md), as a separate file
   (`book.txt` to `book.normalized.txt`). The model only ever sees
   the second one.
-- The `tokenize` command reads a normalized text corpus as is and
-  feeds the [vocabulary](vocabulary.md) and the
-  [tokenizer](tokenizer.md). Its path is the argument after the
-  command; the default is the small placeholder
-  `llm/data/sample.normalized.txt`, generated from the raw
-  `llm/data/sample.txt`.
+- The `tokenizer-train` and `tokenize` commands read a normalized
+  text corpus as is: the first builds the
+  [vocabulary](vocabulary.md) file from it, the second encodes it
+  with the [tokenizer](tokenizer.md). The corpus path is the
+  argument after the command. The repo carries a small
+  placeholder, `llm/data/sample.normalized.txt`, generated from
+  the raw `llm/data/sample.txt`.
 - The working corpus is a Russian text of about 135k characters.
   Both its raw and normalized files are kept local and
   gitignored — they are not part of the repo.

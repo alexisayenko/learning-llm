@@ -4,22 +4,15 @@ public static class BigramTrainStep
 {
     private const string IllustrativeTokens = " о.";
 
-    public static string DefaultModelPath(string corpusPath)
+    public static string DefaultModelPath(string corpusPath) => Corpus.ArtifactPath(corpusPath, ".bigram.tsv");
+
+    public static string Run(string corpusPath, string? vocabularyPath, string? modelPath, TextWriter output)
     {
-        var withoutExtension = Path.ChangeExtension(corpusPath, null);
-
-        if (withoutExtension.EndsWith(".normalized", StringComparison.Ordinal))
-            withoutExtension = withoutExtension[..^".normalized".Length];
-
-        return withoutExtension + ".bigram.tsv";
-    }
-
-    public static string Run(string corpusPath, string? modelPath, TextWriter output)
-    {
+        vocabularyPath ??= TokenizerTrainStep.DefaultVocabularyPath(corpusPath);
         modelPath ??= DefaultModelPath(corpusPath);
 
         var corpus = Corpus.Load(corpusPath);
-        var vocabulary = new Vocabulary(corpus.Text);
+        var vocabulary = VocabularyFile.Load(vocabularyPath);
         var tokens = new CharTokenizer(vocabulary).Encode(corpus.Text);
         var model = BigramModel.Train(vocabulary, tokens);
 
@@ -29,6 +22,7 @@ public static class BigramTrainStep
 
         output.WriteLine($"Corpus:           {Path.GetFullPath(corpusPath)}");
         output.WriteLine($"Corpus size:      {tokens.Length} tokens");
+        output.WriteLine($"Vocabulary file:  {Path.GetFullPath(vocabularyPath)}");
         output.WriteLine($"Vocabulary size:  {vocabulary.Size} tokens");
         output.WriteLine($"Model:            {Path.GetFullPath(modelPath)}");
         output.WriteLine($"Distinct bigrams: {model.DistinctBigrams} seen out of {possibleBigrams} possible");

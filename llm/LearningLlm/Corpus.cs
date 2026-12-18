@@ -11,4 +11,14 @@ public sealed class Corpus
     public int Length => Text.Length;
 
     public static Corpus Load(string path) => new(File.ReadAllText(path, Encoding.UTF8));
+
+    public static string ArtifactPath(string corpusPath, string suffix)
+    {
+        var withoutExtension = Path.ChangeExtension(corpusPath, null);
+
+        if (withoutExtension.EndsWith(".normalized", StringComparison.Ordinal))
+            withoutExtension = withoutExtension[..^".normalized".Length];
+
+        return withoutExtension + suffix;
+    }
 }

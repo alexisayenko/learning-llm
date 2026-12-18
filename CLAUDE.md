@@ -32,11 +32,18 @@ test with `dotnet test llm/LearningLlm.slnx`. The run is a
 pipeline of commands, each turning one file into the next, all run
 as `dotnet run --project llm/LearningLlm -- <command>`:
 `normalize <input> [output]` (raw source file to normalized text
-corpus file), `tokenize [corpus]` (vocabulary and token ids),
-`bigram-train <corpus> [model]` (bigram count table as a TSV model
-file, plus the loss) and `bigram-generate <model> [--length N]
+corpus file), `tokenizer-train <corpus> [vocab]` (vocabulary file,
+`id`/`token` TSV), `tokenize <corpus> [--vocab FILE]` (token ids,
+using the vocabulary file), `bigram-train <corpus> [--vocab FILE]
+[--model FILE]` (bigram count table as a TSV model file, plus the
+loss), `bigram-generate <model> [--length N]
 [--temperature T] [--seed S] [--greedy] [--start TEXT]` (generated
-text).
+text), `ngram-train <corpus> --n N [--vocab FILE] [--model FILE]
+[--validation F] [--smoothing K]` (sparse n-gram model file
+`<corpus name>.<N>gram.tsv`, plus train and validation loss) and
+`ngram-generate <model> [bigram-generate options]
+[--corpus FILE]` (generated text, plus the longest run copied
+from the corpus).
 
 ## Project-meta
 

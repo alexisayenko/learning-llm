@@ -51,16 +51,18 @@ them like this:
 
 | Standard term | Here |
 | --- | --- |
-| Raw data | the downloaded `book.txt` |
+| Raw data | the downloaded `book.txt` (sample: [`sample.txt`](../llm/data/sample.txt)) |
 | Data cleaning | by hand: encoding, site boilerplate |
-| Text normalization | `normalize` command |
-| Training corpus | `book.normalized.txt` |
-| Tokenizer training | building the vocabulary (`Vocabulary`) |
-| Tokenization, detokenization | `CharTokenizer` encode and decode |
-| Token IDs | an `int[]` |
-| Training | `bigram-train` command |
-| Model (parameters) | the count table, `book.bigram.tsv` |
-| Inference | `bigram-generate` command |
+| Text normalization | `normalize` command ([`NormalizeStep.cs`](../llm/LearningLlm/NormalizeStep.cs)) |
+| Training corpus | `book.normalized.txt` (sample: [`sample.normalized.txt`](../llm/data/sample.normalized.txt)) |
+| Tokenizer training | `tokenizer-train` command ([`TokenizerTrainStep.cs`](../llm/LearningLlm/TokenizerTrainStep.cs)) |
+| Vocabulary | `book.vocab.tsv` (sample: [`sample.vocab.tsv`](../llm/data/sample.vocab.tsv)) |
+| Tokenization | `tokenize` command ([`TokenizeStep.cs`](../llm/LearningLlm/TokenizeStep.cs)), encode in [`CharTokenizer.cs`](../llm/LearningLlm/CharTokenizer.cs) |
+| Detokenization | decode in [`CharTokenizer.cs`](../llm/LearningLlm/CharTokenizer.cs) |
+| Token IDs | an `int[]` in memory, printed by `tokenize` |
+| Training | `bigram-train` command ([`BigramTrainStep.cs`](../llm/LearningLlm/BigramTrainStep.cs)); `ngram-train` command ([`NgramTrainStep.cs`](../llm/LearningLlm/NgramTrainStep.cs)) |
+| Model (parameters) | the counts: `book.bigram.tsv` (sample: [`sample.bigram.tsv`](../llm/data/sample.bigram.tsv)); `book.<n>gram.tsv` (sample: [`sample.3gram.tsv`](../llm/data/sample.3gram.tsv)) |
+| Inference | `bigram-generate` command ([`BigramGenerateStep.cs`](../llm/LearningLlm/BigramGenerateStep.cs)); `ngram-generate` command ([`NgramGenerateStep.cs`](../llm/LearningLlm/NgramGenerateStep.cs)) |
 
 One trap in the vocabulary: "decoding" is also used for the way
 the next token is picked during inference (greedy decoding,
@@ -85,7 +87,10 @@ which — and those come only from the corpus.
 plain text file. It stays on the local disk under
 `llm/data/local/` and is not part of the repository; a short
 self-written sample, [`sample.txt`](../llm/data/sample.txt),
-stands in for it.
+stands in for it. Every file a later step makes from the sample
+is in the repository next to it, so each chapter can point at a
+file to open. Loading a file into memory is a few lines
+([`Corpus.cs`](../llm/LearningLlm/Corpus.cs)).
 
 **Real LLMs.** Trillions of characters from books, websites and
 code. The idea is the same; only the size differs.
@@ -139,7 +144,11 @@ dotnet run --project llm/LearningLlm -- normalize llm/data/sample.txt
 ```
 
 `book.txt` becomes `book.normalized.txt` — the *normalized text
-corpus*. For the book: 134,844 characters in, 134,555 out.
+corpus*. For the sample,
+[`sample.txt`](../llm/data/sample.txt) becomes
+[`sample.normalized.txt`](../llm/data/sample.normalized.txt);
+open the two side by side. For the book: 134,844 characters in,
+134,555 out.
 
 **Real LLMs.** Almost no normalization. They keep case, digits
 and every script, because they have enough data to learn them.
@@ -158,6 +167,11 @@ size of everything built later.
 character. The vocabulary is then just the distinct characters of
 the corpus, sorted, numbered from 0
 ([`Vocabulary.cs`](../llm/LearningLlm/Vocabulary.cs)).
+
+Building the vocabulary is a step of its own. The standard name
+for it is *tokenizer training*: the tokenizer "learns" from the
+corpus which tokens exist. The step reads the corpus and writes
+the vocabulary to a file you can open.
 
 A worked example. Take a tiny corpus of one line:
 
@@ -178,6 +192,42 @@ vocabulary, 7 tokens:
 _ = 0   а = 1   л = 2   м = 3   р = 4   у = 5   ы = 6
 ```
 
+Written to disk, that table is the *vocabulary file* — one line
+per token, the id and the token separated by a tab, 7 lines under
+a header:
+
+```text
+id  token
+0   _
+1   а
+2   л
+3   м
+4   р
+5   у
+6   ы
+```
+
+In the real file the space token is a real space, so line `0`
+looks empty after the tab. A newline token is written as `\n` so
+that it stays on one line
+([`VocabularyFile.cs`](../llm/LearningLlm/VocabularyFile.cs),
+[`Escape.cs`](../llm/LearningLlm/Escape.cs)).
+
+The command that does all of this
+([`TokenizerTrainStep.cs`](../llm/LearningLlm/TokenizerTrainStep.cs)):
+
+```text
+dotnet run --project llm/LearningLlm -- tokenizer-train llm/data/sample.normalized.txt
+```
+
+`book.normalized.txt` gives `book.vocab.tsv`. For the sample,
+[`sample.normalized.txt`](../llm/data/sample.normalized.txt)
+gives [`sample.vocab.tsv`](../llm/data/sample.vocab.tsv), 40
+tokens. Every later step reads this file instead of looking at
+the corpus again: tokenization (chapter 5) and model training
+(chapter 6) take their ids from it, so they always agree on which
+number means which token.
+
 Replace every piece with its number, and the text becomes:
 
 ```text
@@ -186,9 +236,9 @@ Replace every piece with its number, and the text becomes:
 
 The numbers are only labels, handed out one after another:
 
-- **Any numbering works.** Shuffle the ids and the model learns
-  exactly the same, as long as encoding and decoding use the
-  same table.
+- **Any numbering works.** Shuffle the lines of the vocabulary
+  file and the model learns exactly the same, as long as encoding
+  and decoding use the same file.
 - **No arithmetic meaning.** `м = 3` is not "bigger" than
   `а = 1`, and ids 3 and 4 are not "similar".
 - **Why sorted, then?** Only so that the same text always gives
@@ -227,16 +277,29 @@ outputs. Decoding is how its output becomes readable again.
 **Here.** With character tokens, encoding is a lookup per
 character ([`CharTokenizer.cs`](../llm/LearningLlm/CharTokenizer.cs)).
 For example, `море` becomes four ids, one per letter, and
-decoding those four ids gives `море` back. Encoding then decoding
-must always return the original text — the run checks this for
-the whole corpus:
+decoding those four ids gives `море` back.
+
+Tokenization takes two inputs: the corpus and the vocabulary
+file from chapter 4. It builds nothing itself — it loads
+`book.vocab.tsv` and looks every character up in it
+([`TokenizeStep.cs`](../llm/LearningLlm/TokenizeStep.cs)):
 
 ```text
-dotnet run --project llm/LearningLlm -- tokenize
+dotnet run --project llm/LearningLlm -- tokenize llm/data/sample.normalized.txt
 ```
 
-It prints the corpus size, the vocabulary and a sample round
-trip ([`TokenizeStep.cs`](../llm/LearningLlm/TokenizeStep.cs)).
+Here it reads
+[`sample.normalized.txt`](../llm/data/sample.normalized.txt) and
+[`sample.vocab.tsv`](../llm/data/sample.vocab.tsv); `--vocab`
+names another vocabulary file. It prints the corpus size, the
+vocabulary and a sample round trip. Encoding then decoding must
+always return the original text — the run checks this for the
+whole corpus.
+
+Two things can go wrong, and both stop the run with a message:
+the vocabulary file does not exist yet (run `tokenizer-train`
+first), or the corpus holds a character that is not in the
+vocabulary. There is no "unknown" token to fall back on.
 
 **Real LLMs.** The same two operations, with a subword
 vocabulary: `море` might be one or two tokens instead of four.
@@ -257,9 +320,54 @@ complete language model: it trains, it predicts, it generates.
 Every later model is this one with a better way of producing the
 distribution.
 
+**In plain words.** Training, in its simplest form, is counting
+how often each combination occurs in the text. The result reads
+like a tally: `аа` appears 20 times, `аб` appears 12 times, and
+so on. With pairs this is a *bigram* model (bi = two). One token
+here is one character — a letter, but also a space or a
+punctuation mark.
+
+This counting *is* training, or learning. The counts are the
+model's parameters, and they are obtained in one pass with an
+exact answer — formally *maximum-likelihood estimation*: the
+counts that make the corpus most probable. A neural network
+cannot be solved in one pass, so from
+[task-0005](tasks/task-0005.md) training becomes a loop: guess,
+measure the loss, nudge the parameters, repeat (*gradient
+descent*). Same goal, different way of getting there.
+
 **Here.** "Training" is counting. Walk through the corpus and
-tally every pair. On the tiny corpus `мама мыла раму`, the letter
-`м` occurs four times, followed by:
+tally every pair.
+
+The walk goes over the corpus text, not over the vocabulary.
+Slide a window two tokens wide along the text, one step at a
+time; each position shows one pair of neighbours, and that pair's
+count goes up by 1. The 14 tokens of `мама мыла раму` give 13
+pairs:
+
+```text
+ма ам ма а_ _м мы ыл ла а_ _р ра ам му        (_ is the space)
+
+ма = 2   ам = 2   а_ = 2   every other pair seen = 1
+```
+
+The counts live in a table with one cell for every possible
+combination: a row per current token, a column per next token.
+For this tiny vocabulary that is 7 × 7 = 49 cells; for the book,
+42 × 42 = 1,764. Every cell starts at 0 and the walk fills them
+in. A pair that never occurs keeps its 0 — in the book only 873
+cells ever get a count.
+
+The whole of training is one loop over the token ids (`Train` in
+[`BigramModel.cs`](../llm/LearningLlm/BigramModel.cs)):
+
+```csharp
+for (var i = 0; i + 1 < tokens.Length; i++)
+    counts[tokens[i], tokens[i + 1]]++;
+```
+
+Take one row of that table. In `мама мыла раму` the letter `м`
+occurs four times, followed by:
 
 ```text
 а  twice     ->  2 / 4 = 0.50
@@ -269,16 +377,25 @@ tally every pair. On the tiny corpus `мама мыла раму`, the letter
 
 Divide each count by the row total and the counts become
 probabilities: after `м`, the model says `а` with 50%. The whole
-model is one table — a row per current token, a column per next
-token ([`BigramModel.cs`](../llm/LearningLlm/BigramModel.cs)).
+model is that one table of counts
+([`BigramModel.cs`](../llm/LearningLlm/BigramModel.cs)).
 
-The step writes that table to a text file you can open in any
-editor or spreadsheet
-([`BigramTrainStep.cs`](../llm/LearningLlm/BigramTrainStep.cs)):
+The step reads the corpus and the vocabulary file, turns the
+corpus into token ids, counts, and writes the table to a text
+file you can open in any editor or spreadsheet
+([`BigramTrainStep.cs`](../llm/LearningLlm/BigramTrainStep.cs),
+[`BigramModelFile.cs`](../llm/LearningLlm/BigramModelFile.cs)):
 
 ```text
 dotnet run --project llm/LearningLlm -- bigram-train llm/data/sample.normalized.txt
 ```
+
+The result for the sample is
+[`sample.bigram.tsv`](../llm/data/sample.bigram.tsv). Its rows
+and columns are in the order of
+[`sample.vocab.tsv`](../llm/data/sample.vocab.tsv): row 3 is the
+token with id 3. The header row repeats the tokens, so the model
+file can be used on its own.
 
 On the sample corpus, after a space the most likely letters are
 `в` 0.106, `с` 0.092, `н` 0.078; after a full stop only two
@@ -301,7 +418,10 @@ nothing but changing the model to push this number down.
 
 **Here.** Go through the corpus; at each position look up the
 probability the model gave to the token that really came next;
-take `-ln` of it; average. A confident, correct model gets
+take `-ln` of it; average
+(`AverageNegativeLogLikelihood` in
+[`BigramModel.cs`](../llm/LearningLlm/BigramModel.cs); the
+`bigram-train` command prints it). A confident, correct model gets
 numbers near 0; a model that gave the true token a low
 probability gets a large one. This is the *negative
 log-likelihood*, measured in nats.
@@ -351,9 +471,13 @@ T = 2.0 (flatter):   а 0.41   ы 0.29   у 0.29
 ```
 
 Low temperature plays it safe and approaches greedy; high
-temperature takes risks and approaches a blind guess. Generated
-from the sample corpus, same seed
-([`BigramGenerateStep.cs`](../llm/LearningLlm/BigramGenerateStep.cs)):
+temperature takes risks and approaches a blind guess. Generation
+needs only the model file,
+[`sample.bigram.tsv`](../llm/data/sample.bigram.tsv): the tokens
+in its header row turn the generated ids back into text
+([`BigramGenerateStep.cs`](../llm/LearningLlm/BigramGenerateStep.cs),
+decode in [`CharTokenizer.cs`](../llm/LearningLlm/CharTokenizer.cs)).
+Generated from the sample corpus, same seed:
 
 ```text
 dotnet run --project llm/LearningLlm -- bigram-generate llm/data/sample.bigram.tsv --start с --temperature 0.5
@@ -371,11 +495,373 @@ know it is in the middle of a word.
 only difference is how much of the text behind it the model can
 see.
 
+## 9. Look further back: n-grams
+
+**Idea.** A bigram model sees one token back. An *n-gram* model
+sees `n - 1` tokens back: the *context* is the previous `n - 1`
+tokens, and the model counts which token follows each context.
+`n = 2` is the bigram model again; `n = 1` has no context at all
+and only knows how common each token is.
+
+**Why.** One letter is too little to know where in a word you
+are. More context gives better text — up to a point. Finding that
+point, and seeing what goes wrong past it, is the reason neural
+networks exist.
+
+**Here.** Training is still counting; only the window is wider.
+For `n = 3` slide a window three tokens wide along the text: the
+first two are the context, the third is what came next. The 14
+tokens of `мама мыла раму` give 12 such steps:
+
+```text
+ма -> м    ам -> а    ма -> _    а_ -> м    _м -> ы    мы -> л
+ыл -> а    ла -> _    а_ -> р    _р -> а    ра -> м    ам -> у
+                                               (_ is the space)
+```
+
+The bigram model knew only that after `м` comes `а`, `ы` or `у`.
+The trigram model knows more: after `мы` comes `л`, always; after
+`ам` comes `а` or `у`, half and half.
+
+The step takes the same two inputs as `bigram-train`, plus `n`
+([`NgramTrainStep.cs`](../llm/LearningLlm/NgramTrainStep.cs),
+[`NgramModel.cs`](../llm/LearningLlm/NgramModel.cs)):
+
+```text
+dotnet run --project llm/LearningLlm -- ngram-train llm/data/sample.normalized.txt --n 3
+```
+
+Each `n` gets its own model file — `book.2gram.tsv`,
+`book.3gram.tsv`, `book.5gram.tsv` — so they can be opened and
+compared side by side. For the sample:
+[`sample.2gram.tsv`](../llm/data/sample.2gram.tsv),
+[`sample.3gram.tsv`](../llm/data/sample.3gram.tsv),
+[`sample.5gram.tsv`](../llm/data/sample.5gram.tsv).
+
+These files are *sparse*: one line per (context, next token) pair
+that actually occurs, with its count. The bigram file of
+chapter 6, [`sample.bigram.tsv`](../llm/data/sample.bigram.tsv),
+is a full table with a cell for every pair, zeros included. A
+full table stops being possible very soon, as shown below. Four
+lines of the sample's 3-gram file (context, next, count):
+
+```text
+мо    й    1
+мо    л    1
+мо    р    1
+мо    т    2
+```
+
+After `мо` the sample continues with `й`, `л`, `р` or `т`
+(`смотрителя` twice). Above these lines the file has a short
+header — `n`, the smoothing constant and the vocabulary — so the
+file is all that generation needs
+([`NgramModelFile.cs`](../llm/LearningLlm/NgramModelFile.cs)).
+The lines are sorted by context read backwards, last token first,
+so contexts that end the same way are neighbours.
+
+### A common mix-up: token size vs n
+
+`n` is **not** the size of a token. It is the number of tokens
+counted together. These are two separate knobs:
+
+| Knob | What it is | Set by |
+| --- | --- | --- |
+| Token | the unit the text is cut into: a character, a subword, a word | the tokenizer |
+| n | how many tokens in a row are counted together | the model |
+
+Two examples on the same phrase:
+
+- **Character tokens, n = 3 (trigram):** `мам`, `ама`, `ма_` —
+  three tokens each; the first two are the context, the third is
+  predicted.
+- **Word tokens, n = 2 (bigram):** `мама мыла`, `мыла раму` —
+  still a bigram, though each token is a whole word.
+
+So a trigram of characters and a bigram of two-character tokens
+are different models, even if both span a few letters.
+
+### What each n does
+
+Measured on the book (42 tokens). A full table for `n` needs
+`42^n` cells.
+
+| n | Full table | What happens |
+| --- | --- | --- |
+| 2–3 | 1,764 and 74,088 cells — still fits | Real generalization: most contexts occur many times, so the counts are statistics about the language. |
+| 4–5 | 3.1 million and about 130 million cells — must be sparse | The best-looking text a book this size can give: whole words, plausible word endings. |
+| 6–8 | billions of cells and up | Almost every context occurs exactly once. The model has one continuation to offer — the one from the book — and replays it. |
+| 12 and beyond | — | Nothing new: pure copying. |
+
+The table explodes, but the data does not. At `n = 5` there are
+130,691,232 possible 5-grams, and the book contains 62,262 of
+them. That is why only what occurs is stored.
+
+### The real limit on n is the corpus
+
+Nothing in the code caps `n`; it can be raised all the way to the
+number of training tokens. The corpus sets the limit:
+
+- A text of `T` tokens contains exactly `T - n + 1` windows of
+  length `n`. So the number of distinct contexts can never exceed
+  the number of tokens — 134,555 for the whole book, 121,100 for
+  the part used for counting — however large `42^(n-1)` gets.
+- At `n = 20` there are 6.9 × 10^30 possible contexts and 119,597
+  seen. At `n = 100`: 5 × 10^160 possible, 121,001 seen — every
+  window is its own context.
+- At `n = T` there is one window, one context, and nothing left
+  to predict.
+
+So "the largest n" is the corpus size, and the useful `n` is far
+below it. A very large `n` is only slow: `n = 100` on the book
+takes a few seconds, `n = 1000` half a minute, and the command
+prints a warning.
+
+### Token size and the largest n together
+
+The two knobs — how big a token is, and how many tokens are
+counted together — trade off against each other. The largest
+possible `n` is the number of tokens in the corpus, and bigger
+tokens mean fewer of them:
+
+```text
+largest n = number of tokens ≈ corpus length / token size
+```
+
+For the book (approximate beyond the first row):
+
+| Token | Tokens in the book | Largest n |
+| --- | ---: | ---: |
+| One character | 134,555 | 134,555 |
+| About four characters (a subword) | about 34,000 | about 34,000 |
+| A word | about 22,000 | about 22,000 |
+| The whole book | 1 | 1 |
+
+Both extremes are useless, and for the same reason — nothing
+repeats:
+
+- **Token = the whole book.** One token, seen once. Nothing to
+  count.
+- **n = the corpus length.** One combination, seen once. Nothing
+  to count.
+
+A model learns only from repetition. The useful zone is small
+tokens and a small `n`, where the same combination shows up many
+times.
+
+### Sparsity, smoothing and backoff
+
+Longer contexts are rarer contexts. This is *sparsity*: the more
+precisely you describe the situation, the fewer examples of it
+the corpus holds — and sooner or later the model is asked about a
+context it never saw at all. Plain counting has no answer: zero
+occurrences, division by zero. Two standard repairs, both in
+`NextTokenProbabilities` and `LongestSeenContext` of
+[`NgramModel.cs`](../llm/LearningLlm/NgramModel.cs):
+
+- **Backoff** — for a context never seen. Drop its oldest token
+  and try again, down to the empty context if needed. In
+  `мама мыла раму` the context `ум` never occurs; drop `у`, and
+  the model answers from every line whose context ends with `м`
+  (`ам -> а`, `ам -> у`, `_м -> ы`).
+- **Add-k smoothing** — for a context that was seen, but not with
+  this next token. Pretend every token followed every context `k`
+  more times than it did:
+
+  ```text
+  P(next | context) = (count(context, next) + k) / (count(context) + k * V)
+  ```
+
+  With `k = 0.01` (the default, `--smoothing`) and the 7-token
+  vocabulary of the example: after `ма`, seen twice, `м` gets
+  1.01 / 2.07 = 0.488 instead of 0.5, and each token never seen
+  there gets 0.01 / 2.07 = 0.005 instead of 0.
+
+Without smoothing (`--smoothing 0`) a single unexpected token in
+new text has probability 0, and the loss on that text is
+infinite; the command then prints `infinite`.
+
+### Train loss and validation loss
+
+Up to this chapter the loss was measured on the same text the
+counts came from. That number can be driven to zero by plain
+memorizing, so it cannot tell a good model from a copy of the
+book. The fix: hold part of the text back. `ngram-train` counts
+on the first 90% (the *training* part) and never looks at the
+last 10% (the *validation* part; `--validation` sets the share,
+[`TrainValidationSplit.cs`](../llm/LearningLlm/TrainValidationSplit.cs)).
+Then it reports the loss on both.
+
+The book: 121,100 training tokens, 13,455 validation tokens,
+blind guess ln 42 = 3.74. A token is one character throughout
+([ADR-0002](tech/decisions.md#adr-0002--one-token-is-one-character)).
+
+The models were built for n = 1, 2, 3, 4, 5, 6, 8, 12 and 20 —
+one file each, `book.1gram.tsv` to `book.20gram.tsv`, kept under
+`llm/data/local/`. The values in between (7, 9-11, 13-19) are
+left out because nothing new happens between their neighbours.
+To check that nothing caps `n`, the command was also run at
+n = 100, n = 1,000 and n = 121,100 — the whole training part.
+
+| n | Train loss | Validation loss | Distinct contexts | Seen once | Longest copied run | Same, k = 0 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3.14 | 3.15 | 1 | 0% | 5 | 5 |
+| 2 | 2.46 | 2.46 | 42 | 2.4% | 7 | 7 |
+| 3 | 1.94 | 2.03 | 859 | 10.4% | 10 | 10 |
+| 4 | 1.42 | **1.84** | 5,938 | 21.9% | 14 | 14 |
+| 5 | 1.02 | 1.93 | 20,000 | 39.0% | 14 | 14 |
+| 6 | 0.74 | 2.06 | 41,355 | 56.6% | 14 | 21 |
+| 8 | 0.48 | 2.20 | 78,759 | 79.2% | 18 | 46 |
+| 12 | 0.36 | 2.25 | 109,393 | 94.0% | 21 | 86 |
+| 20 | 0.34 | 2.27 | 119,597 | 99.1% | 24 | 300 |
+
+"Longest copied run" is the longest stretch of 300 generated
+tokens (seed 42, temperature 1) that stands word for word in the
+book (`ngram-generate --corpus`,
+[`Memorization.cs`](../llm/LearningLlm/Memorization.cs)).
+
+How to read it:
+
+- **Train loss only falls.** More context always fits the
+  training text better. Judged by this column alone, `n = 20`
+  would be the best model.
+- **Validation loss turns back up.** It is best at `n = 4` and
+  worse for every larger `n`. From there on the model is not
+  learning the language any better; it is learning this one
+  text. That is *overfitting*, and the gap between the two
+  columns is its measure.
+- **"Seen once" explains why.** At `n = 8` four contexts out of
+  five occurred a single time. A count of 1 is not a statistic;
+  it is a quotation.
+- **The last two columns show the quoting.** With `k = 0` the
+  model at `n = 20` reproduces the book for all 300 tokens. The
+  default `k = 0.01` hides part of this: a context seen once
+  keeps 1.01 / 1.42 = 71% for the token it saw and spreads 29%
+  over the other 41, so the copy keeps getting knocked off its
+  track. The same 71% is why the train loss stops near
+  -ln 0.71 = 0.34; with `k = 0` it goes to 0.005.
+
+Without the held-out part none of this would be visible. The
+train column says "better and better" all the way down.
+
+### Generated text
+
+From the sample corpus, same seed, each from its own model file
+([`NgramGenerateStep.cs`](../llm/LearningLlm/NgramGenerateStep.cs)):
+
+```text
+dotnet run --project llm/LearningLlm -- ngram-generate llm/data/sample.3gram.tsv --start с --temperature 0.5 --corpus llm/data/sample.normalized.txt
+
+n = 2:  ста на пи пе ма за ри в пов песто в но
+n = 3:  стала записи не добло в не быловно долгорила говерила
+n = 5:  ста сорока двум ступени вышло , проверилах.
+        чайка, конечно, не видно, не видно, но лампа
+        горела, море шумело, и этого бы
+```
+
+`n = 2` is letter soup, `n = 3` makes word-shaped pieces, `n = 5`
+writes real words — because on a text this small it is mostly
+replaying the sample: 88% of its contexts were seen once, and the
+longest copied run is 41 tokens out of 120 (6 for `n = 2`, 10 for
+`n = 3`). The sample's validation loss says the same: it never
+gets below 2.97 for any `n`, while the train loss falls to 0.33.
+1,457 tokens are enough to memorize and too few to learn from.
+
+### Where you have met this
+
+Phone keyboards. Classic T9, in the late 1990s, was mostly a
+dictionary lookup: a key sequence such as 4663 maps to candidate
+words (good, home, gone), ranked by how common each word is. In
+language-model terms that is a word-frequency list — a unigram
+model, `n = 1`, no context. Later predictive keyboards on
+smartphones, around 2010, suggested the next word with word-level
+n-gram language models: the idea of this chapter, with words as
+tokens instead of characters. Today's phone keyboards use small
+neural language models. So T9 is roughly this chapter's `n = 1`
+baseline, and the early smartphone keyboard its `n = 3`.
+
+### The wall
+
+A count table keeps every context in its own row, and rows share
+nothing. What the model learned about `море` tells it nothing
+about `моря`, and a context one letter away from a familiar one
+is simply unknown. Longer contexts make this worse, not better:
+more rows, fewer examples in each. Backoff and smoothing only
+patch the holes.
+
+**Real LLMs.** Thousands of tokens of context — far beyond any
+table — and no table at all: a network *computes* the
+distribution from the context, so similar contexts give similar
+answers, including contexts never seen. The train / validation
+split and the watch for overfitting stay exactly as here.
+
+## What exactly is "the model"?
+
+The diagram at the top has two separate yellow boxes: *Model
+(parameters)* and *Vocabulary*. The word "model" is used loosely
+for several things, so it is worth pinning down.
+
+**Strictly, the model is only the learned part.** Here that is
+the counts: [`sample.bigram.tsv`](../llm/data/sample.bigram.tsv),
+[`sample.3gram.tsv`](../llm/data/sample.3gram.tsv). In a real LLM
+it is billions of numbers called *weights* or *parameters*.
+
+**The tokenizer and its vocabulary are a separate component** —
+[`sample.vocab.tsv`](../llm/data/sample.vocab.tsv). But a model
+is useless without the exact one it was trained with: the model
+speaks only in ids, and id 23 means a letter only through that
+file. (This is why the model files here repeat the vocabulary in
+their header.)
+
+So in practice a "model" you download is a bundle:
+
+| Piece | Here | Real LLM |
+| --- | --- | --- |
+| Weights (parameters) | the count lines of `book.3gram.tsv` | billions of numbers, gigabytes |
+| Tokenizer files | `book.vocab.tsv` (repeated in the model file's header) | vocabulary and merge rules |
+| Config | `n` and the smoothing `k`, in the header | architecture and sizes: layers, context length |
+
+Two things are *not* in the bundle:
+
+- **The training corpus.** The model is what remains after
+  training; running it does not need the corpus. `ngram-generate`
+  reads only the model file.
+- **The generation code** — sampling, temperature, the loop of
+  chapter 8. That is the *inference* program, which runs the
+  model. The same model file can be run greedily or at any
+  temperature.
+
+### Model, language model, LLM or SLM?
+
+| Name | Means | Does ours fit? |
+| --- | --- | --- |
+| Model | any learned function; correct but vague | yes |
+| Language model (LM) | a model that gives probabilities for the next token | yes, fully — the definition says nothing about size or neural networks |
+| LLM | a *large*, *neural* language model: a transformer with billions of parameters | no — neither large nor neural |
+| SLM | a *small neural* language model: millions to a few billion parameters | no — not neural yet |
+
+The exact standard name for what has been built so far is an
+**n-gram language model**; *statistical* or *count-based*
+language model are the broader labels for the same family. The
+model of chapter 6 is a character-level bigram language model
+(`n = 2`); chapter 9 generalizes it to any `n`. The full label:
+*a character-level n-gram language model with add-k smoothing and
+backoff* —
+
+- *character-level* says what a token is;
+- *n-gram* says how much context it sees;
+- *add-k smoothing and backoff* say how unseen cases are handled.
+
+The path from here: the n-gram language model becomes a neural
+language model in [task-0005](tasks/task-0005.md), and a tiny
+transformer language model in [task-0008](tasks/task-0008.md).
+That last one is an SLM in the honest sense: a GPT in
+architecture, not in size.
+
 ## What comes next
 
-The bigram model is a lookup table, and a table cannot grow: to
-look two letters back it needs 42 × 42 rows, three letters back
-74,088. The way out is to *compute* the distribution instead of
-storing it — a neural network. That needs machinery first:
-a tensor type ([task-0003](tasks/task-0003.md)), then automatic
+Chapter 9 ended at a wall: a table stores, it does not
+generalize. The next model computes the distribution instead of
+looking it up — a neural network. That needs machinery first: a
+tensor type ([task-0003](tasks/task-0003.md)), then automatic
 gradients ([task-0004](tasks/task-0004.md)).

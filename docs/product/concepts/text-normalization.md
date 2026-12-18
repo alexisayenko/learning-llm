@@ -42,7 +42,8 @@ applies these rules in order (added as part of
 
 The result has at most 42 distinct characters (33 letters,
 2 whitespace, 7 punctuation) — down from 116 in the raw local
-corpus. To skip normalization, run `tokenize` on the raw file.
+corpus. To skip normalization, run `tokenizer-train` and
+`tokenize` on the raw file.
 
 ## Example
 

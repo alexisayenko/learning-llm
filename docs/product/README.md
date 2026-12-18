@@ -21,7 +21,8 @@ Initial list:
 - [Token](concepts/token.md), [tokenizer](concepts/tokenizer.md),
   [vocabulary](concepts/vocabulary.md)
 - [Language model](concepts/language-model.md),
-  [bigram model](concepts/bigram-model.md)
+  [bigram model](concepts/bigram-model.md),
+  [n-gram](concepts/n-gram.md)
 - [Probability distribution](concepts/probability-distribution.md)
 - Context
 - Tensor
@@ -35,6 +36,10 @@ Candidates to add:
 - Parameters / weights
 - Training: [loss](concepts/loss.md), gradient descent,
   backpropagation
+- [Sparsity](concepts/sparsity.md),
+  [smoothing](concepts/smoothing.md)
+- [Validation set](concepts/validation-set.md),
+  [overfitting](concepts/overfitting.md)
 - Inference, [sampling](concepts/sampling.md),
   [temperature](concepts/temperature.md)
 - Fine-tuning

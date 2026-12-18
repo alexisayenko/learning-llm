@@ -14,6 +14,11 @@ It sits at both ends of the model: everything going in is encoded,
 everything coming out is decoded. The model itself never touches
 text.
 
+Before it can do either, a tokenizer is *trained*: one pass over
+the corpus decides which tokens exist and gives each an id. The
+result is the [vocabulary](vocabulary.md). Training happens once;
+encoding and decoding then only use the finished vocabulary.
+
 ## Why an LLM needs it
 
 Without it there is no way to feed text to arithmetic or to read
@@ -32,8 +37,16 @@ vocabulary, `Decode` looks up each id's character. Introduced in
   any text made of vocabulary characters.
 - No "unknown" token: a character or an id outside the vocabulary
   throws an error naming the offender and its position.
-- No training step: the tokenizer has nothing to learn beyond the
-  vocabulary.
+- Training and use are separate commands. `tokenizer-train`
+  ([`TokenizerTrainStep`](../../../llm/LearningLlm/TokenizerTrainStep.cs))
+  reads the corpus and writes the vocabulary file
+  (`book.vocab.tsv`). `tokenize`
+  ([`TokenizeStep`](../../../llm/LearningLlm/TokenizeStep.cs))
+  loads that file and encodes the corpus with it; `--vocab` names
+  a different file.
+- Training is trivial here — collect the distinct characters —
+  because a token is fixed to be one character. There is nothing
+  else to learn.
 
 ## Example
 

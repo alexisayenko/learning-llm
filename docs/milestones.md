@@ -25,6 +25,9 @@ A language model with no learning: text in, counted, text out.
    tokenizer (vocabulary, encode / decode).
 2. [task-0002](tasks/task-0002.md) — count-based bigram model;
    sampling, temperature, stochastic vs deterministic generation.
+3. [task-0011](tasks/task-0011.md) — n-gram model with a
+   train / validation split: sparsity, smoothing, overfitting
+   (added to the original ten steps).
 
 ### M2 — Learning machinery
 

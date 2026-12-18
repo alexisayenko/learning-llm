@@ -31,12 +31,21 @@ this project does it, how real LLMs differ.
 - [Language model](language-model.md) — predicting the next token
 - [Bigram model](bigram-model.md) — the simplest language model,
   built from counts
+- [N-gram](n-gram.md) — a run of n tokens; predicting from the
+  previous n - 1
+- [Sparsity](sparsity.md) — longer contexts have fewer examples
+- [Smoothing](smoothing.md) — keeping unseen continuations from
+  getting probability 0
 - [Probability distribution](probability-distribution.md) — how
   likely each token is to come next
 - [Sampling](sampling.md) — picking a token from a distribution
 - [Temperature](temperature.md) — making sampling more cautious
   or more adventurous
 - [Loss](loss.md) — one number for how badly a model predicts
+- [Validation set](validation-set.md) — text held back from
+  training to measure the model
+- [Overfitting](overfitting.md) — memorizing the training text
+  instead of learning from it
 - [Stochastic vs deterministic](stochastic-vs-deterministic.md)
   — generation with and without chance
 

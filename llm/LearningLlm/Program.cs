@@ -4,29 +4,58 @@ const string Usage = """
     Usage:
       normalize <input> [output]   raw source file -> normalized text corpus file
                                    (default output: <input name>.normalized<.ext>)
-      tokenize [corpus]            normalized text corpus file -> vocabulary + token ids
-                                   (default corpus: data/sample.normalized.txt)
-      bigram-train <corpus> [model]
-                                   normalized text corpus file -> bigram model file
-                                   (default model: <corpus name>.bigram.tsv)
+      tokenizer-train <corpus> [vocab]
+                                   normalized text corpus file -> vocabulary file
+                                   (default vocab: <corpus name>.vocab.tsv)
+      tokenize <corpus> [--vocab FILE]
+                                   normalized text corpus file + vocabulary file -> token ids
+                                   (default vocab: <corpus name>.vocab.tsv)
+      bigram-train <corpus> [--vocab FILE] [--model FILE]
+                                   normalized text corpus file + vocabulary file -> bigram model file
+                                   (defaults: <corpus name>.vocab.tsv, <corpus name>.bigram.tsv)
       bigram-generate <model> [--length N] [--temperature T] [--seed S] [--greedy] [--start TEXT]
                                    bigram model file -> generated text
                                    (defaults: length 300, temperature 1.0, seed 42,
                                    start = newline)
+      ngram-train <corpus> --n N [--vocab FILE] [--model FILE] [--validation F] [--smoothing K]
+                                   normalized text corpus file + vocabulary file -> n-gram model file
+                                   (context: the previous N - 1 tokens; N is 1 or more and at most
+                                   the number of training tokens)
+                                   (defaults: <corpus name>.vocab.tsv, <corpus name>.<N>gram.tsv,
+                                   validation 0.1 = the last tenth of the corpus is held out,
+                                   smoothing 0.01 = the k of add-k smoothing)
+      ngram-generate <model> [--length N] [--temperature T] [--seed S] [--greedy] [--start TEXT]
+                     [--corpus FILE]
+                                   n-gram model file -> generated text
+                                   (same defaults as bigram-generate; with --corpus also the
+                                   longest run of generated text found word for word in FILE)
+
+    <corpus name> is the corpus file name without its extension and without ".normalized".
     """;
 
-return args switch
+try
 {
-    ["normalize", var input] => Normalize(input, null),
-    ["normalize", var input, var output] => Normalize(input, output),
-    ["tokenize"] => Tokenize(Path.Combine("data", "sample.normalized.txt")),
-    ["tokenize", var corpus] => Tokenize(corpus),
-    ["bigram-train", var corpus] => BigramTrain(corpus, null),
-    ["bigram-train", var corpus, var model] => BigramTrain(corpus, model),
-    ["bigram-generate", var model, .. var options] => BigramGenerate(model, options),
-    [] or ["--help"] => PrintUsage(exitCode: 0),
-    _ => PrintUsage(exitCode: 1)
-};
+    return args switch
+    {
+        ["normalize", var input] => Normalize(input, null),
+        ["normalize", var input, var output] => Normalize(input, output),
+        ["tokenizer-train", var corpus] => TokenizerTrain(corpus, null),
+        ["tokenizer-train", var corpus, var vocabulary] => TokenizerTrain(corpus, vocabulary),
+        ["tokenize", var corpus, .. var options] => Tokenize(corpus, ParseOptions(options, "--vocab")),
+        ["bigram-train", var corpus, .. var options] => BigramTrain(corpus, ParseOptions(options, "--vocab", "--model")),
+        ["bigram-generate", var model, .. var options] => BigramGenerate(model, options),
+        ["ngram-train", var corpus, .. var options] => NgramTrain(
+            corpus, ParseOptions(options, "--n", "--vocab", "--model", "--validation", "--smoothing")),
+        ["ngram-generate", var model, .. var options] => NgramGenerate(model, options),
+        [] or ["--help"] => PrintUsage(exitCode: 0),
+        _ => PrintUsage(exitCode: 1)
+    };
+}
+catch (Exception error) when (error is FormatException or ArgumentException or OverflowException or FileNotFoundException)
+{
+    Console.Error.WriteLine(error.Message);
+    return 1;
+}
 
 static int Normalize(string inputPath, string? outputPath)
 {
@@ -37,23 +66,30 @@ static int Normalize(string inputPath, string? outputPath)
     return 0;
 }
 
-static int Tokenize(string corpusPath)
+static int TokenizerTrain(string corpusPath, string? vocabularyPath)
 {
-    corpusPath = ResolvePath(corpusPath);
-
     if (!File.Exists(corpusPath))
         return FileNotFound(corpusPath);
 
-    TokenizeStep.Run(corpusPath, Console.Out);
+    TokenizerTrainStep.Run(corpusPath, vocabularyPath, Console.Out);
     return 0;
 }
 
-static int BigramTrain(string corpusPath, string? modelPath)
+static int Tokenize(string corpusPath, Dictionary<string, string> options)
 {
     if (!File.Exists(corpusPath))
         return FileNotFound(corpusPath);
 
-    BigramTrainStep.Run(corpusPath, modelPath, Console.Out);
+    TokenizeStep.Run(corpusPath, options.GetValueOrDefault("--vocab"), Console.Out);
+    return 0;
+}
+
+static int BigramTrain(string corpusPath, Dictionary<string, string> options)
+{
+    if (!File.Exists(corpusPath))
+        return FileNotFound(corpusPath);
+
+    BigramTrainStep.Run(corpusPath, options.GetValueOrDefault("--vocab"), options.GetValueOrDefault("--model"), Console.Out);
     return 0;
 }
 
@@ -62,16 +98,64 @@ static int BigramGenerate(string modelPath, string[] options)
     if (!File.Exists(modelPath))
         return FileNotFound(modelPath);
 
-    try
+    BigramGenerateStep.Run(modelPath, GenerateOptions.Parse(options), Console.Out);
+    return 0;
+}
+
+static int NgramTrain(string corpusPath, Dictionary<string, string> options)
+{
+    if (!File.Exists(corpusPath))
+        return FileNotFound(corpusPath);
+
+    NgramTrainStep.Run(
+        corpusPath,
+        NgramTrainOptions.Parse(options),
+        options.GetValueOrDefault("--vocab"),
+        options.GetValueOrDefault("--model"),
+        Console.Out);
+    return 0;
+}
+
+static int NgramGenerate(string modelPath, string[] options)
+{
+    if (!File.Exists(modelPath))
+        return FileNotFound(modelPath);
+
+    string? corpusPath = null;
+    var corpusOption = Array.IndexOf(options, "--corpus");
+
+    if (corpusOption >= 0)
     {
-        BigramGenerateStep.Run(modelPath, GenerateOptions.Parse(options), Console.Out);
-        return 0;
+        if (corpusOption + 1 == options.Length)
+            throw new FormatException("Option '--corpus' is missing its value.");
+
+        corpusPath = options[corpusOption + 1];
+        options = [.. options[..corpusOption], .. options[(corpusOption + 2)..]];
+
+        if (!File.Exists(corpusPath))
+            return FileNotFound(corpusPath);
     }
-    catch (Exception error) when (error is FormatException or ArgumentException or OverflowException)
+
+    NgramGenerateStep.Run(modelPath, GenerateOptions.Parse(options), corpusPath, Console.Out);
+    return 0;
+}
+
+static Dictionary<string, string> ParseOptions(string[] args, params string[] known)
+{
+    var options = new Dictionary<string, string>();
+
+    for (var i = 0; i < args.Length; i += 2)
     {
-        Console.Error.WriteLine(error.Message);
-        return 1;
+        if (!known.Contains(args[i]))
+            throw new FormatException($"Unknown option '{args[i]}'.");
+
+        if (i + 1 == args.Length)
+            throw new FormatException($"Option '{args[i]}' is missing its value.");
+
+        options[args[i]] = args[i + 1];
     }
+
+    return options;
 }
 
 static int PrintUsage(int exitCode)
@@ -84,15 +168,4 @@ static int FileNotFound(string path)
 {
     Console.Error.WriteLine($"File not found: {Path.GetFullPath(path)}");
     return 1;
-}
-
-// `dotnet run --project` keeps the caller's working directory, so a relative
-// path that is not found there falls back to the copy next to the binary.
-static string ResolvePath(string path)
-{
-    if (File.Exists(path))
-        return Path.GetFullPath(path);
-
-    var besideBinary = Path.Combine(AppContext.BaseDirectory, path);
-    return File.Exists(besideBinary) ? besideBinary : Path.GetFullPath(path);
 }

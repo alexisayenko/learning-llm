@@ -26,9 +26,9 @@ full list in [docs/product/README.md](docs/product/README.md).
 
 C# / .NET, no ML libraries for now — foundational concepts are
 implemented by hand. No deploy targets. The code lives in `llm/`
-(console app `LearningLlm`, xUnit tests `LearningLlm.Tests`, corpus
-in `llm/data/`): build with `dotnet build llm/LearningLlm.slnx`,
-test with `dotnet test llm/LearningLlm.slnx`. The run is a
+(console app `LearningLlm`, corpus in `llm/data/`): build with
+`dotnet build llm/LearningLlm.slnx`. There are no automated
+tests — a step is checked by running its command. The run is a
 pipeline of commands, each turning one file into the next, all run
 as `dotnet run --project llm/LearningLlm -- <command>`:
 `normalize <input> [output]` (raw source file to normalized text

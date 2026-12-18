@@ -66,3 +66,22 @@ spelling before it can learn words.
   With BPE the vocabulary size is chosen and token lengths follow
   from the data; there is no "maximum token size" to set.
 - Word tokens — a vocabulary of thousands on a corpus this small.
+
+## ADR-0003 — No automated tests
+
+Status: Accepted · 2026-12-18
+
+**Decision.** The project has no test project. Each step is
+checked by running its command and reading the output. The xUnit
+project `LearningLlm.Tests` is removed.
+
+**Why.** This is a learning project, where understanding beats
+robustness.
+
+**Cost.** Regressions are caught by eye — acceptable at this
+size.
+
+**Alternatives considered.**
+
+- Keep the xUnit suite — rejected: maintenance weight and noise
+  that teaches nothing about LLMs.

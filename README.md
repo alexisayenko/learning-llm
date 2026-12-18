@@ -21,7 +21,7 @@ default.
 project-root/
 ├── archive/                              # obsolete code + docs (single graveyard)
 ├── docs/                                 # project-level strategy + documentation
-├── llm/                                  # the naive LLM: C# solution, tests, sample corpus
+├── llm/                                  # the naive LLM: C# solution, sample corpus
 │   └── neural/                           # hand-written single-file programs (dotnet run <file>.cs)
 ├── scripts/                              # cross-cutting build tooling
 ├── mobile/                               # mobile app (example name)

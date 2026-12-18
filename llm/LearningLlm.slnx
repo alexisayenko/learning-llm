@@ -1,4 +1,3 @@
 <Solution>
-  <Project Path="LearningLlm.Tests/LearningLlm.Tests.csproj" />
   <Project Path="LearningLlm/LearningLlm.csproj" />
 </Solution>

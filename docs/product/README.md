@@ -16,8 +16,10 @@ Initial list:
 - Machine learning
 - Neural network
 - Transformer
-- Text corpus
-- Token, tokenizer, vocabulary
+- [Text corpus](concepts/text-corpus.md)
+- [Text normalization](concepts/text-normalization.md)
+- [Token](concepts/token.md), [tokenizer](concepts/tokenizer.md),
+  [vocabulary](concepts/vocabulary.md)
 - Context
 - Tensor
 - Vector database

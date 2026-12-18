@@ -27,7 +27,11 @@ full list in [docs/product/README.md](docs/product/README.md).
 ## Tech stack
 
 C# / .NET, no ML libraries for now — foundational concepts are
-implemented by hand. No deploy targets.
+implemented by hand. No deploy targets. The code lives in `llm/`
+(console app `LearningLlm`, xUnit tests `LearningLlm.Tests`, corpus
+in `llm/data/`): build with `dotnet build llm/LearningLlm.slnx`,
+test with `dotnet test llm/LearningLlm.slnx`, run with
+`dotnet run --project llm/LearningLlm`.
 
 ## Project-meta
 
@@ -53,6 +57,8 @@ Several sessions may work in this one checkout at once:
 A change that makes a doc wrong fixes that doc in the same commit.
 Task-file updates ship with the work they describe
 ([docs/tasks/README.md](docs/tasks/README.md)).
+Concept notes in [docs/product/concepts/](docs/product/concepts/)
+are written as each concept is learned.
 
 ## Repo
 

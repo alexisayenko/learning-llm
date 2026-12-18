@@ -27,3 +27,10 @@ out/
 
 # Claude Code local overrides
 .claude/settings.local.json
+
+# .NET build output
+bin/
+obj/
+
+# Local corpora -- not redistributable, never committed
+llm/data/local/

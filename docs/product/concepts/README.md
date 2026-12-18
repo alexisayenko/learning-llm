@@ -14,8 +14,23 @@ exists in the product's mental model and persists across UIs and
 features. Each file covers data model, invariants, edge cases,
 and constraints.
 
-[TODO: 3-7 example concepts for this product, e.g. painting,
-palette, period, garment, outfit, …]
+In this project the concepts are the LLM ideas being learned.
+Each file is written when the concept is first implemented, and
+records what was learned: what it is, why an LLM needs it, how
+this project does it, how real LLMs differ.
+
+## Index
+
+- [Text corpus](text-corpus.md) — the text a model learns from
+- [Text normalization](text-normalization.md) — cleaning the
+  corpus to shrink the vocabulary
+- [Token](token.md) — the unit of text a model works with
+- [Tokenizer](tokenizer.md) — text to token ids and back
+- [Vocabulary](vocabulary.md) — the fixed set of tokens and
+  their ids
+
+The full list still to cover is in
+[`../README.md`](../README.md#concepts-to-cover).
 
 ## What a concept is not
 
@@ -31,7 +46,7 @@ palette, period, garment, outfit, …]
 ## Naming convention
 
 File name = the concept name in `kebab-case.md`
-(e.g. `painting.md`, `garment.md`, `palette.md`).
+(e.g. `token.md`, `vocabulary.md`, `text-corpus.md`).
 
 Singular nouns. The folder is plural; the files are singular.
 

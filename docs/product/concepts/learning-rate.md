@@ -10,7 +10,8 @@ In [gradient descent](gradient-descent.md) every update is
 the learning rate gives the size of the step.
 
 - **Too large** — the parameters jump over the answer and back,
-  or fly away from it.
+  or fly away from it (*divergence*, the opposite of
+  [convergence](convergence.md)).
 - **Too small** — every step is right, but training takes very
   long.
 

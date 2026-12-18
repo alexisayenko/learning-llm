@@ -42,7 +42,8 @@ Candidates to add:
   [hill climbing](concepts/hill-climbing.md),
   [gradient descent](concepts/gradient-descent.md),
   [learning rate](concepts/learning-rate.md),
-  [epoch](concepts/epoch.md), backpropagation
+  [epoch](concepts/epoch.md),
+  [convergence](concepts/convergence.md), backpropagation
 - [Sparsity](concepts/sparsity.md),
   [smoothing](concepts/smoothing.md)
 - [Validation set](concepts/validation-set.md),

@@ -1160,6 +1160,9 @@ works — and exactly where it stops working.
   good enough and stop.
 - *Convergence* — the loss has stopped changing much; the search
   has settled. A run *converged* when it reached the tolerance.
+  Here the tolerance decides "settled enough"; chapter 12 has no
+  tolerance and shows the same thing in the numbers themselves
+  (see "How many epochs are enough?").
 - *Grid search* (brute force) — try every combination on a
   regular grid of values.
 - *Random search* — try random changes. The kind built here
@@ -1551,13 +1554,21 @@ The same program, run with different epoch counts (learning rate
 (The first four rows are shortened to 6 decimals; the rest show
 every digit the program prints.)
 
+**Convergence.** The moment the numbers stop changing in any way
+that matters: training has settled on its answer. "The model
+converged" means the loss stopped going down. In the table `k`
+and `b` move a lot between 100 and 1,000 epochs, a little
+between 1,000 and 10,000, and not at all after — the run
+converged by about 10,000 epochs. Chapter 11 used the same word
+with a tolerance: there "settled" meant "the loss got below a
+chosen number"; here nothing is chosen, the numbers just stop.
+
 There are three phases.
 
 1. **Learning.** From 1 to 1,000 epochs, every tenfold increase
    gets much closer to 2 and 3.
 2. **Converged.** By 10,000 epochs the numbers are right to 13
-   decimal places. Arriving at a value and staying there is
-   called *convergence*.
+   decimal places.
 3. **Nothing changes.** After that not even the last digit moves.
    The error is now so small that `0.01 * error` is below what a
    `double` can add to `b`, so the update rounds to nothing. The
@@ -1572,9 +1583,10 @@ as 10,000. Real training watches the loss and stops when it no
 longer improves; this is called *early stopping*.
 
 The learning rate decides how many epochs are needed. A larger
-rate (0.1, say) converges in fewer epochs; too large a rate
-overshoots the answer further each time and the numbers explode —
-they *diverge*.
+rate (0.1, say) converges in fewer epochs. Too large a rate
+overshoots the answer further each time. That is *divergence*,
+the opposite of convergence: the numbers run away instead of
+settling.
 
 **The names.** The two update lines are *gradient descent*. For a
 single neuron like ours the rule also has an older name, the

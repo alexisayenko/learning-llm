@@ -61,6 +61,8 @@ this project does it, how real LLMs differ.
 - [Learning rate](learning-rate.md) — how big each training step
   is
 - [Epoch](epoch.md) — one full pass over the training data
+- [Convergence](convergence.md) — the numbers stop changing;
+  training has settled
 - [Neuron](neuron.md) — a line followed by a bend
 - [Neural network](neural-network.md) — a formula built from
   neurons, with trained numbers

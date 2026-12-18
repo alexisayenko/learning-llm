@@ -37,3 +37,32 @@ from that file. Concept note:
 
 Revisit when the tokenizer moves to subwords
 ([task-0009](../tasks/task-0009.md)).
+
+## ADR-0002 — One token is one character
+
+Status: Accepted · 2026-12-18 · serves
+[task-0001](../tasks/task-0001.md)
+
+**Decision.** For now a token is exactly one character. Subword
+tokens of variable length (byte-pair encoding) wait until
+[task-0009](../tasks/task-0009.md), after the tiny GPT works.
+
+**Why.** Simplicity and visibility:
+
+- With 42 tokens every table fits on a screen; with 1,000 subword
+  tokens a bigram table has a million cells.
+- The book is only 135k characters. Bigger tokens mean fewer
+  tokens and far more combinations, so counts get sparser.
+- Hand-written training code slows down with vocabulary size.
+- Swapping the tokenizer under a working model later shows
+  exactly what subwords buy.
+
+**Cost.** Sequences are long, and the model has to learn
+spelling before it can learn words.
+
+**Alternatives considered.**
+
+- Byte-pair encoding now, with a vocabulary of 500-1,000 tokens.
+  With BPE the vocabulary size is chosen and token lengths follow
+  from the data; there is no "maximum token size" to set.
+- Word tokens — a vocabulary of thousands on a corpus this small.

@@ -74,6 +74,11 @@ or an output you can look at. Nothing is hidden inside a library:
 the project uses C# with no machine-learning packages, so every
 mechanism is in plain code.
 
+## Part 1. Text and statistics
+
+Chapters 1 to 9 build models that count: they turn text into
+tokens, count what follows what, and predict from those counts.
+
 ## 1. Get a text corpus
 
 **Idea.** A *corpus* is the text the model learns from. The model
@@ -858,10 +863,166 @@ transformer language model in [task-0008](tasks/task-0008.md).
 That last one is an SLM in the honest sense: a GPT in
 architecture, not in size.
 
+## Part 2. Neural networks
+
+From chapter 10 on the models compute instead of count: a formula
+with learned parameters replaces the table. Nothing in this part
+is built yet.
+
+## 10. From a table to a function
+
+This chapter opens the neural-network part. Nothing in it is
+built yet — it gives the idea only, in the words the next
+chapters will use.
+
+**Idea.** A *function* is a rule that gives each input exactly
+one output. Picture two axes, X and Y, and a straight line drawn
+on the plane. Pick any `x`, go up to the line, read off `y`: one
+`x`, one `y`. The rule for a line is
+
+```text
+y = kx + b
+```
+
+where `k` is the *slope* — how steeply the line climbs — and `b`
+is where the line crosses the Y axis. With `k = 2` and `b = 1`:
+`x = 0` gives `y = 1`, `x = 3` gives `y = 7`.
+
+Two things to get exactly right:
+
+- **A vertical line is not a function.** It has one `x` and many
+  `y`, so "the output for this input" has no single answer.
+  `y = kx + b` describes every straight line except the vertical
+  ones.
+- **A function does not need a formula.** Take any set of
+  `(x, y)` pairs. It is a function as long as no `x` appears
+  twice with different `y`. Then it can always be written as a
+  plain lookup table — `x` in the left column, `y` in the right.
+  A neat formula that gives the same pairs is not guaranteed.
+
+**Why.** The count table of chapters 6 and 9 is exactly such a
+lookup-table function. The input is the context (one token for
+the bigram model, `n - 1` tokens for an n-gram); the output is a
+probability distribution over the next token. One context, one
+distribution.
+
+Its weakness is the wall of chapter 9: a lookup table has an
+answer only for the inputs written in it. For a context it never
+saw it knows nothing, and rows share nothing with each other. A
+formula has no such gap: `y = kx + b` gives an answer for every
+`x`, including ones nobody tried before, and nearby inputs give
+nearby outputs.
+
+**The step.** A neural network replaces the table with a formula.
+The formula is built from many `y = kx + b` pieces, with a simple
+bend between them — the subsection below shows why that is
+enough. Nobody writes the `k` and `b` values by hand: they start
+as random numbers and are found by *training*, which keeps
+changing them to push the loss of chapter 7 down.
+
+Those numbers are the *parameters* — "the model" in the strict
+sense of the section above, in place of the counts. The industry
+names: `k` is a *weight*, `b` is a *bias*.
+
+**Here.** Not built yet. Tensors hold these numbers
+([task-0003](tasks/task-0003.md)), autograd finds them
+([task-0004](tasks/task-0004.md)), and the MLP language model is
+the first such network ([task-0005](tasks/task-0005.md)).
+
+**Real LLMs.** The same thing at scale: one very large formula
+with billions of weights and biases, all found by training.
+
+### From one line to any curve
+
+A line is a very simple object. Still, a complicated path can be
+drawn as a chain of straight segments joined end to end — a
+*polygonal chain*.
+
+```text
+y                         y
+|     .-''-.              |      ____
+|   .'      '.            |     /    \
+|  /          \           |    /      \
+| /            '.         |   /        `-.
++----------------> x      +----------------> x
+  a smooth curve            a chain of 4 segments
+```
+
+With enough segments the chain comes as close to the curve as you
+like. It is exact only when the path is already made of straight
+pieces. The standard names: seen as a function, the chain is a
+*piecewise linear function*; the technique is *piecewise linear
+approximation*.
+
+Two limits. The curve must be continuous — no jumps. And for a
+function the chain always moves left to right and never turns
+back, because each `x` has only one `y`.
+
+This is what a neural network does. Each neuron is one
+`y = kx + b` followed by a bend — a kink where the line changes
+direction. The network adds such pieces up into a polygonal chain
+that fits the data. More neurons give more segments and a closer
+fit; this is the idea behind the *universal approximation
+theorem*. Without the bend, many lines added together are still
+just one line.
+
+The standard name for the bend is an *activation function*; the
+simplest one, ReLU, is `max(0, x)`, and it is built later in
+[task-0005](tasks/task-0005.md).
+
+### Finding k and b: the simplest training
+
+Imagine a line on the plane whose formula we do not know. We can
+only read points off it.
+
+```mermaid
+xychart-beta
+    title "y = 2x + 3"
+    x-axis "x" [-2, -1, 0, 1, 2, 3]
+    y-axis "y" -2 --> 10
+    line [-1, 1, 3, 5, 7, 9]
+```
+
+The shape of the answer is known: `y = kx + b` describes every
+non-vertical line. Unknown are the two numbers `k` and `b` for
+*this* line. Finding them is called *fitting*, and it is the same
+thing as training: the points are the training data, `k` and `b`
+are the parameters.
+
+The naive way is *brute-force search* (also *exhaustive search*
+or *grid search*): try every pair. With `k` and `b` each going
+from -5 to 5 in whole steps that is 11 x 11 = 121 pairs. Keep the
+one that fits best.
+
+"Fits best" must be a number. For each pair, compute the
+predicted `y` at every known point, take the difference from the
+real `y`, square it, and add the squares up. That number is the
+loss of chapter 7 in a new form: 0 means a perfect fit. Divided
+by the number of points it has a standard name, the *mean squared
+error*. On the points `x = 0, 1, 2` (real `y = 3, 5, 7`):
+
+| `k` | `b` | predicted `y` | differences | loss |
+|----:|----:|---------------|-------------|-----:|
+| 0   | 0   | 0, 0, 0       | 3, 5, 7     | 83   |
+| 2   | 0   | 0, 2, 4       | 3, 3, 3     | 27   |
+| 1   | 3   | 3, 4, 5       | 0, 1, 2     | 5    |
+| 2   | 3   | 3, 5, 7       | 0, 0, 0     | 0    |
+
+An honest note: for one exact line no search is needed — two
+points are enough to compute `k` and `b` directly. Search matters
+because real data is noisy and real models are not one line.
+
+**The wall.** Brute force works for 2 parameters. With 100
+candidate values per parameter, 2 parameters take 10,000 tries;
+10 parameters take 100^10 = 10^20. A real network has thousands
+to billions of parameters — impossible. So instead of trying
+everything, we need to know in which direction to nudge each
+parameter to make the loss smaller. That is *gradient descent*,
+and computing those directions is the job of autograd
+([task-0004](tasks/task-0004.md)).
+
 ## What comes next
 
-Chapter 9 ended at a wall: a table stores, it does not
-generalize. The next model computes the distribution instead of
-looking it up — a neural network. That needs machinery first: a
-tensor type ([task-0003](tasks/task-0003.md)), then automatic
-gradients ([task-0004](tasks/task-0004.md)).
+The work on chapter 10 starts with the machinery, in that order:
+the tensor type, then automatic gradients, then the first
+network.

@@ -25,6 +25,7 @@ Initial list:
   [n-gram](concepts/n-gram.md)
 - [Probability distribution](concepts/probability-distribution.md)
 - Context
+- [Function](concepts/function.md)
 - Tensor
 - Vector database
 - [Stochastic vs deterministic](concepts/stochastic-vs-deterministic.md)

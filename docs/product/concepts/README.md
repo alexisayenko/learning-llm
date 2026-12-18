@@ -48,6 +48,8 @@ this project does it, how real LLMs differ.
   instead of learning from it
 - [Stochastic vs deterministic](stochastic-vs-deterministic.md)
   — generation with and without chance
+- [Function](function.md) — a rule that gives each input exactly
+  one output; a table or a formula
 
 The full list still to cover is in
 [`../README.md`](../README.md#concepts-to-cover).

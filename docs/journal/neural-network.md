@@ -1656,9 +1656,33 @@ the thin lines added together, plus `c0`, give the solid line.
 
 Under the figure is a table of all the numbers, one row per
 hidden neuron: `w`, `b`, the bend `x = -b/w`, and `c`, with
-`c0` above it. The table changes as training runs. These numbers
-are the model: the line on the plane is only a drawing of them.
-Point at a row to see that neuron's part on the plane.
+`c0` above it. The table changes as training runs. Point at a row
+to see that neuron's part on the plane.
+
+**The table is the trained model of your path.** When training
+stops, the table and `c0` hold `3N + 1` numbers — 19 for 6
+neurons, 601 for 200. Put them into the formula above the plane
+and you get the solid line back. The line on the plane is only a
+drawing of them.
+
+**Numbers plus formula.** The table alone means nothing. It is a
+model only for someone who knows that the numbers go into
+`y = c0 + c1*max(0, w1*x + b1) + … + cN*max(0, wN*x + bN)`. The
+formula — its shape and the number of neurons — is the
+*architecture*. The table is the *weights*. Together they are
+the model: the same split as in
+["What exactly is 'the model'?"](n-gram-language-model.md#what-exactly-is-the-model)
+in Part 1.
+
+**It is an approximation of the path, not the path.** The drawn
+path is a list of points. The model is a function: it gives a
+`y` for any `x`, also for an `x` that was never drawn. And it
+matches the drawing only as closely as the loss says.
+
+**Real LLMs.** A downloaded LLM is literally this: a file of
+weight tables, billions of numbers instead of 601. The file is
+useless without the code that knows the formula to put them
+into.
 
 <!-- widget: layer -->
 *Interactive figure — draw a path, choose the number of neurons, press Train and watch a layer of hinges fit a polygonal line to it: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-layer).*

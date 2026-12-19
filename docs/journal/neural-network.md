@@ -6,7 +6,9 @@ From chapter 10 on the models compute instead of count: a formula
 with learned parameters replaces the table. Chapter 10 gives the
 idea; chapter 11 builds the first, naive training loop; chapter
 12 teaches one neuron to step in the right direction; chapter 13
-gives the neuron its bend, the activation function.
+gives the neuron its bend, the activation function; chapter 14
+puts several neurons side by side in a layer and fits a path the
+reader draws.
 
 ## 10. From a table to a function
 
@@ -70,10 +72,15 @@ Those numbers are the *parameters* — "the model" in the strict
 sense of the section above, in place of the counts. The industry
 names: `k` is a *weight*, `b` is a *bias*.
 
-**Here.** Not built yet. Tensors hold these numbers
-([task-0003](../tasks/task-0003.md)), autograd finds them
-([task-0004](../tasks/task-0004.md)), and the MLP language model is
-the first such network ([task-0005](../tasks/task-0005.md)).
+**Here.** This chapter has no code of its own; it gives the
+words. The next ones build on them. Chapter 11 runs two commands,
+`fit-line` and `fit-sine`, that search for the numbers of a line
+and of a chain of segments. Chapter 12 trains one neuron in a
+single hand-written file,
+[`hello-neuron.cs`](../../llm/neural/hello-neuron.cs). Chapters 13
+and 14 add interactive figures: one neuron with a bend, then a
+layer of them. A network trained on text is still ahead
+(["What comes next"](#what-comes-next)).
 
 **Real LLMs.** The same thing at scale: one very large formula
 with billions of weights and biases, all found by training.
@@ -179,9 +186,9 @@ candidate values per parameter, 2 parameters take 10,000 tries;
 10 parameters take 100^10 = 10^20. A real network has thousands
 to billions of parameters — impossible. So instead of trying
 everything, we need to know in which direction to nudge each
-parameter to make the loss smaller. That is *gradient descent*,
-and computing those directions is the job of autograd
-([task-0004](../tasks/task-0004.md)).
+parameter to make the loss smaller. That is *gradient descent*;
+[chapter 12](#12-hello-neuron-learn-in-the-right-direction)
+does it by hand for one neuron.
 
 ### A more complex path: many lines, many numbers
 
@@ -228,7 +235,7 @@ more parameters. This is why real models have so many of them.
 It also makes the wall above concrete. Brute force over 16
 numbers with 100 candidate values each is 100^16 = 10^32 tries —
 hopeless already, for one small wave. Hence gradient descent
-([task-0004](../tasks/task-0004.md)).
+([chapter 12](#12-hello-neuron-learn-in-the-right-direction)).
 
 An honest note: a neural network does not store the segments as
 "if `x` is in this range, use this line". It writes the whole
@@ -264,15 +271,17 @@ Check at `x = 3`: 6*3 - 4*1 = 14, halfway between 12 and 16. At
 between 12 and 0. One formula, valid for every `x` from 0 to 8.
 
 **The names.** `max(0, x)` is ReLU. Each term is one neuron, and
-the sum is a neural network with one hidden layer. Its parameters
+the sum is a neural network with one *hidden layer* — a row of
+neurons side by side, whose outputs are added up. Its parameters
 are the knot positions and the multipliers, and they are found by
-training, not by hand. It is built in
-[task-0005](../tasks/task-0005.md).
+training, not by hand.
+[Chapter 14](#14-a-layer-many-hinges-make-a-polygonal-line)
+builds it and fits it to a path you draw.
 
 **The wall again.** Even 9 numbers with 100 candidate values each
 are 100^9 = 10^18 tries. Fewer parameters do not save brute
 force; the search itself has to become smarter. That is gradient
-descent ([task-0004](../tasks/task-0004.md)).
+descent ([chapter 12](#12-hello-neuron-learn-in-the-right-direction)).
 
 ## 11. The training loop: let the program search
 
@@ -520,7 +529,8 @@ The fix is to stop guessing. For every parameter one can
 *compute* which way to nudge it, and how strongly, so that the
 loss goes down — and then nudge all of them at once. That
 computed direction is the *gradient*, and the loop that uses it
-is *gradient descent* ([task-0004](../tasks/task-0004.md)). The loop
+is *gradient descent*
+([chapter 12](#12-hello-neuron-learn-in-the-right-direction)). The loop
 stays: try, measure, repeat. Only "try at random, then keep or
 undo" becomes "step where the loss falls".
 
@@ -575,8 +585,8 @@ Three points to get exactly right:
 
 Our neuron has one input, `x`. A real neuron takes many inputs,
 `k1*x1 + k2*x2 + ... + b`, and a network has many neurons — which
-is why the next step is a container for many numbers at once, the
-tensor ([task-0003](../tasks/task-0003.md)).
+is why a later step is a type that holds many numbers at once
+([task-0003](../tasks/task-0003.md)).
 
 ## 12. Hello, neuron: learn in the right direction
 
@@ -1098,7 +1108,8 @@ Yes, in that order, with one step before both.
 2. **Several neurons side by side**, plus one output neuron that
    sums them: one *hidden layer*. This is exactly the
    [one formula](#one-formula-for-the-whole-chain) of chapter 10,
-   and it can fit the sine chain.
+   and it can fit the sine chain. This is
+   [chapter 14](#14-a-layer-many-hinges-make-a-polygonal-line).
 3. **Another layer** after the first one.
 
 ```mermaid
@@ -1122,10 +1133,9 @@ weight's share of the error by going backwards from the output,
 layer by layer.
 
 For a few neurons it can be done by hand; beyond that it is
-tiresome and easy to get wrong. That is exactly why
-[task-0004](../tasks/task-0004.md) automates it (autograd). Tensors
-([task-0003](../tasks/task-0003.md)) hold the many weights, and
-[task-0005](../tasks/task-0005.md) builds the network.
+tiresome and easy to get wrong. That is exactly why a later step
+automates it ([task-0004](../tasks/task-0004.md)). The whole road
+from here is in ["What comes next"](#what-comes-next).
 
 ## 13. The activation function: one neuron draws a hinge
 
@@ -1400,8 +1410,10 @@ bend positions were fixed by hand and only the `c` were found.
 With real neurons every hinge has its own `w` and `b`, so
 training moves the bends too.
 
-That is the next chapter: several hinges, one output neuron that
-sums them, and a polygonal line that fits a path you draw.
+That is
+[the next chapter](#14-a-layer-many-hinges-make-a-polygonal-line):
+several hinges, one output neuron that sums them, and a polygonal
+line that fits a path you draw.
 
 **Real LLMs.** Every one of them has an activation function
 after the sums, in each of its layers; without it the whole
@@ -1411,28 +1423,385 @@ of ReLU, such as GELU: nearly the same hinge, with the corner
 rounded off. The idea is unchanged — a fixed bend with no
 parameters, applied to every sum.
 
+## 14. A layer: many hinges make a polygonal line
+
+**Idea.** One neuron with ReLU draws one hinge. Put several such
+neurons side by side, give all of them the same `x`, and let one
+more neuron add their hinges up. The sum is a line made of
+straight pieces that bends once for every neuron: a *polygonal
+line*. With enough neurons it can follow any path you draw.
+
+**Why.** This is step 2 of
+["From one neuron to many"](#from-one-neuron-to-many), and the
+first thing in this journal that deserves the name *network*:
+neurons whose outputs feed another neuron. It is also the chain
+of segments of chapters 10 and 11 again — this time built from
+neurons, with nothing fixed by hand.
+
+**In plain words.** The standard terms:
+
+- *Layer* — a row of neurons that all get the same inputs and
+  work side by side. None of them sees the others.
+- *Hidden layer* — a layer in the middle: its outputs go to other
+  neurons, not to the reader. "Hidden" means only that; nothing
+  is secret about it.
+- *Output neuron* — the neuron at the end. Its inputs are the
+  outputs of the hidden layer; its output is the answer `y`.
+- *Width* — the number of neurons in a layer.
+- *Polygonal line* — a line made of straight pieces joined end to
+  end. Chapter 10 called the same thing a polygonal chain.
+
+**Here.** Only the interactive figure below; its model and its
+training loop are at the top of
+[`layer.js`](../../site/widgets/layer.js), written to be read. The
+C# counterpart in `llm/neural/` is still to come
+([task-0019](../tasks/task-0019.md)).
+
+### From one hinge to many
+
+Take `N` neurons of chapter 13. Each has its own weight and bias,
+so each draws its own hinge from the same `x`:
+
+```text
+h1 = max(0, w1*x + b1)
+h2 = max(0, w2*x + b2)
+...
+hN = max(0, wN*x + bN)
+```
+
+One more neuron takes these `N` numbers as its inputs. It is a
+plain neuron of chapter 12 with many inputs: it multiplies each
+input by its own weight, adds them up, and adds a bias. It has no
+bend of its own.
+
+```text
+y = c0 + c1*h1 + c2*h2 + ... + cN*hN
+```
+
+Written in one line:
+
+```text
+y = c0 + c1*max(0, w1*x + b1) + ... + cN*max(0, wN*x + bN)
+```
+
+The parts and their names:
+
+| Part | What it is | Name |
+|------|------------|------|
+| `max(0, wi*x + bi)` | one hinge | a *hidden neuron* |
+| all `N` of them together | the row of hinges | the *hidden layer* |
+| `wi`, `bi` | where hinge `i` bends, and how steeply it climbs | weight and bias of hidden neuron `i` |
+| `c1` … `cN` | how much of each hinge goes into the answer | the weights of the *output neuron* |
+| `c0` | lifts or lowers the whole line | the bias of the output neuron |
+
+The letters `c` are the multipliers of
+["One formula for the whole chain"](#one-formula-for-the-whole-chain)
+in chapter 10. That formula is this one with every `w` set to 1.
+
+**What each number does to the picture.** Go along `x` from left
+to right. Each time `x` passes a bend, one hinge switches on or
+off, and the slope of the sum changes by `ci*wi`. Between two
+bends nothing switches, so the sum is one straight piece. A
+negative `c` turns its hinge downwards — that is how the line
+comes down again, although no hinge can go below zero by itself.
+
+**A worked example.** Three hidden neurons, all with `w = 1`, and
+bends at `x` = -4, 0 and 4:
+
+```text
+y = 1*max(0, x + 4) - 2*max(0, x) + 1*max(0, x - 4)
+```
+
+| `x` | `max(0, x + 4)` | `max(0, x)` | `max(0, x - 4)` | `y` |
+|----:|----------------:|------------:|----------------:|----:|
+| -6  | 0               | 0           | 0               | 0   |
+| -2  | 2               | 0           | 0               | 2   |
+| 0   | 4               | 0           | 0               | 4   |
+| 2   | 6               | 2           | 0               | 2   |
+| 4   | 8               | 4           | 0               | 0   |
+| 6   | 10              | 6           | 2               | 0   |
+
+Flat at 0, up to 4, down to 0, flat again: a tent. The slope is
+0, then 1, then 1 - 2 = -1, then -1 + 1 = 0. Three neurons, three
+bends, four straight pieces.
+
+**Counting the parameters.** Every hidden neuron has 2 numbers,
+`w` and `b`. The output neuron has one weight for each hidden
+neuron, plus its bias. Together:
+
+```text
+2N + N + 1 = 3N + 1
+```
+
+For the tent, `N = 3`: 6 + 3 + 1 = 10 numbers. For 6 neurons it
+is 19; for 20 neurons, 61. The activation adds none
+([chapter 13](#the-activation-is-fixed-not-trained)).
+
+### The standard picture
+
+```mermaid
+flowchart LR
+    x(["x (input)"]) -- "w1" --> h1(("h1"))
+    x -- "w2" --> h2(("h2"))
+    x -- "w3" --> h3(("h3"))
+    h1 -- "c1" --> o(("Σ"))
+    h2 -- "c2" --> o
+    h3 -- "c3" --> o
+    o --> y(["y (output)"])
+```
+
+This is how a network is usually drawn: `x` on the left, a
+column of circles for the hidden layer, one circle for the output
+neuron, `y` on the right. Every arrow carries one weight. The
+biases are not drawn; each circle has one inside. A circle of the
+hidden layer stands for the sum and the bend together, as chapter
+13 said.
+
+Read it left to right and you get the formula: `x` goes to every
+hidden neuron, each returns its hinge, the output neuron adds
+them up. Computing `y` from `x` this way is called the *forward
+pass*.
+
+In the usual way of counting, this network has *one hidden
+layer* and is *3 neurons wide*. The input is not counted as a
+layer: it computes nothing.
+
+### More neurons, more bends, a closer fit
+
+One neuron gives one bend. `N` neurons give up to `N` bends and
+up to `N + 1` straight pieces. A path with many turns needs many
+pieces, so it needs many neurons; a smooth curve is followed
+better the shorter the pieces are.
+
+That is the whole of a famous result, in plain words: with enough
+hidden neurons, one hidden layer can come as close as you like to
+any continuous path. Its name is the *universal approximation
+theorem*. It says that the right numbers exist. It does not say
+how many neurons are needed, and it does not say that training
+will find the numbers.
+
+**The same shape as chapter 11.** The
+[chain fitted to the sine wave](#the-same-loop-on-the-sine-wave)
+was exactly this formula, with two things done by hand: the knots
+were placed every 45 degrees, and every `w` was 1. Only `b` and
+the 8 multipliers were searched for — 9 numbers. Here every bend
+has its own `w` and `b`, and training moves them. Nobody says
+where the knots go.
+
+### Try it: draw a path
+
+Draw any path on the plane, choose how many neurons the hidden
+layer has, and press Train. The thin line is the layer's output.
+Tick "show each neuron's hinge" to see the pieces it is added up
+from: each faint line is one hinge already multiplied by its `c`.
+
+<!-- widget: layer -->
+*Interactive figure — draw a path, choose the number of neurons, press Train and watch a layer of hinges fit a polygonal line to it: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-layer).*
+
+Things to try:
+
+- **One neuron.** One hinge is all it has. It finds the best
+  single bend and stops.
+- **Three, then eight, then twenty**, on the same path. The line
+  gets more bends and follows the path more closely.
+- **The Tent preset with 3 neurons.** The path has three corners,
+  and three bends are enough for it: the loss goes almost to
+  zero. This is the worked example above, found by training.
+- **Redraw part of the path while training runs.** The line
+  follows the new path; nothing has to be restarted.
+
+On the Wave preset, with the figure's starting settings (10,000
+epochs, learning rate 0.00003):
+
+| Neurons | Parameters | Loss | Off by about |
+|--------:|-----------:|-----:|-------------:|
+| 1       | 4          | 9.70 | 3.1          |
+| 3       | 10         | 1.51 | 1.2          |
+| 6       | 19         | 0.19 | 0.44         |
+| 12      | 37         | 0.16 | 0.40         |
+| 20      | 61         | 0.016 | 0.13        |
+
+The loss is the mean squared error of chapter 11, so its square
+root — the last column — is how far the line is from the path on
+average, on a plane that goes from -10 to 10.
+
+### How the figure trains
+
+Everything the figure does is stated here; nothing is hidden.
+
+**The training data.** The path is stored as one `y` for every
+quarter of a unit of `x`: at most 105 points across the plane.
+Only the places where a path is drawn are points.
+
+**The start.** Every press of Train begins from the same place:
+
+- the bends are spread evenly across the drawn path — every
+  hidden neuron gets `w = 1` and the `b` that puts its bend in
+  its own spot;
+- every output weight `c` is 0, and so is `c0`. The first line is
+  flat, `y = 0`.
+
+Nothing is random, so the same path and the same settings always
+give the same result. Real networks start from small random
+numbers instead; the even spread is a help we give this one,
+because a bend that starts outside the path may never find its
+way in.
+
+**One epoch** goes through the points in turn. For each point it
+does the three steps of chapter 12 — predict, compare, adjust:
+
+```text
+error = expected - output
+
+c0 += rate * error                    the output neuron's bias
+ci += rate * error * hi               the output neuron's weights
+
+bi += rate * error * ci               hidden neuron i, only if hi > 0
+wi += rate * error * ci * x
+```
+
+The first two lines of the update are the rule of chapter 12
+unchanged. The output neuron is a plain neuron without a bend;
+its inputs are the hinges, so `hi` stands where `x` stood.
+
+The last two lines are new. They look like chapter 12's rule with
+one more factor, `ci`, and they are skipped where the hinge is
+flat — the "no step on the flat side" of
+[chapter 13](#what-changes-for-training). Why exactly these two
+lines are the right ones is the subject of chapter 15.
+
+Because every `c` starts at 0, the hidden neurons do not move at
+all at first: `error * ci` is zero. The output neuron moves
+first, and only then do the bends begin to slide.
+
+**The learning rate** starts at 0.00003, far below the 0.01 of
+chapter 12. The reason is the one measured there: one step must
+not carry the prediction past the target by more than it was off.
+Here many numbers move in the same step and each adds its share,
+and `x` reaches 13. Set the rate to 0.0003 on a path with a sharp
+jump and many neurons, and the figure stops and says the loss
+grew.
+
+**The stop.** Training ends when the epochs run out, or earlier
+if the loss grows past a million. The figure says which.
+
+**Why not the loop of chapter 11?** It was tried first: nudge one
+of the `3N + 1` numbers at random by up to 0.1, keep the nudge if
+the loss fell, otherwise undo it. On the Wave preset, from the
+same start, a million tries each:
+
+| Neurons | Nudge and keep, 3 seeds | By direction, 10,000 epochs |
+|--------:|-------------------------|----------------------------:|
+| 6       | 0.183, 1.217, 0.219     | 0.192                       |
+| 12      | 0.173, 0.156, 0.152     | 0.159                       |
+| 20      | 0.151, 0.172, 0.033     | 0.016                       |
+
+An honest result: with few neurons guessing does about as well —
+when it is lucky with its seed. But it does not get better as the
+neurons are added, which is the point of this chapter, and it is
+slow: a million tries took 4 to 9 seconds of computing, the
+10,000 epochs about a tenth of a second. So the figure steps by
+direction.
+
+### The limits
+
+**More neurons than the path needs.** The Tent needs three bends.
+Give it twenty neurons and it still draws a tent — the extra
+bends add almost nothing. Nothing
+breaks, but 61 numbers now do the work of 10. In this figure that
+is harmless. With real data it is the door to overfitting
+(chapter 9): a model with far more numbers than the data needs
+can also learn the noise.
+
+**Bends that end up unused.** A hidden neuron helps only if its
+bend lies inside the path. Training can push a bend out past the
+end of the path; from there the neuron is either sloped
+everywhere, and adds one more plain line, or flat everywhere —
+the dead neuron of chapter 13. The readout "bends inside the
+path" counts the useful ones. On the wave, 20 neurons end with
+19.
+
+**More neurons do not always help at once.** In the table above,
+12 neurons are hardly better than 6, and running them ten times
+longer changes little. Training has settled into a fit that small
+steps cannot improve, although a better one exists. The theorem
+promised that good numbers exist, not that the search finds them.
+
+**Outside the path, anything goes.** The layer is fitted only
+where a path is drawn. Left and right of it, the line just
+continues its last straight piece. Draw a short path in the
+middle and look at the edges of the plane.
+
+**One `y` for every `x`.** The path has to be a function, in the
+sense of [chapter 10](#10-from-a-table-to-a-function). A circle,
+a loop, a line that turns back: all of these have two `y` for one
+`x`, and no formula of the form `y = ...` can draw them. That is
+why the figure keeps one `y` per `x` and replaces the old one
+when you draw over it.
+
+**No jumps.** A sum of hinges is continuous. A sudden jump in the
+path can only be followed by a very steep piece, which needs two
+bends close together and large numbers — and those are what make
+the loss grow at a high learning rate.
+
+### What is still missing
+
+The figure used four update lines. Two of them were explained in
+chapter 12. The other two — the ones for the hidden neurons —
+were only stated.
+
+The difficulty is real. The error is measured at the output:
+`expected - output`. The output neuron sees it directly. A hidden
+neuron does not: its hinge is only one of several things added
+together, so "how wrong was *I*?" has no direct answer. The
+error has to be passed back to it through the output neuron, and
+the `ci` in the update is exactly that passing back: a hinge that
+counts for much in the answer gets a large share of the error; a
+hinge with `ci = 0` gets none.
+
+Working out each number's share of the error by going backwards
+from the output is called *backpropagation*. It is the next
+chapter.
+
+**Real LLMs.** The same building block, much wider and stacked:
+layers thousands of neurons wide, one after another, each layer's
+outputs being the next layer's inputs. The inputs are not one `x`
+but long lists of numbers, so the pieces are not segments of a
+line but flat patches in a space of many dimensions. The idea is
+unchanged: sums, bends, and another sum.
+
 ## What comes next
 
 Chapter 12 replaced the guessing of chapter 11 with a reasoned
 step, for one neuron. Chapter 13 gave that neuron its bend: one
-hinge. The next two chapters stay with a handful of neurons and
-one input, where everything can still be drawn:
+hinge. Chapter 14 added several hinges into a polygonal line and
+fitted it to a drawn path — using, for the hidden neurons, a rule
+it only stated.
 
-1. **A layer.** Several hinges and one output neuron that adds
-   them up into a polygonal line, fitted to a path the reader
-   draws — step 2 of
-   ["From one neuron to many"](#from-one-neuron-to-many).
-2. **Backpropagation.** How the error at the output reaches the
-   hidden neurons, so that each `w` and `b` knows which way to
-   step — the rule
-   ["What changes for training"](#what-changes-for-training)
-   left open.
+The next chapter explains that rule:
+
+- **Backpropagation.** How the error at the output reaches the
+  hidden neurons, so that each `w` and `b` knows which way to
+  step — the rule
+  ["What is still missing"](#what-is-still-missing) left open.
 
 After that comes the machinery that does the same for many
-neurons, built in the order of the tasks: the tensor type
-([task-0003](../tasks/task-0003.md)), then automatic gradients
-([task-0004](../tasks/task-0004.md)), then the first network
-trained on text ([task-0005](../tasks/task-0005.md)).
+neurons and many inputs. Three new things, each with its purpose,
+built in the order of the tasks:
+
+1. **A tensor** — a type that holds many numbers at once, in a
+   row or a grid, so that the weights of a whole layer are one
+   object and not hundreds of loose variables
+   ([task-0003](../tasks/task-0003.md)).
+2. **Autograd** (automatic gradients) — a tool that works out the
+   direction of the step for every number in any formula, so that
+   the reasoning of chapters 12 and 15 no longer has to be done
+   by hand ([task-0004](../tasks/task-0004.md)).
+3. **An MLP** (multilayer perceptron) — layers of neurons like
+   chapter 14's, one after another. It will be the first network
+   here trained on text: it predicts the next token, the job the
+   count table of Part 1 did
+   ([task-0005](../tasks/task-0005.md)).
 
 ---
 

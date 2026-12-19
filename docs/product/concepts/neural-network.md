@@ -17,8 +17,8 @@ a *weights file* (a *checkpoint*), and they mean nothing without
 the formula they go into.
 
 The smallest useful shape: the input goes to a row of neurons —
-a *hidden layer* — and their outputs are added up, each
-multiplied by its own weight, plus one bias.
+a *hidden [layer](layer.md)* — and their outputs are added up,
+each multiplied by its own weight, plus one bias.
 
 A hidden neuron does not see the error directly. Training passes
 it back from the output, layer by layer, to work out each
@@ -58,6 +58,9 @@ on a sine wave with a [training loop](training-loop.md) and
 prints the numbers; it does not save them to a file. Introduced
 in [task-0012](../../tasks/task-0012.md).
 
+One hidden layer with every weight and bias learned is drawn,
+not yet coded, in
+[journal chapter 14](../../journal/neural-network.md#14-a-layer-many-hinges-make-a-polygonal-line).
 A network that predicts tokens, with all its weights learned, is
 [task-0005](../../tasks/task-0005.md).
 

@@ -16,10 +16,11 @@ and when is in the git history and the
 1. **[N-gram language model](n-gram-language-model.md)** — text
    and statistics, chapters 1 to 9: turn text into tokens, count
    what follows what, and predict from those counts.
-2. **[Neural network](neural-network.md)** — chapters 10 to 13: a
+2. **[Neural network](neural-network.md)** — chapters 10 to 14: a
    formula with learned parameters replaces the table of counts,
-   one neuron learns its two numbers, and an activation function
-   bends its line into a hinge.
+   one neuron learns its two numbers, an activation function
+   bends its line into a hinge, and a layer of such neurons fits
+   a polygonal line to a path the reader draws.
 
 ## The big picture
 

@@ -84,6 +84,9 @@ img { max-width: 100%; height: auto; }
 .widget .line { stroke: var(--link); stroke-width: 2.2; fill: none; }
 .widget .step { stroke: var(--hl-number); stroke-width: 1.5; stroke-dasharray: 3 2; fill: none; }
 .widget .under { stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 5 4; fill: none; }
+.widget .target { stroke: var(--hl-string); stroke-width: 5; stroke-opacity: 0.45; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.widget .part { stroke: var(--muted); stroke-width: 1; stroke-opacity: 0.7; fill: none; }
+.widget .draw { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
 .widget .intercept { fill: var(--hl-number); stroke: var(--bg); stroke-width: 1.5; }
 .widget svg .intercept-label { font-size: 11px; font-weight: 600; fill: var(--hl-number); stroke: var(--bg); stroke-width: 3; paint-order: stroke; }
 .widget-controls { display: grid; gap: 0.2rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
@@ -97,10 +100,10 @@ img { max-width: 100%; height: auto; }
 .widget .point-dot { fill: var(--hl-string); stroke: var(--bg); stroke-width: 1.5; }
 .widget .point:focus-visible .point-dot, .widget .point:active .point-dot { stroke: var(--fg); stroke-width: 2.5; }
 .widget svg .point-label { font-size: 13px; font-weight: 600; fill: var(--hl-string); stroke: var(--bg); stroke-width: 3; paint-order: stroke; pointer-events: none; user-select: none; -webkit-user-select: none; }
-.widget-actions { display: flex; gap: 0.6rem; }
-.widget-actions button { min-height: 2.4rem; padding: 0.3rem 1.1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--code-bg); color: var(--fg); font: inherit; font-size: 0.95rem; cursor: pointer; }
+.widget-actions, .widget-presets { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.widget-actions button, .widget-presets button { min-height: 2.4rem; padding: 0.3rem 1.1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--code-bg); color: var(--fg); font: inherit; font-size: 0.95rem; cursor: pointer; }
 .widget-actions button:first-child { border-color: var(--link); background: var(--link); color: var(--bg); font-weight: 600; }
-.widget-actions button:disabled { opacity: 0.5; cursor: default; }
+.widget-actions button:disabled, .widget-presets button:disabled { opacity: 0.5; cursor: default; }
 .widget-readout { display: grid; gap: 0.3rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); font-size: 0.95rem; }
 .widget-readout dt { color: var(--muted); font-size: 0.85rem; }
 .widget-readout dd { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }

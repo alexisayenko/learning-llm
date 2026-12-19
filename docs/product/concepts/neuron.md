@@ -57,8 +57,9 @@ that: the adjusting is in a separate `Optimizer` class, in
 `Optimizer.AdjustWeights`.
 One neuron with a bend is drawn, not yet coded, in
 [journal chapter 13](../../journal/neural-network.md#13-the-activation-function-one-neuron-draws-a-hinge).
-Many such neurons, with bends, come with
-[task-0005](../../tasks/task-0005.md).
+Many such neurons side by side are a [layer](layer.md), drawn in
+[journal chapter 14](../../journal/neural-network.md#14-a-layer-many-hinges-make-a-polygonal-line);
+in code they come with [task-0005](../../tasks/task-0005.md).
 
 A neuron whose bend is a step is a
 [perceptron](perceptron.md).

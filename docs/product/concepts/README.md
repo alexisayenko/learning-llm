@@ -70,6 +70,8 @@ this project does it, how real LLMs differ.
   bend after the sum; ReLU turns a line into a hinge
 - [Perceptron](perceptron.md) — a neuron whose bend is a step:
   it answers yes or no
+- [Layer](layer.md) — a row of neurons side by side; a hidden
+  layer of hinges adds up to a polygonal line
 - [Neural network](neural-network.md) — a formula built from
   neurons, with trained numbers
 

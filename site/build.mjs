@@ -11,7 +11,7 @@ const outDir = join(siteDir, 'dist');
 const journalDir = 'docs/journal';
 const repoUrl = 'https://github.com/alexisayenko/learning-llm';
 const journalFiles = ['README.md', 'n-gram-language-model.md', 'neural-network.md'];
-const extraPages = [{ source: 'site/pages/chart.md', slug: 'chart' }];
+const extraPages = [{ source: 'site/pages/chart.md', slug: 'chart', wide: true }];
 const pages = [
   ...journalFiles.map((file) => ({
     source: posix.join(journalDir, file),
@@ -202,7 +202,7 @@ function renderPage(page) {
 ${style}</style>
 </head>
 <body>
-<div class="page">
+<div class="page${page.wide ? ' wide' : ''}">
 <div class="side">
 ${siteNav(page)}
 <details class="toc" id="toc">

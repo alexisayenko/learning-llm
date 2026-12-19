@@ -1,5 +1,5 @@
-import { height, num, pad, plane, sx, sy, unit, width, xLimit, yLimit } from './plane.js';
-import { dataEnd, datedAxes, dateOf, dayAt, frameOf, looksLikeSeries, money, parseSeries, priceAt, resample, seriesFileLimit } from './series.js';
+import { num, plane, squareGeo, xLimit, yLimit } from './plane.js';
+import { chartGeo, coneAt, coneMarks, dataEnd, datedAxes, dateOf, dayAt, frameOf, lastYears, looksLikeSeries, money, parseSeries, priceAt, resample, seriesFileLimit, spreadOf } from './series.js';
 
 const relu = (sum) => Math.max(0, sum);
 
@@ -134,32 +134,32 @@ const bendText = (neuron) => {
   return onPlane(bend) ? fixed(bend) : 'outside';
 };
 const visible = (value) => Math.max(-1e5, Math.min(1e5, value));
-const polyline = (xs, y) => xs.map((x, i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)} ${sy(visible(y(x))).toFixed(1)}`).join('');
+const polyline = (g, xs, y) => xs.map((x, i) => `${i ? 'L' : 'M'}${g.sx(x).toFixed(1)} ${g.sy(visible(y(x))).toFixed(1)}`).join('');
 
 function bendsIn(layer, from, to) {
   return layer.hidden.map(bendOf).filter((bend) => bend !== null && bend > from && bend < to).sort((a, b) => a - b);
 }
 
-const layerPath = (layer, from = -xLimit, to = xLimit) => polyline([from, ...bendsIn(layer, from, to), to], (x) => predict(layer, x));
+const layerPath = (g, layer, from = -xLimit, to = xLimit) => polyline(g, [from, ...bendsIn(layer, from, to), to], (x) => predict(layer, x));
 
-function partPath(layer, i, hot) {
+function partPath(g, layer, i, hot) {
   const neuron = layer.hidden[i];
   const bend = bendOf(neuron);
   const xs = onPlane(bend) ? [-xLimit, bend, xLimit] : [-xLimit, xLimit];
-  const d = polyline(xs, (x) => layer.output.weights[i] * relu(neuron.weight * x + neuron.bias));
-  const dot = onPlane(bend) ? `<circle class="bend" cx="${sx(bend).toFixed(1)}" cy="${sy(0).toFixed(1)}" r="${hot ? 3.5 : 2}" style="fill:${colour(i)}"/>` : '';
+  const d = polyline(g, xs, (x) => layer.output.weights[i] * relu(neuron.weight * x + neuron.bias));
+  const dot = onPlane(bend) ? `<circle class="bend" cx="${g.sx(bend).toFixed(1)}" cy="${g.sy(0).toFixed(1)}" r="${hot ? 3.5 : 2}" style="fill:${colour(i)}"/>` : '';
   return `<g${hot ? ' class="hot"' : ''}><path class="part" d="${d}" style="stroke:${colour(i)}"/>${dot}</g>`;
 }
 
 const partStride = (neurons) => Math.ceil(neurons / partsCap);
 
-function partPaths(layer, all, hot) {
+function partPaths(g, layer, all, hot) {
   const neurons = layer.hidden.length;
   const many = neurons > 50;
   const stride = partStride(neurons);
   const faint = Math.max(many ? 0.2 : 0.35, Math.min(0.9, 6 / neurons));
-  const rest = all ? layer.hidden.map((_, i) => (i === hot || i % stride ? '' : partPath(layer, i, false))).join('') : '';
-  return `<g${many ? ' class="many"' : ''} opacity="${(hot === null ? faint : faint * 0.6).toFixed(2)}">${rest}</g>${hot !== null && hot < neurons ? partPath(layer, hot, true) : ''}`;
+  const rest = all ? layer.hidden.map((_, i) => (i === hot || i % stride ? '' : partPath(g, layer, i, false))).join('') : '';
+  return `<g${many ? ' class="many"' : ''} opacity="${(hot === null ? faint : faint * 0.6).toFixed(2)}">${rest}</g>${hot !== null && hot < neurons ? partPath(g, layer, hot, true) : ''}`;
 }
 
 const partsNote = (neurons) => (neurons > partsCap ? ` With ${count(neurons)} neurons only every ${partStride(neurons) === 2 ? 'second' : `${partStride(neurons)}th`} part is drawn, ${count(Math.ceil(neurons / partStride(neurons)))} thin lines in all; the solid line still adds up all ${count(neurons)}.` : '');
@@ -172,7 +172,7 @@ const weightRows = (layer, rows) =>
     .map((_, i) => `<tr data-neuron="${i}"><th scope="row"><span class="swatch" style="background:${colour(i)}"></span>${i + 1}</th>${weightCells(layer, i).map((text) => `<td>${text}</td>`).join('')}</tr>`)
     .join('');
 
-function targetPath(path) {
+function targetPath(g, path) {
   let d = '';
   let open = false;
   path.forEach((y, index) => {
@@ -180,7 +180,7 @@ function targetPath(path) {
       open = false;
       return;
     }
-    const point = `${sx(columnX(index)).toFixed(1)} ${sy(y).toFixed(1)}`;
+    const point = `${g.sx(columnX(index)).toFixed(1)} ${g.sy(y).toFixed(1)}`;
     d += open ? `L${point}` : `M${point}h0`;
     open = true;
   });
@@ -221,16 +221,18 @@ function trained(path, neurons, epochs, learningRate) {
   return { layer: best, bestLoss, bestAt };
 }
 
-export function loadSeries(series, prefix, label) {
-  const frame = frameOf(series, prefix);
+export function loadSeries(source, range) {
+  const series = lastYears(source.series, range?.years ?? 0);
+  const frame = frameOf(series, source.prefix);
   if (!frame) return { error: 'its prices do not fit the plane' };
-  return { frame: { ...frame, label }, path: resample(series, frame, columnX, columns) };
+  const { label, title, origin } = source;
+  return { frame: { ...frame, label, title, origin, all: source.series.length, range: range?.label ?? null, spread: spreadOf(series) }, path: resample(series, frame, columnX, columns) };
 }
 
 const countsText = (neurons, points) => `${count(3 * neurons + 1)} numbers and ${count(neurons)} ${neurons === 1 ? 'bend' : 'bends'} for ${count(points)} ${points === 1 ? 'point' : 'points'} of the path.`;
 const memorises = (neurons, points) => points >= 2 && neurons + 2 >= points;
 
-export function layerFigure({ name, presets = {}, datasets = {}, start, defaults, clear = true, parts = true, equation = true, texts }) {
+export function layerFigure({ name, presets = {}, datasets = {}, ranges = [], start, startRange, defaults, clear = true, parts = true, equation = true, texts }) {
   const dated = Object.keys(datasets).length > 0;
   const lastX = dated ? dataEnd : xLimit;
   const lastColumn = dated ? dataColumns - 1 : columns - 1;
@@ -242,23 +244,37 @@ export function layerFigure({ name, presets = {}, datasets = {}, start, defaults
     tolerance: { label: 'tolerance', values: tolerances, start: 0, text: small },
   };
 
-  const load = (key) => {
-    if (!dated) return { frame: null, path: shapePath(presets[key]) };
-    const { csv, prefix, label } = datasets[key];
-    return loadSeries(parseSeries(csv).series, prefix, label);
+  const parsed = new Map();
+  const sourceOf = (key) => {
+    if (!parsed.has(key)) {
+      const { csv, prefix, label, company, source } = datasets[key];
+      parsed.set(key, { key, series: parseSeries(csv).series, prefix, label, title: `${label} — ${company}`, origin: source });
+    }
+    return parsed.get(key);
   };
+  const rangeOfKey = (key) => ranges.find((range) => range.key === key) ?? null;
+  const load = (key) => (dated ? loadSeries(sourceOf(key), rangeOfKey(startRange)) : { frame: null, path: shapePath(presets[key]) });
   const opening = () => {
     const { frame, path } = load(start);
     return { frame, path, run: trained(path, defaults.neurons, defaults.epochs, defaults.rate) };
   };
+  const geoOf = (frame, width = 1200, height = 600) => (dated ? chartGeo(frame, width, height) : squareGeo);
 
-  const offBy = (frame, value) => (frame ? money(frame, Math.sqrt(value) * frame.step) : num(Math.sqrt(value), 2));
-  const lineOf = (layer) => layerPath(layer, -xLimit, lastX);
+  const offBy = (frame, value, points) => {
+    if (!frame) return num(Math.sqrt(value), 2);
+    const error = Math.sqrt(value) * frame.step;
+    const mean = points.reduce((sum, { y }) => sum + priceAt(frame, y), 0) / points.length;
+    return `${money(frame, error)}${mean > 0 ? ` (${num((100 * error) / mean, 1)}%)` : ''}`;
+  };
+  const lineOf = (g, layer) => layerPath(g, layer, -xLimit, lastX);
   const frameNote = (frame) => {
     const days = (frame.to - frame.from) / (dataColumns - 1);
-    return `Dates and prices are those of ${frame.label}: ${count(frame.rows)} closes from ${dateOf(frame.from)} to ${dateOf(frame.to)}, lowest ${money(frame, frame.low)}, highest ${money(frame, frame.high)}. The path is ${dataColumns} points resampled from them, one every ${num(days, 1)} days, each read off the straight line between the two nearest closes, so a peak between two points can be cut a little. Inside the layer the numbers are plane units, not dates and prices: x = −${xLimit} is ${dateOf(frame.from)} and x = ${dataEnd} is ${dateOf(frame.to)}; y = 0 is ${money(frame, frame.mid)} and one unit of y is ${money(frame, frame.step)}.`;
+    const per = frame.rows / dataColumns;
+    const cut = frame.range && frame.rows < frame.all ? `the last ${count(frame.rows)} of ${count(frame.all)} closes (range ${frame.range})` : `${count(frame.rows)} closes${frame.range ? `, all there are (range ${frame.range})` : ''}`;
+    const dropped = per > 1.05 ? `about ${num(per, 1)} closes for each point. The closes between two points are left out, not averaged, so the peaks and dips between them are lost` : 'about as many points as closes';
+    return `Dates and prices are those of ${frame.label}${frame.origin ? `, source: ${frame.origin}` : ''}: ${cut}, ${dateOf(frame.from)} to ${dateOf(frame.to)}, lowest ${money(frame, frame.low)}, highest ${money(frame, frame.high)}. The path is ${dataColumns} points resampled from them, one point per about ${num(days, 1)} days, each read off the straight line between the two nearest closes — ${dropped}. Inside the layer the numbers are plane units, not dates and prices: x = −${xLimit} is ${dateOf(frame.from)} and x = ${dataEnd} is ${dateOf(frame.to)}; y = 0 is ${money(frame, frame.mid)} and one unit of y is ${money(frame, frame.step)}.`;
   };
-  const titleOf = (frame) => `Closing prices of ${frame.label}, ${dateOf(frame.from)} to ${dateOf(frame.to)}`;
+  const titleOf = (frame) => `${frame.title} · daily closes, ${dateOf(frame.from)} to ${dateOf(frame.to)}`;
   const cursorTexts = (frame, path, layer, column, pointerY) => {
     const x = columnX(column);
     const line = priceAt(frame, predict(layer, x));
@@ -272,10 +288,24 @@ export function layerFigure({ name, presets = {}, datasets = {}, start, defaults
       gap: gap === null ? '—' : `${gap < 0 ? '' : '+'}${money(frame, gap)}`,
     };
   };
-  const cursorMarks = (path, layer, column) => {
-    const x = sx(columnX(column)).toFixed(1);
-    const dot = (kind, y) => `<circle class="cursor-${kind}" cx="${x}" cy="${sy(visible(y)).toFixed(1)}" r="3.2"/>`;
-    return `<path class="cursor-line" d="M${x} ${pad}V${height - pad}"/>${path[column] === null ? '' : dot('path', path[column])}${dot('dot', predict(layer, columnX(column)))}`;
+  const coneOf = (g, frame, edited, cell) => (frame.spread && !edited ? coneMarks(frame, g, cell) : '');
+  const coneText = (frame, layer, column, edited) => {
+    if (edited) return 'No cone: the path was drawn by hand or imported in plane units, so there are no closes to take daily moves from. A ticker or a range button brings it back.';
+    if (!frame.spread) return 'No cone: the closes are too few or do not move.';
+    const x = columnX(column);
+    const daily = `one day's move has a standard deviation of ${num(100 * frame.spread.sigma, 2)}% in these ${count(frame.rows)} closes`;
+    if (x <= dataEnd) return `The cone: ${daily}. Move the pointer into the band to read its ranges at a date.`;
+    const { days, steps, ranges } = coneAt(frame, x);
+    const range = (share) => {
+      const { low, high } = ranges.find((item) => item.share === share);
+      return `${share}% ${money(frame, low)} to ${money(frame, high)}`;
+    };
+    return `The cone at ${dateOf(dayAt(frame, x))}, ${Math.round(days)} calendar days or about ${Math.round(steps)} trading days after the last close of ${money(frame, frame.spread.last)}: ${range(50)}, ${range(80)}, ${range(95)}. The layer's dashed line says ${money(frame, priceAt(frame, predict(layer, x)))}, one number with no spread.`;
+  };
+  const cursorMarks = (g, path, layer, column) => {
+    const x = g.sx(columnX(column)).toFixed(1);
+    const dot = (kind, y) => `<circle class="cursor-${kind}" cx="${x}" cy="${g.sy(visible(y)).toFixed(1)}" r="4"/>`;
+    return `<path class="cursor-line" d="M${x} ${g.top}V${g.bottom}"/>${path[column] === null ? '' : dot('path', path[column])}${dot('dot', predict(layer, columnX(column)))}`;
   };
 
   const slider = (key) => {
@@ -290,41 +320,50 @@ export function layerFigure({ name, presets = {}, datasets = {}, start, defaults
 
   function html() {
     const { frame, path, run } = opening();
+    const g = geoOf(frame);
     const points = pointsOf(path);
     const { layer } = run;
     const neurons = defaults.neurons;
     const now = loss(layer, points);
     const cursor = dated ? cursorTexts(frame, path, layer, lastColumn, null) : null;
     const buttons = [
-      ...Object.entries(datasets).map(([key, { label }]) => `<button type="button" data-preset="${key}">${label}</button>`),
+      ...Object.entries(datasets).map(([key, { label }]) => `<button type="button" data-preset="${key}" aria-pressed="${key === start}">${label}</button>`),
       ...Object.entries(presets).map(([key, { label }]) => `<button type="button" data-preset="${key}">${label}</button>`),
       clear ? `<button type="button" id="${id('clear')}">Clear</button>` : '',
       `<button type="button" id="${id('export')}" aria-label="Export the path as a file">Export</button>`,
       `<button type="button" id="${id('import')}" aria-label="Import a path from a file">Import</button>`,
     ].filter(Boolean);
+    const pathButtons = `${ranges.length ? `<div class="widget-presets widget-ranges" role="group" aria-label="Range of dates" hidden>
+<span>range</span>
+${ranges.map(({ key, label, hint }) => `<button type="button" data-range="${key}" aria-pressed="${key === startRange}" aria-label="${hint}">${label}</button>`).join('\n')}
+</div>
+` : ''}<div class="widget-presets" role="group" aria-label="Path" hidden>
+${buttons.join('\n')}
+<input type="file" id="${id('file')}" accept="${dated ? '.csv,text/csv,' : ''}.tsv,.txt,text/tab-separated-values,text/plain" aria-label="A path file to import" hidden>
+</div>
+`;
     return `<p class="widget-equation">${equation ? `<code>${formula(neurons)}</code>` : titleOf(frame)}</p>
 <div class="widget-plot">${plane({
       id: id('plot-area'),
       attrs: `class="draw" role="img"${dated ? ' tabindex="0"' : ''} aria-label="${texts.plotLabel}"`,
-      axes: dated ? datedAxes(frame) : null,
-      content: `<g class="parts">${partPaths(layer, false, null)}</g>
-<path class="target" d="${targetPath(path)}"/>
+      axes: dated ? datedAxes(frame, g) : null,
+      geo: g,
+      content: `<g class="parts">${partPaths(g, layer, false, null)}</g>${dated ? `\n<g class="cone-marks">${coneOf(g, frame, false, 12)}</g>` : ''}
+<path class="target" d="${targetPath(g, path)}"/>
 <path class="best-line" d=""/>
-<path class="line" d="${lineOf(layer)}"/>${dated ? `\n<path class="extension" d="${layerPath(layer, dataEnd, xLimit)}"/>\n<g class="cursor">${cursorMarks(path, layer, lastColumn)}</g>` : ''}`,
-    })}</div>${dated ? `
-<dl class="widget-readout widget-pointer">
+<path class="line" d="${lineOf(g, layer)}"/>${dated ? `\n<path class="extension" d="${layerPath(g, layer, dataEnd, xLimit)}"/>\n<g class="cursor">${cursorMarks(g, path, layer, lastColumn)}</g>` : ''}`,
+    })}</div>
+${dated ? pathButtons : ''}${dated ? `<dl class="widget-readout widget-pointer">
 ${readout('at-date', 'date', cursor.date)}
 ${readout('at-pointer', 'pointer', cursor.pointer)}
 ${readout('at-actual', 'path', cursor.actual)}
 ${readout('at-line', 'layer', cursor.line)}
 ${readout('at-gap', 'layer − path', cursor.gap)}
 </dl>
-<p class="widget-frame" id="${id('frame')}">${frameNote(frame)}</p>` : ''}
-<div class="widget-presets" role="group" aria-label="Path" hidden>
-${buttons.join('\n')}
-<input type="file" id="${id('file')}" accept="${dated ? '.csv,text/csv,' : ''}.tsv,.txt,text/tab-separated-values,text/plain" aria-label="A path file to import" hidden>
-</div>
-<div class="widget-controls widget-pairs" hidden>
+<p class="widget-frame cone-legend" aria-hidden="true">the shading in the band: more likely <span></span> less likely</p>
+<p class="widget-frame widget-cone" id="${id('cone')}">${coneText(frame, layer, lastColumn, false)}</p>
+<p class="widget-frame" id="${id('frame')}">${frameNote(frame)}</p>
+` : pathButtons}<div class="widget-controls widget-pairs" hidden>
 ${slider('neurons')}
 ${slider('epochs')}
 ${slider('rate')}
@@ -343,7 +382,7 @@ ${parts ? `<label class="widget-toggle" for="${id('parts')}" hidden><input type=
 ${readout('epoch', 'epoch', count(defaults.epochs))}
 ${readout('loss', 'loss', lossText(now))}
 ${readout('best', 'best loss', lossText(run.bestLoss))}
-${readout('best-at', 'best at epoch', count(run.bestAt))}${dated ? `\n${readout('off', 'typical error', offBy(frame, now))}` : ''}
+${readout('best-at', 'best at epoch', count(run.bestAt))}${dated ? `\n${readout('off', 'typical error', offBy(frame, now, points))}` : ''}
 ${readout('parameters', 'parameters', 3 * neurons + 1)}
 ${readout('bends', 'bends inside the path', usedBends(layer, points))}
 </dl>
@@ -354,7 +393,7 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
 <tbody>${weightRows(layer, tableCap)}</tbody>
 </table></div>
 <label class="widget-toggle" for="${id('all-rows')}" hidden><input type="checkbox" id="${id('all-rows')}"> <span id="${id('rows-note')}"></span></label>${parts ? '' : '</details>'}
-<p class="widget-status" role="status" hidden>${texts.startStatus({ ...context, run, frame, now })}</p>
+<p class="widget-status" role="status" hidden>${texts.startStatus({ ...context, run, frame, now, points })}</p>
 <figcaption>${texts.caption(context)}</figcaption>
 <noscript><p>${texts.noscript(context)}</p></noscript>`;
   }
@@ -373,6 +412,9 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
       const chosen = (key) => settings[key].values[inputs[key].value];
       const first = opening();
       let { frame, path } = first;
+      let g = geoOf(frame);
+      let source = dated ? sourceOf(start) : null;
+      let range = rangeOfKey(startRange);
       let points = pointsOf(path);
       let { layer, bestLoss, bestAt } = first.run;
       let best = copyOf(layer);
@@ -384,11 +426,12 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
       let hot = null;
       let tableAt = 0;
       let cursor = { column: lastColumn, y: null };
+      let edited = false;
       const tbody = figure.querySelector('.widget-weights tbody');
       const shownRows = () => (rowsToggle.checked ? layer.hidden.length : Math.min(tableCap, layer.hidden.length));
 
       const drawParts = () => {
-        if (parts) figure.querySelector('.parts').innerHTML = partPaths(layer, partsToggle.checked, hot);
+        if (parts) figure.querySelector('.parts').innerHTML = partPaths(g, layer, partsToggle.checked, hot);
       };
 
       const drawTable = () => {
@@ -418,27 +461,29 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
 
       const drawCursor = () => {
         if (!dated) return;
-        figure.querySelector('.cursor').innerHTML = cursorMarks(path, layer, cursor.column);
+        figure.querySelector('.cursor').innerHTML = cursorMarks(g, path, layer, cursor.column);
         const text = cursorTexts(frame, path, layer, cursor.column, cursor.y);
         for (const key of Object.keys(text)) find(`at-${key}`).textContent = text[key];
+        const cone = coneText(frame, layer, cursor.column, edited);
+        if (find('cone').textContent !== cone) find('cone').textContent = cone;
       };
 
       const idle = () => (points.length < 2 ? texts.empty : 'Press Train to fit the layer to the path.');
 
       const draw = () => {
         if (equation) figure.querySelector('.widget-equation code').textContent = formula(layer.hidden.length);
-        figure.querySelector('.target').setAttribute('d', targetPath(path));
-        figure.querySelector('.line').setAttribute('d', lineOf(layer));
-        if (dated) figure.querySelector('.extension').setAttribute('d', layerPath(layer, dataEnd, xLimit));
+        figure.querySelector('.target').setAttribute('d', targetPath(g, path));
+        figure.querySelector('.line').setAttribute('d', lineOf(g, layer));
+        if (dated) figure.querySelector('.extension').setAttribute('d', layerPath(g, layer, dataEnd, xLimit));
         const current = points.length ? loss(layer, points) : NaN;
-        figure.querySelector('.best-line').setAttribute('d', bestLoss < current ? lineOf(best) : '');
+        figure.querySelector('.best-line').setAttribute('d', bestLoss < current ? lineOf(g, best) : '');
         drawParts();
         if (!frameId || performance.now() - tableAt > (shownRows() > 2 * tableCap ? wideTableInterval : tableInterval)) drawTable();
         find('epoch').textContent = count(epoch);
         find('loss').textContent = points.length ? lossText(current) : '—';
         find('best').textContent = bestLoss < Infinity ? lossText(bestLoss) : '—';
         find('best-at').textContent = bestLoss < Infinity ? count(bestAt) : '—';
-        if (dated) find('off').textContent = points.length ? offBy(frame, current) : '—';
+        if (dated) find('off').textContent = points.length ? offBy(frame, current, points) : '—';
         find('parameters').textContent = 3 * layer.hidden.length + 1;
         find('bends').textContent = usedBends(layer, points);
         drawCounts();
@@ -494,7 +539,7 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
           }
         }
         const now = loss(layer, points);
-        stop(`${lead}${kept} Loss ${lossText(now)}: the line is about ${offBy(frame, now)} away from the path on average, with ${usedBends(layer, points)} bends inside the path. ${hint}`);
+        stop(`${lead}${kept} Loss ${lossText(now)}: the line is about ${offBy(frame, now, points)} away from the path on average, with ${usedBends(layer, points)} bends inside the path. ${hint}`);
       };
 
       const step = () => {
@@ -548,12 +593,25 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
         stop(idle());
       });
 
+      const fit = () => {
+        const box = svg.getBoundingClientRect();
+        if (!box.width || !box.height) return false;
+        g = geoOf(frame, Math.round(box.width), Math.round(box.height));
+        svg.setAttribute('viewBox', `0 0 ${g.width} ${g.height}`);
+        const clip = svg.querySelector('clipPath rect');
+        for (const [key, value] of Object.entries({ x: g.left, y: g.top, width: g.right - g.left, height: g.bottom - g.top })) clip.setAttribute(key, value);
+        figure.querySelector('.axes').innerHTML = datedAxes(frame, g);
+        figure.querySelector('.cone-marks').innerHTML = coneOf(g, frame, edited);
+        return true;
+      };
+
       const setPath = (next, nextFrame = frame) => {
         path = next;
         points = pointsOf(path);
-        if (nextFrame !== frame) {
+        if (dated && (nextFrame !== frame || !edited)) {
+          edited = nextFrame === frame;
           frame = nextFrame;
-          figure.querySelector('.axes').innerHTML = datedAxes(frame);
+          fit();
           find('frame').textContent = frameNote(frame);
           if (!equation) figure.querySelector('.widget-equation').textContent = titleOf(frame);
         }
@@ -563,11 +621,35 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
         draw();
       };
 
+      const press = () => {
+        for (const button of figure.querySelectorAll('[data-preset][aria-pressed]')) button.setAttribute('aria-pressed', button.dataset.preset === source.key);
+        for (const button of figure.querySelectorAll('[data-range]')) button.setAttribute('aria-pressed', button.dataset.range === range?.key);
+      };
+      const shown = () => (frame.rows < frame.all ? `the last ${count(frame.rows)} of ${count(frame.all)} closes of ${frame.label}` : `all ${count(frame.rows)} closes of ${frame.label}`);
+      const showSeries = (nextSource, nextRange, lead = '') => {
+        const next = loadSeries(nextSource, nextRange);
+        if (next.error) {
+          if (!frameId) status.textContent = `Could not show ${nextSource.label}: ${next.error}. The path is unchanged.`;
+          return false;
+        }
+        source = nextSource;
+        range = nextRange;
+        setPath(next.path, next.frame);
+        reset();
+        stop(`${lead}The path is now ${shown()}, ${dateOf(frame.from)} to ${dateOf(frame.to)}, and the layer is a flat line again. ${idle()}`);
+        press();
+        return true;
+      };
+
       for (const button of figure.querySelectorAll('[data-preset]')) {
         button.addEventListener('click', () => {
+          if (dated) return showSeries(sourceOf(button.dataset.preset), range);
           const next = load(button.dataset.preset);
           setPath(next.path, next.frame);
         });
+      }
+      for (const button of figure.querySelectorAll('[data-range]')) {
+        button.addEventListener('click', () => showSeries(source, rangeOfKey(button.dataset.range)));
       }
       find('clear')?.addEventListener('click', () => setPath(path.map(() => null)));
 
@@ -602,18 +684,23 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
         if (!dated) return parsePath(text);
         if (!looksLikeSeries(text)) return parsePath(text, lastX);
         const { series, error } = parseSeries(text);
-        return error ? { error } : { ...loadSeries(series, '', 'the imported file'), rows: series.length };
+        return error ? { error } : { imported: { key: null, series, prefix: '', label: 'the imported file', title: 'The imported file', origin: '' } };
       };
       const importFile = async (file) => {
         if (!file) return;
         const tooLarge = file.size > (dated ? seriesFileLimit : fileLimit);
-        const { path: next, frame: nextFrame, rows, error } = tooLarge ? { error: 'the file is too large' } : parseFile(await file.text());
-        if (error) {
-          status.textContent = `Could not import the file: ${error}. The path is unchanged. ${texts.fileHint}`;
+        const { path: next, imported, error } = tooLarge ? { error: 'the file is too large' } : parseFile(await file.text());
+        const failure = error ?? (imported ? loadSeries(imported, range).error : null);
+        if (failure) {
+          status.textContent = `Could not import the file: ${failure}. The path is unchanged. ${texts.fileHint}`;
           return;
         }
-        setPath(next, nextFrame ?? frame);
-        if (!frameId) status.textContent = `${rows ? `Imported ${count(rows)} closes, resampled to a path of ${points.length} points` : `Imported a path of ${points.length} points`}. ${idle()}`;
+        if (imported) {
+          showSeries(imported, range, `Imported ${count(imported.series.length)} closes. `);
+          return;
+        }
+        setPath(next);
+        if (!frameId) status.textContent = `Imported a path of ${points.length} points. ${idle()}`;
       };
       const fileInput = find('file');
       find('import').addEventListener('click', () => fileInput.click());
@@ -652,9 +739,8 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
 
       const locate = (event) => {
         const box = svg.getBoundingClientRect();
-        const scale = width / box.width;
-        const x = ((event.clientX - box.left) * scale - pad) / unit - xLimit;
-        const y = yLimit - ((event.clientY - box.top) * scale - pad) / unit;
+        const x = g.xAt(((event.clientX - box.left) * g.width) / box.width);
+        const y = g.yAt(((event.clientY - box.top) * g.height) / box.height);
         return { x, column: columnOf(x), value: Math.max(-yLimit, Math.min(yLimit, y)) };
       };
 
@@ -704,6 +790,13 @@ ${parts ? '' : `<details class="widget-details"><summary>The numbers of the laye
       for (const input of Object.values(inputs)) input.dispatchEvent(new Event('input'));
       for (const element of figure.querySelectorAll('.widget-presets, .widget-controls, .widget-toggle, .widget-actions')) element.hidden = false;
       status.hidden = false;
+      if (dated) {
+        figure.classList.add('sized');
+        fit();
+        new ResizeObserver(() => {
+          if (fit()) draw();
+        }).observe(svg);
+      }
       draw();
     }
   }

@@ -19,6 +19,9 @@ the journal lives in [`site/pages/`](../../site/pages/) and is
 added to `extraPages` with its slug: `chart.md` at `/chart/`. It
 is built with the same template, appears in the site navigation
 on every page, and its links are resolved from its own folder.
+An entry with `wide: true` gets the class `wide` on its page: the
+table of contents is hidden, the text keeps its 44rem measure and
+a widget may use the full width, up to 1440px.
 Deploy is manual, from the repo root; there is no workflow.
 
 ```sh
@@ -64,12 +67,35 @@ of the layer figure, and `layer.js` (chapter 14) and `chart.js`
 their name, presets or dataset, starting settings and texts;
 element ids take the widget's name as a prefix.
 `./lib/series.js` reads `Date,Close` files and draws dated axes.
-Data a widget ships with is a module in `site/widgets/data/`
-(`ko.js`: daily closes of KO from stooq.com). The build copies
+It also holds the uncertainty cone of the chart page. The layer
+figure draws on the square plane of `plane.js` by default; the
+chart page gives it a plane whose `viewBox` is the pixel size of
+the plot, recomputed when the plot is resized, so strokes and
+text keep their size.
+Data a widget ships with is a module in `site/widgets/data/`: one
+file per ticker (`ko.js`: all the daily closes of KO from
+stooq.com, `Date,Close` only) and `index.js`, which lists them.
+Both are written by a script, never by hand. The build copies
 the whole `widgets/` folder to `dist/`. Shared styles are the
 `.widget` rules in [`style.css`](../../site/style.css). The build
 fails on an unknown name, a missing fallback line or a widget
 used twice on one page.
+
+To add a ticker to the chart page, download its daily history
+from stooq.com by hand as a CSV (the site blocks automated
+downloads) and run, from the repo root:
+
+```sh
+node site/tools/stooq.mjs ~/Downloads/aapl_us_d.csv AAPL "Apple Inc."
+```
+
+The script checks the file with the parser the page uses, keeps
+only Date and Close, writes `site/widgets/data/aapl.js` and
+rewrites `index.js` from the files in the folder. The page then
+shows a button for the ticker; nothing else is edited. Running it
+again with a newer file updates the ticker. To remove one, delete
+its file and run the script for any other ticker. Then build and
+deploy.
 
 Check that each page comes back with its heading (four times
 `1`):

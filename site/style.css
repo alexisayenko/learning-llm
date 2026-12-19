@@ -97,6 +97,21 @@ img { max-width: 100%; height: auto; }
 .widget .best-line { stroke: var(--hl-number); stroke-width: 1.8; stroke-dasharray: 6 3; fill: none; }
 .widget[data-widget="chart"] .best-line { stroke-dasharray: 0.1 4.5; stroke-width: 2.4; stroke-linecap: round; }
 .widget .extension { stroke: var(--link); stroke-width: 2.2; stroke-dasharray: 11 6; fill: none; }
+.widget[data-widget="chart"] svg text { font-size: 11px; }
+.widget[data-widget="chart"] .grid { stroke-width: 1; }
+.widget[data-widget="chart"] .line, .widget[data-widget="chart"] .extension { stroke-width: 2.6; }
+.widget[data-widget="chart"] .target { stroke-width: 6; }
+.widget[data-widget="chart"] .cursor-line { stroke-width: 1; }
+.widget[data-widget="chart"].sized svg { height: clamp(260px, 62vh, 820px); }
+.widget[data-widget="chart"] > :not(.widget-plot):not(.widget-equation) { max-width: 52rem; }
+.widget .heat { fill: var(--hl-number); shape-rendering: crispEdges; }
+.widget .cone-edge { stroke: var(--hl-number); stroke-width: 1; stroke-opacity: 0.75; fill: none; }
+.widget svg .cone-label { fill: var(--fg); stroke: var(--bg); stroke-width: 2.5; stroke-opacity: 0.7; paint-order: stroke; }
+.cone-legend span { display: inline-block; width: 6rem; height: 0.7rem; margin: 0 0.3rem; vertical-align: -0.05rem; border: 1px solid var(--line); background: linear-gradient(to right, color-mix(in srgb, var(--hl-number) 85%, transparent), transparent); }
+.widget-cone { min-height: 4.4em; }
+.widget-ranges { align-items: center; }
+.widget-ranges span { color: var(--muted); font-size: 0.85rem; }
+.widget-presets button[aria-pressed="true"] { border-color: var(--link); color: var(--link); font-weight: 600; }
 .widget .band { fill: var(--muted); fill-opacity: 0.12; }
 .widget .band-edge { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
 .widget .cursor-line { stroke: var(--muted); stroke-width: 0.8; fill: none; }
@@ -206,6 +221,17 @@ footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--line);
   .toc { border: 0; border-radius: 0; padding: 0; margin: 0; }
   .toc summary { list-style: none; cursor: default; pointer-events: none; }
   .toc summary::-webkit-details-marker { display: none; }
+}
+.page.wide { display: block; max-width: 1440px; }
+.wide .side { position: static; max-height: none; overflow: visible; margin: 0; padding: 0; }
+.wide .sitenav ol { display: flex; }
+.wide .sitenav li { margin: 0; }
+.wide .toc { display: none; }
+.wide h1 { margin: 0.5rem 0 0.75rem; }
+.wide main > :not(.widget) { max-width: 44rem; }
+@media (max-width: 700px) {
+  .widget[data-widget="chart"] { padding: 0.75rem 0.5rem; }
+  .widget[data-widget="chart"].sized svg { height: clamp(240px, 52vh, 100vw); }
 }
 @media print {
   .side { display: none; }

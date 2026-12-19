@@ -6,6 +6,18 @@ export const unit = (height - 2 * pad) / (2 * yLimit);
 export const width = 2 * (pad + xLimit * unit);
 export const sx = (x) => pad + (x + xLimit) * unit;
 export const sy = (y) => pad + (yLimit - y) * unit;
+export const squareGeo = {
+  width,
+  height,
+  left: pad,
+  top: pad,
+  right: width - pad,
+  bottom: height - pad,
+  sx,
+  sy,
+  xAt: (px) => (px - pad) / unit - xLimit,
+  yAt: (py) => yLimit - (py - pad) / unit,
+};
 export const num = (value, digits = 1) => String(Number(value.toFixed(digits))).replace('-', '−');
 
 export function equation(k, b, digits = 1) {
@@ -18,7 +30,7 @@ export function equation(k, b, digits = 1) {
 
 export const linePath = (k, b) => `M${sx(-xLimit)} ${sy(-xLimit * k + b)}L${sx(xLimit)} ${sy(xLimit * k + b)}`;
 
-export function plane({ id, attrs, content, above = '', skipTick = () => false, axes = null }) {
+export function plane({ id, attrs, content, above = '', skipTick = () => false, axes = null, geo = squareGeo }) {
   const min = pad;
   const max = height - pad;
   const right = width - pad;
@@ -35,8 +47,8 @@ export function plane({ id, attrs, content, above = '', skipTick = () => false, 
     if (i % 2 || skipTick(i)) continue;
     parts.push(`<text class="tick" x="${sx(0) - 5}" y="${sy(i) + 3}" text-anchor="end">${num(i)}</text>`);
   }
-  return `<svg viewBox="0 0 ${width} ${height}" ${attrs}>
-<clipPath id="${id}"><rect x="${min}" y="${min}" width="${right - min}" height="${max - min}"/></clipPath>
+  return `<svg viewBox="0 0 ${geo.width} ${geo.height}" ${attrs}>
+<clipPath id="${id}"><rect x="${geo.left}" y="${geo.top}" width="${geo.right - geo.left}" height="${geo.bottom - geo.top}"/></clipPath>
 ${axes === null ? `${parts.join('\n')}
 <path class="axis" d="M${min} ${sy(0)}H${right}M${sx(0)} ${min}V${max}"/>
 <text class="tick" x="${right + 6}" y="${sy(0) + 3}">x</text>

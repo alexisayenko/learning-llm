@@ -25,7 +25,7 @@ full list in [docs/product/README.md](docs/product/README.md).
 ## Tech stack
 
 C# / .NET, no ML libraries for now — foundational concepts are
-implemented by hand. No deploy targets. The code lives in `llm/`
+implemented by hand. The code lives in `llm/`
 (console app `LearningLlm`, corpus in `llm/data/`): build with
 `dotnet build llm/LearningLlm.slnx`. There are no automated
 tests — a step is checked by running its command. The run is a
@@ -52,6 +52,12 @@ and `fit-sine [--segments N] [--steps N] [--seed S]
 hill climbing; prints the loss as it falls). Hand-written
 single-file programs live in `llm/neural/`, outside the solution:
 `dotnet run llm/neural/hello-neuron.cs -- 1000`.
+
+One deploy target: `site/` builds `docs/journal.md` into a
+static page (Node, markdown-it) served at
+<https://llm.isayenko.net> by a Cloudflare Worker. Deploy is
+manual and is not automatic on a journal change:
+[docs/tech/ci-cd.md](docs/tech/ci-cd.md#deploy-this-project).
 
 ## Project-meta
 

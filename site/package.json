@@ -1,0 +1,13 @@
+{
+  "name": "learning-llm-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "highlight.js": "11.13.0",
+    "markdown-it": "15.1.1",
+    "mermaid": "13.0.0"
+  }
+}

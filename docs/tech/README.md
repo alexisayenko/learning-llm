@@ -33,9 +33,9 @@ Don't pre-create — extract on first real entry. See
 
 ## Deploy and CI
 
-[TODO: one row per environment or pipeline — how it is deployed,
-which workflow, where secrets live. Playbook:
-[`ci-cd.md`](ci-cd.md).]
+| Environment | What | How it is deployed | Secrets |
+| --- | --- | --- | --- |
+| <https://llm.isayenko.net> | [`../journal.md`](../journal.md) as a static page, Cloudflare Worker `learning-llm` | Manual `wrangler deploy` from `site/`, no workflow: [`ci-cd.md`](ci-cd.md#deploy-this-project) | `~/.config/cloudflare/token.env` |
 
 ## Known gaps
 

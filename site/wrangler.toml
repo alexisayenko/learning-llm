@@ -1,0 +1,16 @@
+# Static-assets Worker for https://llm.isayenko.net/ (docs/tech/ci-cd.md, "Deploy this project").
+name = "learning-llm"
+account_id = "cb2e52459d0400aa2032952eb94e5b49"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "npm run build"
+
+[assets]
+directory = "./dist"
+
+[[routes]]
+pattern = "llm.isayenko.net"
+custom_domain = true

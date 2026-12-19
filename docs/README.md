@@ -141,7 +141,7 @@ and rules):
   verb pattern
 - [`milestones.md`](milestones.md) — dated project events
   (extracts to `milestones/` when entries accrue)
-- [`journal.md`](journal.md) — conspect: how we build an LLM from
+- [`journal/`](journal/README.md) — conspect: how we build an LLM from
   scratch, step by step (teaching notes, not a change log)
 - [`release/README.md`](release/README.md) — per-release checklist,
   store metadata and legal-page drafts
@@ -183,7 +183,7 @@ docs/
 │   ├── compliance.md                   # external obligations
 │   └── budget.md                       # out-of-pocket costs
 ├── content/                            # entry: content/README.md
-├── journal.md                          # conspect: building an LLM step by step
+├── journal/                            # entry: journal/README.md — conspect, one file per site page
 ├── milestones.md                       # dated project events
 ├── product/                            # entry: product/README.md
 │   ├── concepts/                       # entry: concepts/README.md

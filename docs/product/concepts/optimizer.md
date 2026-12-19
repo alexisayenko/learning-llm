@@ -64,7 +64,7 @@ So this `Optimizer` does three jobs in three lines: the error
 done by hand) and the update. That is fine for one neuron. A
 strict optimizer receives the gradients ready-made and only
 applies them
-([journal chapter 12](../../journal.md#who-adjusts-the-weights)).
+([journal chapter 12](../../journal/neural-network.md#who-adjusts-the-weights)).
 
 The rest of the split is planned: autograd in
 [task-0004](../../tasks/task-0004.md), and the MLP of

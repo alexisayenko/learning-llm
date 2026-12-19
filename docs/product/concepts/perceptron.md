@@ -32,7 +32,7 @@ linear neuron trained with the delta rule. Historically that is
 closest to ADALINE (Widrow and Hoff, 1960), the perceptron's
 sibling. An MLP is built in
 [task-0005](../../tasks/task-0005.md). See
-[journal chapter 12](../../journal.md#is-a-neuron-a-perceptron).
+[journal chapter 12](../../journal/neural-network.md#is-a-neuron-a-perceptron).
 
 ## Example
 

@@ -9,8 +9,12 @@ swap its commands for the project's own and keep the shape.
 
 <https://llm.isayenko.net/> is the static-assets Worker
 `learning-llm` ([`wrangler.toml`](../../site/wrangler.toml)). It
-serves one page: [`../journal.md`](../journal.md), turned into
-HTML by [`site/build.mjs`](../../site/build.mjs). Deploy is
+serves [`../journal/`](../journal/README.md), one page per file,
+turned into HTML by [`site/build.mjs`](../../site/build.mjs):
+`README.md` at `/`, `n-gram-language-model.md` at
+`/n-gram-language-model/`, `neural-network.md` at
+`/neural-network/`. A new journal file is added to the `pages`
+list in `build.mjs`. Deploy is
 manual, from the repo root; there is no workflow.
 
 ```sh
@@ -18,16 +22,21 @@ manual, from the repo root; there is no workflow.
 ```
 
 The build step in `wrangler.toml` runs `npm run build`, which
-writes `site/dist/` (not committed): `index.html` and the
-Mermaid script the diagrams need. It ships the working-tree
+writes `site/dist/` (not committed): an `index.html` per page
+and the Mermaid script the diagrams need. It ships the working-tree
 journal, uncommitted edits included. The build fails on a link
-to a file or heading that does not exist. Links to repo files
+to a file or heading that does not exist, in the same file or
+in another journal file. Links between journal files become
+links between pages; links to other repo files
 point at GitHub `main`, so push before deploying.
 
-Check that both chapter headings come back:
+Check that each page comes back with its heading (three times
+`1`):
 
 ```sh
-curl -s https://llm.isayenko.net/ | grep -c -e 'id="the-big-picture"' -e 'id="what-comes-next"'
+curl -s https://llm.isayenko.net/ | grep -c 'id="the-big-picture"'
+curl -s https://llm.isayenko.net/n-gram-language-model/ | grep -c 'id="1-get-a-text-corpus"'
+curl -s https://llm.isayenko.net/neural-network/ | grep -c 'id="what-comes-next"'
 ```
 
 ## Principles

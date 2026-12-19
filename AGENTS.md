@@ -55,8 +55,8 @@ hill climbing; prints the loss as it falls). Hand-written
 single-file programs live in `llm/neural/`, outside the solution:
 `dotnet run llm/neural/hello-neuron.cs -- 1000`.
 
-One deploy target: `site/` builds `docs/journal.md` into a
-static page (Node, markdown-it) served at
+One deploy target: `site/` builds `docs/journal/` into a
+static site (Node, markdown-it), one page per file, served at
 <https://llm.isayenko.net> by a Cloudflare Worker. Deploy is
 manual and is not automatic on a journal change:
 [docs/tech/ci-cd.md](docs/tech/ci-cd.md#deploy-this-project).
@@ -87,7 +87,7 @@ Task-file updates ship with the work they describe
 ([docs/tasks/README.md](docs/tasks/README.md)).
 Concept notes in [docs/product/concepts/](docs/product/concepts/)
 are written as each concept is learned.
-[docs/journal.md](docs/journal.md) is the conspect — teaching notes on
+[docs/journal/](docs/journal/README.md) is the conspect — teaching notes on
 how the LLM is built, one chapter per step; each new step adds or
 extends a chapter.
 

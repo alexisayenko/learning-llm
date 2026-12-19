@@ -32,7 +32,7 @@ lot between 100 and 1,000 epochs, a little between 1,000 and
 10,000, and not at all after. The run converged by about 10,000
 epochs; 100,000,000 epochs give exactly the same numbers. The
 table is in
-[journal chapter 12](../../journal.md#how-many-epochs-are-enough).
+[journal chapter 12](../../journal/neural-network.md#how-many-epochs-are-enough).
 
 The [training loop](training-loop.md) of chapter 11 decides it
 with a *tolerance*: the run counts as converged when the loss

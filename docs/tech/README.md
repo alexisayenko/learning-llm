@@ -35,7 +35,7 @@ Don't pre-create — extract on first real entry. See
 
 | Environment | What | How it is deployed | Secrets |
 | --- | --- | --- | --- |
-| <https://llm.isayenko.net> | [`../journal.md`](../journal.md) as a static page, Cloudflare Worker `learning-llm` | Manual `wrangler deploy` from `site/`, no workflow: [`ci-cd.md`](ci-cd.md#deploy-this-project) | `~/.config/cloudflare/token.env` |
+| <https://llm.isayenko.net> | [`../journal/`](../journal/README.md) as a static site, Cloudflare Worker `learning-llm` | Manual `wrangler deploy` from `site/`, no workflow: [`ci-cd.md`](ci-cd.md#deploy-this-project) | `~/.config/cloudflare/token.env` |
 
 ## Known gaps
 

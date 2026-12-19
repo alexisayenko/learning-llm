@@ -63,6 +63,7 @@ pre {
   line-height: 1.5;
 }
 pre code { background: none; padding: 0; font-size: 1em; overflow-wrap: normal; }
+pre code.language-text { white-space: pre-wrap; overflow-wrap: break-word; }
 pre.mermaid { background: none; padding: 0; text-align: center; }
 pre.mermaid[data-processed] { overflow-x: auto; }
 pre.mermaid svg { max-width: 100%; height: auto; }
@@ -86,6 +87,12 @@ img { max-width: 100%; height: auto; }
 .toc a:hover { color: var(--link); text-decoration: underline; }
 .toc ol ol a { color: var(--muted); }
 footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+.sitenav { font-size: 0.9rem; margin-bottom: 0.75rem; }
+.sitenav ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.sitenav li { margin: 0; }
+.sitenav a { color: var(--muted); text-decoration: none; font-weight: 600; }
+.sitenav a:hover { color: var(--link); text-decoration: underline; }
+.sitenav a[aria-current] { color: var(--fg); }
 @media (min-width: 1100px) {
   .page {
     max-width: 66rem;
@@ -94,20 +101,21 @@ footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--line);
     gap: 3rem;
     align-items: start;
   }
-  .toc {
+  .side {
     position: sticky;
     top: 0;
     max-height: 100vh;
     overflow-y: auto;
-    border: 0;
-    border-radius: 0;
     padding: 1.5rem 0.5rem 1.5rem 0;
     margin: -1.5rem 0 0;
   }
+  .sitenav ol { display: block; }
+  .sitenav li { margin: 0.3rem 0; }
+  .toc { border: 0; border-radius: 0; padding: 0; margin: 0; }
   .toc summary { list-style: none; cursor: default; pointer-events: none; }
   .toc summary::-webkit-details-marker { display: none; }
 }
 @media print {
-  .toc { display: none; }
+  .side { display: none; }
   .page { display: block; max-width: none; }
 }

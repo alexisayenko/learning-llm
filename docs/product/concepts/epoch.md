@@ -38,7 +38,7 @@ More epochs help only up to a point: by 10,000 the numbers have
 [converged](convergence.md), and 100,000,000 epochs give exactly
 the same result.
 The table is in
-[journal chapter 12](../../journal.md#how-many-epochs-are-enough).
+[journal chapter 12](../../journal/neural-network.md#how-many-epochs-are-enough).
 
 ## How real LLMs differ
 

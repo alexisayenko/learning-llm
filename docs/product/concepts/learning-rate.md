@@ -52,7 +52,7 @@ Measured on these two points: the final error is about
 0.01 stops 2.2e-14 away, rate 1 lands on exactly 2 and 3 in two
 epochs, and above 1.5 the numbers diverge. These thresholds
 belong to this data set only — see
-[journal chapter 12](../../journal.md#a-smaller-learning-rate-is-not-more-precise).
+[journal chapter 12](../../journal/neural-network.md#a-smaller-learning-rate-is-not-more-precise).
 
 ## How real LLMs differ
 

@@ -653,6 +653,26 @@ adds it. And a neural network
 is many such functions feeding into each other: one big function
 with many adjustable numbers.
 
+**Why is it called a neuron?** The name is historical. In 1943
+Warren McCulloch and Walter Pitts proposed a simplified
+mathematical model of a brain cell: it adds up the signals coming
+in and "fires" — sends a signal on — if the total passes a
+threshold. Rosenblatt's perceptron, below, made that model
+trainable. The picture behind the words:
+
+| In the brain cell | In the model |
+|---|---|
+| dendrites, which bring signals in | the inputs |
+| synapses, connections of different strength | the weights |
+| the cell deciding whether to fire | the sum, and the bend after it |
+| the axon, which carries the signal on | the output |
+
+The analogy does not go far. Real neurons send spikes whose
+timing matters, run on complex chemistry, and do not learn by
+anything like the adjust rule of this chapter. Researchers often
+say *unit* instead. In essence a neuron is a function, and a
+network is functions put together into one bigger function.
+
 Ours, then:
 
 - one input, `x`;
@@ -797,9 +817,10 @@ land further away than it started, and the numbers would blow
 up. That is why points far from the Y axis make the line swing
 back and forth before it settles, and why a wider plane would
 need a smaller learning rate. To see it happen, put a point at
-`x = 10` and set the learning rate to 0.03: one step there is 3
+`x = 10` and set the learning rate to 0.1: one step there is 10
 times the error, and the figure soon stops and says the loss
-grew.
+grew. The sliders for the epochs, the learning rate and the
+tolerance all move by a factor of ten per step.
 
 ### Two ways to adjust: by loss, by error
 
@@ -1534,7 +1555,7 @@ neuron, plus its bias. Together:
 ```
 
 For the tent, `N = 3`: 6 + 3 + 1 = 10 numbers. For 6 neurons it
-is 19; for 20 neurons, 61. The activation adds none
+is 19; for 50 neurons, 151. The activation adds none
 ([chapter 13](#the-activation-is-fixed-not-trained)).
 
 ### The standard picture
@@ -1591,9 +1612,48 @@ where the knots go.
 ### Try it: draw a path
 
 Draw any path on the plane, choose how many neurons the hidden
-layer has, and press Train. The thin line is the layer's output.
-Tick "show each neuron's hinge" to see the pieces it is added up
-from: each faint line is one hinge already multiplied by its `c`.
+layer has, and press Train. The solid line is the layer's output.
+
+**The formula above the plane is the solid line.** It is the
+formula of ["From one hinge to many"](#from-one-hinge-to-many)
+written out for the chosen number of neurons, and it is the whole
+polygonal line on the plane:
+
+- `max(0, wi*x + bi)` is one hidden neuron's hinge. It bends at
+  `x = -bi/wi`.
+- `ci` is the output neuron's weight for that hinge: how much of
+  it to add, and whether it bends the line up or down.
+- `c0` is the output neuron's bias. It shifts the whole line up
+  or down.
+
+Give it any `x`, add up the scaled hinges plus `c0`, and you get
+the `y` the figure draws. Training searches for the `3N + 1`
+numbers in it: 19 for the 6 neurons the figure starts with, 151
+for 50.
+
+**A neuron, and a network, as functions.** A hidden neuron is the
+function `h = max(0, w*x + b)`; the plain `w*x + b` is the neuron
+of chapter 12, written there as `k*x + b`, before the bend was
+added. The sum in the formula is also a neuron. The output neuron
+takes the `N` hinges as its inputs, with the weights `c1` … `cN`
+and the bias `c0`: the same "weights times inputs, plus bias",
+only with `N` inputs instead of one — and without a bend here. So
+a network is not a special "sum" operation. It is neurons feeding
+a neuron: functions inside a function. With one hidden layer that
+happens to read as a sum. With more layers the nesting goes
+deeper: `neuron(neurons(neurons(x)))`.
+
+Tick "show each neuron's part of the sum" to see the pieces the
+line is added up from. Each thin coloured line is one neuron's
+part, `ci*max(0, wi*x + bi)` — its hinge already multiplied by
+its output weight — and a dot marks where it bends. At any `x`,
+the thin lines added together, plus `c0`, give the solid line.
+
+Under the figure is a table of all the numbers, one row per
+hidden neuron: `w`, `b`, the bend `x = -b/w`, and `c`, with
+`c0` above it. The table changes as training runs. These numbers
+are the model: the line on the plane is only a drawing of them.
+Point at a row to see that neuron's part on the plane.
 
 <!-- widget: layer -->
 *Interactive figure — draw a path, choose the number of neurons, press Train and watch a layer of hinges fit a polygonal line to it: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-layer).*
@@ -1602,8 +1662,9 @@ Things to try:
 
 - **One neuron.** One hinge is all it has. It finds the best
   single bend and stops.
-- **Three, then eight, then twenty**, on the same path. The line
-  gets more bends and follows the path more closely.
+- **Three, then eight, then twenty, then fifty**, on the same
+  path. The line gets more bends and follows the path more
+  closely.
 - **The Tent preset with 3 neurons.** The path has three corners,
   and three bends are enough for it: the loss goes almost to
   zero. This is the worked example above, found by training.
@@ -1611,15 +1672,16 @@ Things to try:
   follows the new path; nothing has to be restarted.
 
 On the Wave preset, with the figure's starting settings (10,000
-epochs, learning rate 0.00003):
+epochs, learning rate 0.0001):
 
 | Neurons | Parameters | Loss | Off by about |
 |--------:|-----------:|-----:|-------------:|
-| 1       | 4          | 9.70 | 3.1          |
-| 3       | 10         | 1.51 | 1.2          |
-| 6       | 19         | 0.19 | 0.44         |
-| 12      | 37         | 0.16 | 0.40         |
-| 20      | 61         | 0.016 | 0.13        |
+| 1       | 4          | 9.71 | 3.1          |
+| 3       | 10         | 2.69 | 1.6          |
+| 6       | 19         | 0.20 | 0.44         |
+| 10      | 31         | 0.16 | 0.40         |
+| 20      | 61         | 0.0052 | 0.07       |
+| 50      | 151        | 0.0008 | 0.03       |
 
 The loss is the mean squared error of chapter 11, so its square
 root — the last column — is how far the line is from the path on
@@ -1674,16 +1736,41 @@ Because every `c` starts at 0, the hidden neurons do not move at
 all at first: `error * ci` is zero. The output neuron moves
 first, and only then do the bends begin to slide.
 
-**The learning rate** starts at 0.00003, far below the 0.01 of
+**The learning rate** starts at 0.0001, far below the 0.01 of
 chapter 12. The reason is the one measured there: one step must
 not carry the prediction past the target by more than it was off.
 Here many numbers move in the same step and each adds its share,
-and `x` reaches 13. Set the rate to 0.0003 on a path with a sharp
-jump and many neurons, and the figure stops and says the loss
-grew.
+and `x` reaches 13.
 
-**The stop.** Training ends when the epochs run out, or earlier
+So the rate that works depends on the number of neurons, and the
+figure does not adjust it for you. The slider moves by a factor
+of ten, from 0.000001 to 0.01. On the Wave preset, 10,000 epochs:
+
+| Neurons | 0.00001 | 0.0001 | 0.001 | 0.01 |
+|--------:|--------:|-------:|------:|-----:|
+| 3       | 1.97    | 2.69   | 7.29  | the loss grew, epoch 2 |
+| 6       | 0.36    | 0.20   | 9.37  | the loss grew, epoch 2 |
+| 12      | 0.28    | 0.017  | the loss grew, epoch 50 | the loss grew, epoch 1 |
+| 50      | 0.021   | 0.0008 | the loss grew, epoch 2  | the loss grew, epoch 1 |
+
+0.0001 stayed finite on every path tried, from 1 to 50 neurons.
+0.001 still runs with a few neurons, though it jumps about and
+ends worse; from about a dozen neurons it blows up. A rate ten
+times smaller than the default is always safe, and about ten
+times slower. Real libraries do not leave this to the reader:
+they scale the inputs and the starting numbers so that one rate
+suits many sizes. Here nothing is scaled, so that the effect can
+be seen.
+
+**The stop.** Training ends when the epochs run out, when Stop is
+pressed — Train turns into Stop while training runs — or earlier
 if the loss grows past a million. The figure says which.
+
+**How long it takes.** The epochs slider goes from 10 to
+1,000,000, by a factor of ten. A million epochs take about ten
+seconds with 6 neurons and about a minute with 50. The page stays usable meanwhile: each frame trains for
+at most 12 milliseconds, and the epoch counter shows how far it
+has got.
 
 **Why not the loop of chapter 11?** It was tried first: nudge one
 of the `3N + 1` numbers at random by up to 0.1, keep the nudge if
@@ -1692,9 +1779,9 @@ same start, a million tries each:
 
 | Neurons | Nudge and keep, 3 seeds | By direction, 10,000 epochs |
 |--------:|-------------------------|----------------------------:|
-| 6       | 0.183, 1.217, 0.219     | 0.192                       |
-| 12      | 0.173, 0.156, 0.152     | 0.159                       |
-| 20      | 0.151, 0.172, 0.033     | 0.016                       |
+| 6       | 0.183, 1.217, 0.219     | 0.195                       |
+| 12      | 0.173, 0.156, 0.152     | 0.017                       |
+| 20      | 0.151, 0.172, 0.033     | 0.005                       |
 
 An honest result: with few neurons guessing does about as well —
 when it is lucky with its seed. But it does not get better as the
@@ -1706,9 +1793,9 @@ direction.
 ### The limits
 
 **More neurons than the path needs.** The Tent needs three bends.
-Give it twenty neurons and it still draws a tent — the extra
+Give it fifty neurons and it still draws a tent — the extra
 bends add almost nothing. Nothing
-breaks, but 61 numbers now do the work of 10. In this figure that
+breaks, but 151 numbers now do the work of 10. In this figure that
 is harmless. With real data it is the door to overfitting
 (chapter 9): a model with far more numbers than the data needs
 can also learn the noise.
@@ -1719,11 +1806,11 @@ end of the path; from there the neuron is either sloped
 everywhere, and adds one more plain line, or flat everywhere —
 the dead neuron of chapter 13. The readout "bends inside the
 path" counts the useful ones. On the wave, 20 neurons end with
-19.
+19, and 50 with 48.
 
 **More neurons do not always help at once.** In the table above,
-12 neurons are hardly better than 6, and running them ten times
-longer changes little. Training has settled into a fit that small
+10 neurons are hardly better than 6, and 6 neurons run for a
+million epochs still end at 0.19. Training has settled into a fit that small
 steps cannot improve, although a better one exists. The theorem
 promised that good numbers exist, not that the search finds them.
 

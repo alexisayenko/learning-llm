@@ -18,7 +18,11 @@ the formula they go into.
 
 The smallest useful shape: the input goes to a row of neurons —
 a *hidden [layer](layer.md)* — and their outputs are added up,
-each multiplied by its own weight, plus one bias.
+each multiplied by its own weight, plus one bias. That adding up
+is itself a neuron — the *output neuron*, with the hidden
+neurons' outputs as its inputs. So a network is neurons feeding
+neurons: functions inside a function, nested one level deeper
+with every layer.
 
 A hidden neuron does not see the error directly. Training passes
 it back from the output, layer by layer, to work out each

@@ -21,6 +21,12 @@ numbers inside. `x` is its input; `k` and `b` are its
 *parameters* — its own numbers, which training searches for. Most
 texts write the weight as `w`: `f(w*x + b)`.
 
+The name is historical: in 1943 McCulloch and Pitts modelled a
+brain cell as a sum of incoming signals that "fires" past a
+threshold. The analogy does not go far — real neurons send timed
+spikes and do not learn this way — and researchers often say
+*unit*.
+
 The line alone, without the bend, is not a neuron in the useful
 sense: any sum of plain lines is still one line. Fitting one
 plain line to points is called *linear regression*.

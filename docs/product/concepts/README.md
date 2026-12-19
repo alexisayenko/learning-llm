@@ -66,6 +66,8 @@ this project does it, how real LLMs differ.
 - [Convergence](convergence.md) — the numbers stop changing;
   training has settled
 - [Neuron](neuron.md) — a line followed by a bend
+- [Activation function](activation-function.md) — the fixed
+  bend after the sum; ReLU turns a line into a hinge
 - [Perceptron](perceptron.md) — a neuron whose bend is a step:
   it answers yes or no
 - [Neural network](neural-network.md) — a formula built from

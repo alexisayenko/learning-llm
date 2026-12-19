@@ -9,9 +9,9 @@ Two steps:
 
 1. a line: multiply the input by a *weight* `k` and add a *bias*
    `b`;
-2. a bend, the *activation function*. The simplest is ReLU,
-   `max(0, ...)`: negative results become 0, the rest pass
-   through.
+2. a bend, the [*activation function*](activation-function.md).
+   The simplest is ReLU, `max(0, ...)`: negative results become
+   0, the rest pass through.
 
 Together: `max(0, kx + b)` — flat on one side of a point, a
 straight slope on the other. One neuron gives one bend.
@@ -55,6 +55,8 @@ computes the output; it does not train itself. Adjusting the
 weights is the job of an [optimizer](optimizer.md). Ours follows
 that: the adjusting is in a separate `Optimizer` class, in
 `Optimizer.AdjustWeights`.
+One neuron with a bend is drawn, not yet coded, in
+[journal chapter 13](../../journal/neural-network.md#13-the-activation-function-one-neuron-draws-a-hinge).
 Many such neurons, with bends, come with
 [task-0005](../../tasks/task-0005.md).
 

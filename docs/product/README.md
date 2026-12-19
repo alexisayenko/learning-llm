@@ -16,6 +16,7 @@ Initial list:
 - Machine learning
 - [Neural network](concepts/neural-network.md),
   [neuron](concepts/neuron.md),
+  [activation function](concepts/activation-function.md),
   [perceptron](concepts/perceptron.md)
 - Transformer
 - [Text corpus](concepts/text-corpus.md)

@@ -31,7 +31,7 @@ The words around it:
 | `kx + b` followed by a bend | neuron |
 | `k` | weight |
 | `b` | bias |
-| the bend `max(0, ...)` | activation function (ReLU) |
+| the bend `max(0, ...)` | [activation function](activation-function.md) (ReLU) |
 | finding the numbers with a loop | training |
 | the number that says how wrong we are | [loss](loss.md) |
 | the numbers training ends with | the trained model, "the weights" |

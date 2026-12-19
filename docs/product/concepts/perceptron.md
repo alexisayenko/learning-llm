@@ -14,8 +14,9 @@ So it answers yes/no questions. It has its own learning rule,
 very close to the two update lines of
 [gradient descent](gradient-descent.md) for one neuron.
 
-A neuron in general may use any activation function after the
-sum, or none.
+A neuron in general may use any
+[activation function](activation-function.md) after the sum, or
+none.
 
 ## Why an LLM needs it
 

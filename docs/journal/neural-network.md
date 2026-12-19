@@ -5,7 +5,8 @@ Part 2 of [How we build an LLM from scratch](README.md).
 From chapter 10 on the models compute instead of count: a formula
 with learned parameters replaces the table. Chapter 10 gives the
 idea; chapter 11 builds the first, naive training loop; chapter
-12 teaches one neuron to step in the right direction.
+12 teaches one neuron to step in the right direction; chapter 13
+gives the neuron its bend, the activation function.
 
 ## 10. From a table to a function
 
@@ -127,8 +128,9 @@ approximation theorem*. Without the bend, many lines added
 together are still just one line.
 
 The standard name for the bend is an *activation function*; the
-simplest one, ReLU, is `max(0, x)`, and it is built later in
-[task-0005](../tasks/task-0005.md).
+simplest one, ReLU, is `max(0, x)`.
+[Chapter 13](#13-the-activation-function-one-neuron-draws-a-hinge)
+looks at it closely, on one neuron.
 
 ### Finding k and b: the simplest training
 
@@ -635,7 +637,9 @@ search for their values.
 
 In a real network the sum then goes through a fixed bend, the
 activation function of chapter 10 — for example "negative becomes
-zero": `y = f(k*x + b)`. Ours has none yet. And a neural network
+zero": `y = f(k*x + b)`. Ours has none yet;
+[chapter 13](#13-the-activation-function-one-neuron-draws-a-hinge)
+adds it. And a neural network
 is many such functions feeding into each other: one big function
 with many adjustable numbers.
 
@@ -1088,8 +1092,9 @@ Is the next step a few more neurons, and then the next layer?
 Yes, in that order, with one step before both.
 
 1. **Add the bend.** Give the neuron ReLU. Without it any number
-   of linear neurons added together is still one straight line
-   ([chapter 10](#from-one-line-to-any-curve) showed why).
+   of linear neurons added together is still one straight line.
+   This is
+   [chapter 13](#13-the-activation-function-one-neuron-draws-a-hinge).
 2. **Several neurons side by side**, plus one output neuron that
    sums them: one *hidden layer*. This is exactly the
    [one formula](#one-formula-for-the-whole-chain) of chapter 10,
@@ -1122,15 +1127,312 @@ tiresome and easy to get wrong. That is exactly why
 ([task-0003](../tasks/task-0003.md)) hold the many weights, and
 [task-0005](../tasks/task-0005.md) builds the network.
 
+## 13. The activation function: one neuron draws a hinge
+
+**Idea.** The neuron of chapter 12 computes a sum, `k*x + b`, and
+returns it as it is. Now the sum goes through one more step
+before it leaves the neuron: a fixed rule that bends it. The
+simplest such rule is "negative becomes zero". With it the neuron
+no longer draws a straight line. It draws a *hinge*: flat at
+zero on one side of a point, a straight slope on the other.
+
+**Why.** A straight line is all a neuron without a bend can do,
+and — shown below in two lines of algebra — all that any number
+of them can do together. The bend is what lets many neurons add
+up to a curve. This is step 1 of
+["From one neuron to many"](#from-one-neuron-to-many).
+
+**In plain words.** The standard terms:
+
+- *Activation function* — the fixed rule applied to the sum
+  before it becomes the neuron's output. Short: the *activation*.
+- *Linear* — drawing a straight line. A neuron without an
+  activation is linear.
+- *Non-linear* — anything that is not one straight line. The
+  bend makes the neuron non-linear, and that is its whole job.
+- *ReLU* (rectified linear unit) — the activation "negative
+  becomes zero": `max(0, s)`.
+- *Hinge* — the picture of one neuron with ReLU: two straight
+  pieces that meet at a point, one of them flat. Not a standard
+  term for the neuron; it is the plain name for the shape.
+- *Pre-activation* — the sum before the bend, `w*x + b`. The
+  output after the bend is the *activation* of the neuron (the
+  same word again, for the value this time).
+
+**A change of letter.** From here on the weight is written `w`,
+as most texts do: `y = w*x + b`. It is the same number as the `k`
+of chapters 10 to 12; `b` stays `b`.
+
+**Here.** Only the interactive figure below. The neuron with
+ReLU is not written in C# yet: its `llm/neural/` counterpart,
+next to [`hello-neuron.cs`](../../llm/neural/hello-neuron.cs), is
+still to come ([task-0018](../tasks/task-0018.md)). The bend
+itself already appears once in the code, in
+[`ChainModel.cs`](../../llm/LearningLlm/ChainModel.cs) of chapter
+11, as `Math.Max(0, x - _knots[i])`.
+
+### Why a straight line is not enough
+
+One neuron without a bend is `y = w*x + b`: a straight line.
+More of them do not help, whichever way they are connected.
+
+**One after another.** The first neuron computes
+`h = w1*x + b1`. The second takes `h` as its input:
+
+```text
+y = w2*h + b2
+  = w2*(w1*x + b1) + b2
+  = (w2*w1)*x + (w2*b1 + b2)
+```
+
+That is again "a number times `x`, plus a number": one straight
+line, with slope `w2*w1`. With real numbers: `h = 2x + 1`
+followed by `y = 3h - 4` is `y = 6x - 1`. Two neurons, four
+parameters — and nothing a single neuron with `w = 6`, `b = -1`
+could not do.
+
+**Side by side.** Two neurons get the same `x` and their outputs
+are added:
+
+```text
+y = (w1*x + b1) + (w2*x + b2)
+  = (w1 + w2)*x + (b1 + b2)
+```
+
+One straight line again. A hundred linear neurons, in any number
+of layers, collapse into one `y = w*x + b` the same way. The sine
+wave of chapter 10 stays out of reach.
+
+So something between the neurons must *not* be a straight line.
+That something is the activation function.
+
+### ReLU: negative becomes zero
+
+The fix is small. The neuron computes its sum as before and then
+passes it through a fixed rule `f`:
+
+```text
+s = w*x + b        the sum, as in chapter 12
+y = f(s)           the bend
+```
+
+The simplest useful `f` is ReLU: if the sum is negative, return
+0; otherwise return the sum unchanged. In one line:
+
+```text
+y = max(0, w*x + b)
+```
+
+Take `w = 1`, `b = -2`, so the sum is `x - 2`:
+
+| `x` | sum `x - 2` | output `max(0, sum)` |
+|----:|------------:|---------------------:|
+| -1  | -3          | 0                    |
+| 0   | -2          | 0                    |
+| 2   | 0           | 0                    |
+| 3   | 1           | 1                    |
+| 5   | 3           | 3                    |
+
+Left of `x = 2` the output is 0, whatever `x` is. Right of it the
+output climbs with the sum. On the plane that is a hinge: a flat
+piece lying on the X axis, a bend at `x = 2`, then a straight
+slope.
+
+```mermaid
+flowchart LR
+    x(["x (input)"]) -- "weight w" --> n(("Σ<br/>w·x + b")) --> f["ReLU<br/>max(0, ...)"] --> y(["y (output)"])
+```
+
+The sum and the bend are usually drawn as one circle; they are
+split here to show the order: first the sum, then the bend.
+
+**Try it.** Set `w` and `b` with the sliders. The solid line is
+the neuron's output. The dashed line is the sum before ReLU — the
+plain line of [chapter 10](#10-from-a-table-to-a-function) — so
+you can see what ReLU cut away: everything under the X axis. The
+dot marks the bend. Uncheck "activation: ReLU" to get the plain
+line back and compare.
+
+<!-- widget: hinge -->
+*Interactive figure — set `w` and `b` with two sliders, turn ReLU on and off, and watch one neuron draw a hinge: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-hinge).*
+
+### What w and b mean now
+
+In chapter 10, `k` was the slope and `b` was where the line
+crosses the Y axis. Both are still true for the dashed line. For
+the hinge they read a little differently.
+
+- **`w` sets the slope of the sloped side** — and its sign
+  decides which side is flat. With `w` above zero the sum is
+  negative on the left, so the hinge is flat on the left and
+  climbs to the right. With `w` below zero it is the other way
+  around: the hinge comes down from the left and is flat on the
+  right.
+- **The bend sits where the sum is zero.** Solve
+  `w*x + b = 0` for `x`:
+
+  ```text
+  x = -b / w
+  ```
+
+  With `w = 1`, `b = -2` the bend is at `x = 2`. With `w = 2`,
+  `b = -6` it is at `x = 3`.
+- **`b` moves the bend.** It still slides the dashed line up and
+  down, as in chapter 10; the point where that line crosses the
+  X axis slides with it, and the bend is that point. With `w`
+  above zero, raising `b` moves the bend to the left.
+
+Three things to get exactly right:
+
+- **The output is never negative.** A hinge can only go up from
+  zero. Going down is the job of whoever uses the output, by
+  multiplying it by a negative number — the next chapter.
+- **With `w = 0` there is no bend.** The sum is `b` for every
+  `x`, so the output is the flat line `max(0, b)`, and
+  `-b / w` would divide by zero. In the figure, set `w` to 0 to
+  see it.
+- **The bend can be anywhere, also far away.** With a small `w`
+  and a large `b` it leaves the plane, and what stays in view is
+  one straight piece: only the slope, or only zero.
+
+The bent line of chapter 10, `max(0, x - a)`, is this neuron
+with `w = 1` and `b = -a`: its bend is at `x = -b/w = a`. There
+the bend position was written by hand. Here it follows from two
+numbers that training can search for.
+
+### The activation is fixed, not trained
+
+ReLU has no numbers inside. `max(0, s)` is the same rule for
+every neuron, before training and after it. So adding it adds no
+parameters: the neuron still has exactly two, `w` and `b`, and
+training still searches only for those.
+
+The roles are worth keeping apart:
+
+| | Who sets it | Changes during training? |
+|---|---|---|
+| `w` and `b` | training | yes — they are the parameters |
+| which activation to use | a person, when designing the network | no — it is part of the architecture |
+| the learning rate, the number of epochs | a person | no — they are hyperparameters |
+
+A neuron with ReLU and the weights `w = 1`, `b = -2` is fully
+described by "ReLU, 1, -2": the first word is the shape of the
+formula, the two numbers are what was learned. This is the same
+split as architecture and weights in
+[chapter 11](#what-we-have-just-built-is-a-neural-network).
+
+### Other activation functions
+
+ReLU is one of several. All do the same job — they make the
+neuron's output something other than a straight line — with
+different shapes. Here `s` is the sum `w*x + b`.
+
+| Name | Rule | Shape | Where it is met |
+|------|------|-------|-----------------|
+| step | 1 if `s` is above zero, else 0 | a jump from 0 to 1 | the perceptron ([chapter 12](#is-a-neuron-a-perceptron)) |
+| sigmoid | `1 / (1 + e^(-s))` | a smooth S from 0 to 1 | older networks; outputs that mean "how likely" |
+| tanh | `tanh(s)` | a smooth S from -1 to 1 | older networks |
+| ReLU | `max(0, s)` | a hinge | the usual default |
+
+Why ReLU became the default:
+
+- **It is cheap.** One comparison, no `e` to a power.
+- **Its slope is easy.** On the sloped side the output changes
+  exactly as much as the sum does, so training gets a clear
+  signal which way to step. Sigmoid and tanh flatten at both
+  ends; far from zero a change of the sum barely changes the
+  output, and the steps of training shrink towards nothing.
+- **The step has no slope at all.** It is flat everywhere except
+  at the jump, so "which way does the output move if I nudge
+  `w`?" has no answer. That is why the perceptron needed its own
+  learning rule, and why the step is not used with gradient
+  descent.
+
+For drawing a path there is one more reason to like it: a sum of
+hinges is a chain of straight segments, the picture this journal
+has used since chapter 10.
+
+### What changes for training
+
+Chapter 12's adjust rule moved `w` and `b` after every point.
+With ReLU that stays true on the sloped side of the hinge only.
+
+On the sloped side the output *is* the sum, so the reasoning of
+chapter 12 holds unchanged: raising `b` raises `y`, and `w`
+counts `x` times as much. On the flat side the output is 0, and
+a small change of `w` or `b` leaves it at 0. For a point there,
+"which way should I move the numbers?" has no answer, so the
+honest step is no step at all. The neuron learns only from the
+points that land on its sloped side.
+
+This has a known failure. If every training point lands on the
+flat side, nothing ever changes: the output is 0 everywhere, and
+no step can move the bend back. Such a neuron is called *dead*
+(the *dying ReLU* problem). With one neuron that is fatal; with
+many it is usually a few lost neurons out of thousands.
+
+The exact rule — the step is multiplied by the slope of the
+activation, 1 on the sloped side and 0 on the flat one — belongs
+to backpropagation, and gets its own chapter after the next one.
+That is also why this chapter's figure has no Train button.
+
+### From one hinge to a polygonal line
+
+One hinge is one bend. That is still far from a sine wave — but
+now adding neurons is no longer pointless. Add two hinges with
+bends at different `x`, and the sum bends twice: it is made of
+three straight pieces. Add `N` of them and you get up to `N`
+bends and `N + 1` pieces — a polygonal chain.
+
+This is exactly the formula of
+["One formula for the whole chain"](#one-formula-for-the-whole-chain)
+in chapter 10, which
+[chapter 11](#the-same-loop-on-the-sine-wave) fitted to the sine
+wave:
+
+`y = b + c1*max(0, x - a1) + c2*max(0, x - a2) + ...`
+
+Each `max(0, x - a)` is one hinge of this chapter. The
+multipliers `c` belong to one more neuron, the *output neuron*,
+which adds the hinges up; a negative `c` turns a hinge downwards,
+and that is how the chain comes down again. In chapter 11 the
+bend positions were fixed by hand and only the `c` were found.
+With real neurons every hinge has its own `w` and `b`, so
+training moves the bends too.
+
+That is the next chapter: several hinges, one output neuron that
+sums them, and a polygonal line that fits a path you draw.
+
+**Real LLMs.** Every one of them has an activation function
+after the sums, in each of its layers; without it the whole
+model would collapse into one straight-line formula, exactly as
+in the algebra above. Modern models mostly use smooth relatives
+of ReLU, such as GELU: nearly the same hinge, with the corner
+rounded off. The idea is unchanged — a fixed bend with no
+parameters, applied to every sum.
+
 ## What comes next
 
 Chapter 12 replaced the guessing of chapter 11 with a reasoned
-step, for one neuron. Next comes the machinery that does it for
-many neurons, built in the order of the tasks: the tensor type,
-then automatic gradients, then the first network — the bend and
-the hidden layer of
-["From one neuron to many"](#from-one-neuron-to-many) — trained
-on text.
+step, for one neuron. Chapter 13 gave that neuron its bend: one
+hinge. The next two chapters stay with a handful of neurons and
+one input, where everything can still be drawn:
+
+1. **A layer.** Several hinges and one output neuron that adds
+   them up into a polygonal line, fitted to a path the reader
+   draws — step 2 of
+   ["From one neuron to many"](#from-one-neuron-to-many).
+2. **Backpropagation.** How the error at the output reaches the
+   hidden neurons, so that each `w` and `b` knows which way to
+   step — the rule
+   ["What changes for training"](#what-changes-for-training)
+   left open.
+
+After that comes the machinery that does the same for many
+neurons, built in the order of the tasks: the tensor type
+([task-0003](../tasks/task-0003.md)), then automatic gradients
+([task-0004](../tasks/task-0004.md)), then the first network
+trained on text ([task-0005](../tasks/task-0005.md)).
 
 ---
 

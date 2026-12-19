@@ -75,6 +75,7 @@ img { max-width: 100%; height: auto; }
 .widget { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 8px; }
 .widget > * { margin: 0; }
 .widget > * + * { margin-top: 0.6rem; }
+.widget [hidden] { display: none; }
 .widget-equation { text-align: center; font-size: 1.15rem; }
 .widget svg { display: block; width: 100%; height: auto; overflow: visible; }
 .widget svg text { font: 9px system-ui, sans-serif; fill: var(--muted); }
@@ -82,12 +83,15 @@ img { max-width: 100%; height: auto; }
 .widget .axis { stroke: var(--muted); stroke-width: 1; fill: none; }
 .widget .line { stroke: var(--link); stroke-width: 2.2; fill: none; }
 .widget .step { stroke: var(--hl-number); stroke-width: 1.5; stroke-dasharray: 3 2; fill: none; }
+.widget .under { stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 5 4; fill: none; }
 .widget .intercept { fill: var(--hl-number); stroke: var(--bg); stroke-width: 1.5; }
 .widget svg .intercept-label { font-size: 11px; font-weight: 600; fill: var(--hl-number); stroke: var(--bg); stroke-width: 3; paint-order: stroke; }
 .widget-controls { display: grid; gap: 0.2rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 .widget-slider label { display: block; font-size: 0.95rem; }
 .widget-slider input:disabled { opacity: 0.5; }
 .widget-slider input { display: block; width: 100%; min-height: 2rem; margin: 0; accent-color: var(--link); }
+.widget-toggle { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; font-size: 0.95rem; }
+.widget-toggle input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--link); }
 .widget .point { cursor: grab; touch-action: none; outline: none; }
 .widget .point-hit { fill: transparent; }
 .widget .point-dot { fill: var(--hl-string); stroke: var(--bg); stroke-width: 1.5; }

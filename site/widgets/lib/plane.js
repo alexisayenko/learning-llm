@@ -18,7 +18,7 @@ export function equation(k, b, digits = 1) {
 
 export const linePath = (k, b) => `M${sx(-xLimit)} ${sy(-xLimit * k + b)}L${sx(xLimit)} ${sy(xLimit * k + b)}`;
 
-export function plane({ id, attrs, content, above = '', skipTick = () => false }) {
+export function plane({ id, attrs, content, above = '', skipTick = () => false, axes = null }) {
   const min = pad;
   const max = height - pad;
   const right = width - pad;
@@ -37,10 +37,10 @@ export function plane({ id, attrs, content, above = '', skipTick = () => false }
   }
   return `<svg viewBox="0 0 ${width} ${height}" ${attrs}>
 <clipPath id="${id}"><rect x="${min}" y="${min}" width="${right - min}" height="${max - min}"/></clipPath>
-${parts.join('\n')}
+${axes === null ? `${parts.join('\n')}
 <path class="axis" d="M${min} ${sy(0)}H${right}M${sx(0)} ${min}V${max}"/>
 <text class="tick" x="${right + 6}" y="${sy(0) + 3}">x</text>
-<text class="tick" x="${sx(0)}" y="${min - 6}" text-anchor="middle">y</text>
+<text class="tick" x="${sx(0)}" y="${min - 6}" text-anchor="middle">y</text>` : `<g class="axes">${axes}</g>`}
 <g clip-path="url(#${id})">
 ${content}
 </g>

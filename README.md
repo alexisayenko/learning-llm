@@ -24,7 +24,7 @@ project-root/
 ├── llm/                                  # the naive LLM: C# solution, sample corpus
 │   └── neural/                           # hand-written single-file programs (dotnet run <file>.cs)
 ├── scripts/                              # cross-cutting build tooling
-├── site/                                 # docs/journal/ as a web site: https://llm.isayenko.net
+├── site/                                 # docs/journal/ and site/pages/ as a web site: https://llm.isayenko.net
 ├── mobile/                               # mobile app (example name)
 ├── web/                                  # web app or static site (example name)
 ├── <shared-infra>/                       # e.g. supabase/, prisma/, infra/

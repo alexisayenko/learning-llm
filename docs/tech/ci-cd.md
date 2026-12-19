@@ -13,9 +13,13 @@ serves [`../journal/`](../journal/README.md), one page per file,
 turned into HTML by [`site/build.mjs`](../../site/build.mjs):
 `README.md` at `/`, `n-gram-language-model.md` at
 `/n-gram-language-model/`, `neural-network.md` at
-`/neural-network/`. A new journal file is added to the `pages`
-list in `build.mjs`. Deploy is
-manual, from the repo root; there is no workflow.
+`/neural-network/`. A new journal file is added to the
+`journalFiles` list in `build.mjs`. A page that is not part of
+the journal lives in [`site/pages/`](../../site/pages/) and is
+added to `extraPages` with its slug: `chart.md` at `/chart/`. It
+is built with the same template, appears in the site navigation
+on every page, and its links are resolved from its own folder.
+Deploy is manual, from the repo root; there is no workflow.
 
 ```sh
 (cd site && npm ci && set -a && . ~/.config/cloudflare/token.env && set +a && npx -y wrangler@4.176.0 deploy)
@@ -33,7 +37,7 @@ point at GitHub `main`, so push before deploying.
 
 ### Interactive widgets
 
-A journal file embeds an interactive figure with two lines: an
+A journal file or a page in `site/pages/` embeds an interactive figure with two lines: an
 HTML comment naming the widget, then one fallback line that
 links to the live page.
 
@@ -52,19 +56,29 @@ JavaScript; in the browser the same file finds
 `[data-widget="NAME"]` and makes it live. Code that several
 widgets share lives in `site/widgets/lib/` and is imported by
 relative path (`./lib/plane.js` draws the Cartesian plane); a
-file there is not a widget and has no `html()`. The build copies
+file there is not a widget and has no `html()`. Two widgets can
+be one figure with different settings:
+`./lib/layer-figure.js` holds the model, the training and the UI
+of the layer figure, and `layer.js` (chapter 14) and `chart.js`
+(the price chart page) each call `layerFigure(options)` with
+their name, presets or dataset, starting settings and texts;
+element ids take the widget's name as a prefix.
+`./lib/series.js` reads `Date,Close` files and draws dated axes.
+Data a widget ships with is a module in `site/widgets/data/`
+(`ko.js`: daily closes of KO from stooq.com). The build copies
 the whole `widgets/` folder to `dist/`. Shared styles are the
 `.widget` rules in [`style.css`](../../site/style.css). The build
 fails on an unknown name, a missing fallback line or a widget
 used twice on one page.
 
-Check that each page comes back with its heading (three times
+Check that each page comes back with its heading (four times
 `1`):
 
 ```sh
 curl -s https://llm.isayenko.net/ | grep -c 'id="the-big-picture"'
 curl -s https://llm.isayenko.net/n-gram-language-model/ | grep -c 'id="1-get-a-text-corpus"'
 curl -s https://llm.isayenko.net/neural-network/ | grep -c 'id="what-comes-next"'
+curl -s https://llm.isayenko.net/chart/ | grep -c 'id="widget-chart"'
 ```
 
 ## Principles

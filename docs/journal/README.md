@@ -20,7 +20,9 @@ and when is in the git history and the
    formula with learned parameters replaces the table of counts,
    one neuron learns its two numbers, an activation function
    bends its line into a hinge, and a layer of such neurons fits
-   a polygonal line to a path the reader draws.
+   a polygonal line to a path the reader draws. The whole idea
+   in five steps:
+   [In short](neural-network.md#in-short).
 
 ## The big picture
 

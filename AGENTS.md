@@ -56,7 +56,8 @@ single-file programs live in `llm/neural/`, outside the solution:
 `dotnet run llm/neural/hello-neuron.cs -- 1000`.
 
 One deploy target: `site/` builds `docs/journal/` into a
-static site (Node, markdown-it), one page per file, served at
+static site (Node, markdown-it), one page per file, plus the
+pages in `site/pages/` (the price chart at `/chart/`), served at
 <https://llm.isayenko.net> by a Cloudflare Worker. Deploy is
 manual and is not automatic on a journal change:
 [docs/tech/ci-cd.md](docs/tech/ci-cd.md#deploy-this-project).

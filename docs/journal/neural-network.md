@@ -1631,10 +1631,19 @@ polygonal line on the plane:
 
 Give it any `x`, add up the scaled hinges plus `c0`, and you get
 the `y` the figure draws. Training searches for the `3N + 1`
-numbers in it: 19 for the 6 neurons the figure starts with, 601
-for the 200 it goes up to. The neurons slider moves one by one up
-to 20, where one more neuron changes most, then in larger steps:
-25 to 50 by fives, 60 to 100 by tens, then 125, 150, 175, 200.
+numbers in it: 19 for the 6 neurons the figure starts with, 3,001
+for the 1,000 it goes up to. The neurons slider moves one by one
+up to 20, where one more neuron changes most, then in larger
+steps: 25 to 50 by fives, 60 to 100 by tens, then 125, 150, 175,
+200, 250, 300, 400, 500, 750, 1,000.
+
+Under the sliders the figure counts the layer's numbers and bends
+against the points of the path. A polygonal line with `N` bends
+can pass through `N + 2` points exactly. So from that many
+neurons on — 103 for a path drawn across the whole plane, which
+has 105 points — the line turns into a warning: the layer can
+pass through every point. That is memorising the points, not
+learning their shape.
 
 **A neuron, and a network, as functions.** A hidden neuron is the
 function `h = max(0, w*x + b)`; the plain `w*x + b` is the neuron
@@ -1657,11 +1666,14 @@ the thin lines added together, plus `c0`, give the solid line.
 Under the figure is a table of all the numbers, one row per
 hidden neuron: `w`, `b`, the bend `x = -b/w`, and `c`, with
 `c0` above it. The table changes as training runs. Point at a row
-to see that neuron's part on the plane.
+to see that neuron's part on the plane. Above 100 neurons the
+table shows the first 100 rows until "show all rows" is ticked,
+and the parts view draws at most 100 of the thin lines, evenly
+picked.
 
 **The table is the trained model of your path.** When training
 stops, the table and `c0` hold `3N + 1` numbers — 19 for 6
-neurons, 601 for 200. Put them into the formula above the plane
+neurons, 601 for 200, 3,001 for 1,000. Put them into the formula above the plane
 and you get the solid line back. The line on the plane is only a
 drawing of them.
 
@@ -1698,6 +1710,9 @@ Things to try:
   to 0.00001. At the starting rate so many neurons do not fit
   better but worse — see the last rows of the table below and
   ["How the figure trains"](#how-the-figure-trains).
+- **A thousand**, at the same 0.00001. It trains, slowly, and the
+  line under the sliders warns that so many bends can pass
+  through every point of the path.
 - **The Tent preset with 3 neurons.** The path has three corners,
   and three bends are enough for it: the loss goes almost to
   zero. This is the worked example above, found by training.
@@ -1718,6 +1733,8 @@ epochs, learning rate 0.0001):
 | 100     | 301        | 0.0009 | 0.03       |
 | 150     | 451        | the loss grew, epoch 270 | — |
 | 200     | 601        | 7.17   | 2.7        |
+| 500     | 1,501      | the loss grew, epoch 1 | — |
+| 1,000   | 3,001      | the loss grew, epoch 1 | — |
 
 **What the loss says.** The loss is one number for how far the
 layer's outputs are from the drawn path. Here it is the mean
@@ -1807,6 +1824,8 @@ of ten, from 0.000001 to 0.01. On the Wave preset, 10,000 epochs:
 | 100     | 0.0080  | 0.0009 | the loss grew, epoch 1  | the loss grew, epoch 1 |
 | 150     | 0.0046  | the loss grew, epoch 270 | the loss grew, epoch 1 | the loss grew, epoch 1 |
 | 200     | 0.0034  | 7.17   | the loss grew, epoch 1  | the loss grew, epoch 1 |
+| 500     | 0.0033  | the loss grew, epoch 1 | the loss grew, epoch 1 | the loss grew, epoch 1 |
+| 1,000   | 0.0049  | the loss grew, epoch 1 | the loss grew, epoch 1 | the loss grew, epoch 1 |
 
 0.0001 stayed finite on every path tried, from 1 to 100 neurons.
 0.001 still runs with a few neurons, though it jumps about and
@@ -1822,6 +1841,10 @@ worse to look at: the steps throw most of the bends out of the
 path — 12 of 200 stay inside — and the run ends at 7.17, worse
 than 3 neurons do. The rate for 200 neurons is 0.00001: the
 Wave reaches 0.0034 in 10,000 epochs and 0.00009 in 100,000.
+The same 0.00001 holds all the way to 1,000 neurons on all three
+presets: with 1,000 the Wave reaches 0.0049 in 10,000 epochs and
+0.00013 in 100,000 — no better than 200 do, and five times
+slower.
 More neurons, smaller step, more epochs — the price of width
 when nothing is scaled. Real libraries do not leave this to the reader:
 they scale the inputs and the starting numbers so that one rate
@@ -1834,8 +1857,8 @@ which one did. They have their own section:
 
 **How long it takes.** The epochs slider goes from 10 to
 1,000,000, by a factor of ten. A million epochs take about ten
-seconds with 6 neurons, about a minute with 50 and about six
-minutes with 200. The page stays usable meanwhile: each frame trains for
+seconds with 6 neurons, about a minute with 50, about six
+minutes with 200 and about a quarter of an hour with 1,000. The page stays usable meanwhile: each frame trains for
 at most 12 milliseconds, and the epoch counter shows how far it
 has got.
 
@@ -2022,6 +2045,32 @@ path can only be followed by a very steep piece, which needs two
 bends close together and large numbers — and those are what make
 the loss grow at a high learning rate.
 
+### In short
+
+The whole idea so far, in five steps.
+
+- Any continuous function — a curve drawn without lifting the
+  pen, where each `x` has one `y` — can be approximated on a
+  stretch of `x` as closely as you like by a polygonal line: a
+  chain of straight segments.
+- One straight line on the plane is the school formula
+  `y = kx + b`. From chapter 13 on the slope `k` is written `w`,
+  for weight: `y = w*x + b`. It is the same number.
+- In machine learning a *neuron* is that formula with one
+  addition: `max(0, w*x + b)`. The name is historical: it comes
+  from a simplified model of a brain cell. Its graph is no longer
+  a straight line but a hinge: zero on one side of the bend at
+  `x = -b/w`, and a ray on the other — to the right of the bend
+  for a positive `w`, to the left for a negative one.
+- A complicated curve needs a polygonal line with many bends, so
+  many neurons: one per bend. The whole formula is their weighted
+  sum: `y = c0 + c1*max(0, w1*x + b1) + c2*max(0, w2*x + b2) + …`
+- `c1`, `c2`, … say how much of each hinge to take, and with
+  which sign; `c0` shifts the whole line up or down. The sum is
+  computed by one more neuron, the output neuron. All of it
+  together is a neural network, and *training* is the search for
+  the numbers `w`, `b` and `c`.
+
 ### What is still missing
 
 The figure used four update lines. Two of them were explained in
@@ -2040,6 +2089,15 @@ hinge with `ci = 0` gets none.
 Working out each number's share of the error by going backwards
 from the output is called *backpropagation*. It is the next
 chapter.
+
+**Would more layers predict better outside the path?** No. More
+layers give bends built from bends, so a deep network draws a
+complicated shape with far fewer neurons than one wide layer; but
+with these hinges it is still a polygonal line from `x` to `y`,
+and past the last point it still continues straight, just as
+arbitrarily. Prediction needs inputs that carry information about
+what comes next, such as the previous values, and a pattern that
+really repeats; depth helps only once those exist.
 
 **Real LLMs: is this the formula modern networks use?** Yes, as
 a building block. `y = c0 + c1*max(0, w1*x + b1) + … +

@@ -10,13 +10,16 @@ const repoDir = join(siteDir, '..');
 const outDir = join(siteDir, 'dist');
 const journalDir = 'docs/journal';
 const repoUrl = 'https://github.com/alexisayenko/learning-llm';
-const pages = ['README.md', 'n-gram-language-model.md', 'neural-network.md'].map((file) => ({
-  source: posix.join(journalDir, file),
-  slug: file === 'README.md' ? '' : file.replace(/\.md$/, ''),
-  ids: new Set(),
-  toc: [],
-  widgets: new Set(),
-}));
+const journalFiles = ['README.md', 'n-gram-language-model.md', 'neural-network.md'];
+const extraPages = [{ source: 'site/pages/chart.md', slug: 'chart' }];
+const pages = [
+  ...journalFiles.map((file) => ({
+    source: posix.join(journalDir, file),
+    slug: file === 'README.md' ? '' : file.replace(/\.md$/, ''),
+    journal: true,
+  })),
+  ...extraPages,
+].map((page) => ({ ...page, ids: new Set(), toc: [], widgets: new Set() }));
 const [home] = pages;
 const urlOf = (page) => (page.slug ? `/${page.slug}/` : '/');
 
@@ -51,7 +54,7 @@ function slugify(text) {
 
 function resolveRepoPath(href) {
   const [path, hash] = href.split('#');
-  const repoPath = posix.normalize(posix.join(journalDir, path));
+  const repoPath = posix.normalize(posix.join(posix.dirname(current.source), path));
   const absolute = join(repoDir, repoPath);
   if (repoPath.startsWith('..') || !existsSync(absolute)) {
     brokenLinks.push(`${href} (in ${current.source})`);
@@ -167,7 +170,7 @@ const siteNav = (page) =>
     .join('')}</ol></nav>`;
 
 const movedAnchors = Object.fromEntries(
-  pages.slice(1).flatMap((page) => [...page.ids].filter((id) => !home.ids.has(id)).map((id) => [id, urlOf(page)])),
+  pages.filter((page) => page.journal && page !== home).flatMap((page) => [...page.ids].filter((id) => !home.ids.has(id)).map((id) => [id, urlOf(page)])),
 );
 const redirectScript = `<script>
 {

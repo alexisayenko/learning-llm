@@ -62,6 +62,12 @@ pages in `site/pages/` (the price chart at `/chart/`), served at
 manual and is not automatic on a journal change:
 [docs/tech/ci-cd.md](docs/tech/ci-cd.md#deploy-this-project).
 
+## Site verification scope
+
+The site is used only in a desktop browser on a Mac, in the light
+scheme. Verify there; do not test or polish phone widths, touch or
+dark mode.
+
 ## Project-meta
 
 General infrastructure work, releases and store uploads go through a

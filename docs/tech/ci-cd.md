@@ -22,13 +22,37 @@ manual, from the repo root; there is no workflow.
 ```
 
 The build step in `wrangler.toml` runs `npm run build`, which
-writes `site/dist/` (not committed): an `index.html` per page
-and the Mermaid script the diagrams need. It ships the working-tree
+writes `site/dist/` (not committed): an `index.html` per page,
+the Mermaid script the diagrams need and the widget scripts the
+pages use. It ships the working-tree
 journal, uncommitted edits included. The build fails on a link
 to a file or heading that does not exist, in the same file or
 in another journal file. Links between journal files become
 links between pages; links to other repo files
 point at GitHub `main`, so push before deploying.
+
+### Interactive widgets
+
+A journal file embeds an interactive figure with two lines: an
+HTML comment naming the widget, then one fallback line that
+links to the live page.
+
+```markdown
+<!-- widget: line -->
+*Interactive figure — ...: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-line).*
+```
+
+GitHub hides the comment and shows the fallback line. The build
+replaces both with `<figure id="widget-NAME">` and loads
+`/widgets/NAME.js` as a module on that page only. A widget is one
+hand-written file, `site/widgets/NAME.js`, with no libraries. It
+exports `html()`, the figure's markup at its starting values,
+which the build calls, so the page shows a static figure without
+JavaScript; in the browser the same file finds
+`[data-widget="NAME"]` and makes it live. Shared styles are the
+`.widget` rules in [`style.css`](../../site/style.css). The build
+fails on an unknown name, a missing fallback line or a widget
+used twice on one page.
 
 Check that each page comes back with its heading (three times
 `1`):

@@ -1,6 +1,6 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js/lib/core';
 import csharp from 'highlight.js/lib/languages/csharp';
@@ -15,11 +15,19 @@ const pages = ['README.md', 'n-gram-language-model.md', 'neural-network.md'].map
   slug: file === 'README.md' ? '' : file.replace(/\.md$/, ''),
   ids: new Set(),
   toc: [],
+  widgets: new Set(),
 }));
 const [home] = pages;
 const urlOf = (page) => (page.slug ? `/${page.slug}/` : '/');
 
 hljs.registerLanguage('csharp', csharp);
+
+const widgetDir = join(siteDir, 'widgets');
+const widgetMark = /^<!--\s*widget:\s*([a-z0-9-]+)\s*-->\s*([\s\S]*)$/;
+const widgets = new Map();
+for (const file of readdirSync(widgetDir).filter((name) => name.endsWith('.js'))) {
+  widgets.set(file.replace(/\.js$/, ''), await import(pathToFileURL(join(widgetDir, file)).href));
+}
 
 const md = new MarkdownIt({
   html: false,
@@ -80,6 +88,20 @@ md.core.ruler.push('journal', (state) => {
       inline.children.push(new state.Token('link_close', 'a', -1));
     }
     if (token.type !== 'inline') continue;
+    const mark = token.content.match(widgetMark);
+    if (mark) {
+      const [, name, fallback] = mark;
+      if (!widgets.has(name)) throw new Error(`No site/widgets/${name}.js for the widget in ${current.source}`);
+      if (!fallback.trim()) throw new Error(`Widget "${name}" in ${current.source} has no fallback line`);
+      if (current.widgets.has(name)) throw new Error(`Widget "${name}" is used twice in ${current.source}`);
+      const figure = new state.Token('html_block', '', 0);
+      figure.content = `<figure class="widget" id="widget-${name}" data-widget="${name}">\n${widgets.get(name).html()}\n</figure>\n`;
+      tokens.splice(i - 1, 3, figure);
+      current.widgets.add(name);
+      current.ids.add(`widget-${name}`);
+      i -= 1;
+      continue;
+    }
     for (const child of token.children) {
       if (child.type === 'link_open') {
         const href = child.attrGet('href');
@@ -195,6 +217,7 @@ if (matchMedia('(min-width: 1100px)').matches) document.getElementById('toc').op
 </script>
 ${page === home ? redirectScript : ''}
 ${page.usesMermaid ? mermaidScript : ''}
+${[...page.widgets].map((name) => `<script type="module" src="/widgets/${name}.js"></script>`).join('\n')}
 </body>
 </html>
 `;
@@ -209,6 +232,10 @@ for (const page of pages) {
 }
 if (pages.some((page) => page.usesMermaid)) {
   cpSync(join(siteDir, 'node_modules/mermaid/dist/mermaid.min.js'), join(outDir, 'mermaid.min.js'));
+}
+for (const name of new Set(pages.flatMap((page) => [...page.widgets]))) {
+  mkdirSync(join(outDir, 'widgets'), { recursive: true });
+  cpSync(join(widgetDir, `${name}.js`), join(outDir, 'widgets', `${name}.js`));
 }
 for (const [repoPath, absolute] of assets) {
   const to = join(outDir, 'assets', repoPath);

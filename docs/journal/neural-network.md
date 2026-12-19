@@ -26,6 +26,13 @@ where `k` is the *slope* — how steeply the line climbs — and `b`
 is where the line crosses the Y axis. With `k = 2` and `b = 1`:
 `x = 0` gives `y = 1`, `x = 3` gives `y = 7`.
 
+Move `k` and the line turns around the point where it crosses the
+Y axis; move `b` and the whole line slides up or down, keeping
+its slope.
+
+<!-- widget: line -->
+*Interactive figure — set `k` and `b` with two sliders and watch the line: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-line).*
+
 Two things to get exactly right:
 
 - **A vertical line is not a function.** It has one `x` and many

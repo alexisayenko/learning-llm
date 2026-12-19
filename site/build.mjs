@@ -233,9 +233,8 @@ for (const page of pages) {
 if (pages.some((page) => page.usesMermaid)) {
   cpSync(join(siteDir, 'node_modules/mermaid/dist/mermaid.min.js'), join(outDir, 'mermaid.min.js'));
 }
-for (const name of new Set(pages.flatMap((page) => [...page.widgets]))) {
-  mkdirSync(join(outDir, 'widgets'), { recursive: true });
-  cpSync(join(widgetDir, `${name}.js`), join(outDir, 'widgets', `${name}.js`));
+if (pages.some((page) => page.widgets.size)) {
+  cpSync(widgetDir, join(outDir, 'widgets'), { recursive: true });
 }
 for (const [repoPath, absolute] of assets) {
   const to = join(outDir, 'assets', repoPath);

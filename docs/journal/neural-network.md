@@ -614,8 +614,32 @@ Exactly one, the simplest possible:
 
 ```mermaid
 flowchart LR
-    x(["x (input)"]) -- "weight k" --> n["neuron: k·x + b"] --> y(["y (output)"])
+    x(["x (input)"]) -- "weight k" --> n(("Σ<br/>k·x + b")) --> y(["y (output)"])
 ```
+
+This is the usual way to draw it. The circle is the neuron, and
+the Σ in it stands for the weighted sum it computes. An arrow in
+is an input, with its weight written on the arrow; the arrow out
+is the output. Squares appear in bigger diagrams, where one box
+stands for a whole layer of neurons.
+
+**So what is a neuron? A function.** A small one, with adjustable
+numbers inside. It takes its inputs, multiplies each by a weight,
+adds them up together with a bias and returns the result. With
+one input that is `y = k*x + b`; most texts write the weight as
+`w`: `y = w*x + b`.
+
+`k` and `b` are *parameters*, not inputs. The caller passes `x`;
+`k` and `b` are the neuron's own numbers, and training is the
+search for their values.
+
+In a real network the sum then goes through a fixed bend, the
+activation function of chapter 10 — for example "negative becomes
+zero": `y = f(k*x + b)`. Ours has none yet. And a neural network
+is many such functions feeding into each other: one big function
+with many adjustable numbers.
+
+Ours, then:
 
 - one input, `x`;
 - one weight, `k`, on the connection from the input;
@@ -732,6 +756,60 @@ one step.
 Too large and the numbers jump over the answer; too small and training
 takes long — and, less expected, ends further from the answer
 (measured at the end of this chapter).
+
+**Try it.** The plot in
+[chapter 10](#10-from-a-table-to-a-function) let you set `k` and
+`b` by hand. Here the neuron finds them. Drag the two points
+anywhere, press Train and watch the loop above swing the line
+until it passes through both. The points start at (0, 3) and
+(1, 5), the two this chapter trains on. Three sliders set the
+number of epochs, the learning rate and the tolerance — the loss
+below which training stops early, as in chapter 11. Change one
+and train again to see what it does to the result.
+
+<!-- widget: neuron -->
+*Interactive figure — drag two points, press Train and watch one neuron find the line through them: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-neuron).*
+
+The figure runs the same three lines, and its learning rate
+starts at the same 0.01. On this plane that rate is close to the
+limit. One step at
+a point changes the prediction at that same point by
+`LearningRate * error * (1 + x * x)`: the 1 comes from the bias,
+the `x * x` from the weight. At `x = 13`, the edge of the plane,
+that is 1.7 times the error. The prediction jumps over the
+target and lands 0.7 of the error on the other side: still
+closer, so it settles. Above 2 times the error every step would
+land further away than it started, and the numbers would blow
+up. That is why points far from the Y axis make the line swing
+back and forth before it settles, and why a wider plane would
+need a smaller learning rate. To see it happen, put a point at
+`x = 10` and set the learning rate to 0.03: one step there is 3
+times the error, and the figure soon stops and says the loss
+grew.
+
+### Two ways to adjust: by loss, by error
+
+We now have two rules for changing `k` and `b`, and they look
+unrelated.
+
+| | By loss, by trial (chapter 11) | By error, by direction (chapter 12) |
+|---|---|---|
+| What it looks at | the loss: one number for all points | the error of one point, `expected - output`, with its sign |
+| The step | nudge `k` and `b` at random; keep the nudge only if the loss fell | `Bias += LearningRate * error`, `Weight += LearningRate * error * x` |
+| What it needs | no formula, only a way to measure the loss | the reasoning of the section above: which way each number moves the output |
+| The cost | most tries are wasted and undone | none are: every step goes the right way |
+
+They are closer than they look. Both lower the same loss. The
+second rule is the answer to "which way does the squared error
+fall fastest?" — the slope of the loss, its *gradient*; the
+arithmetic is under "Error or loss?" in the next section. So the
+error rule is the loss rule with the direction computed instead
+of guessed.
+
+Real networks all use the second idea, gradient descent. What
+varies is the loss being descended (squared error here,
+cross-entropy for predicting the next token) and how the
+optimizer refines the step (momentum, Adam).
 
 ### Who adjusts the weights?
 

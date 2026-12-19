@@ -49,7 +49,11 @@ hand-written file, `site/widgets/NAME.js`, with no libraries. It
 exports `html()`, the figure's markup at its starting values,
 which the build calls, so the page shows a static figure without
 JavaScript; in the browser the same file finds
-`[data-widget="NAME"]` and makes it live. Shared styles are the
+`[data-widget="NAME"]` and makes it live. Code that several
+widgets share lives in `site/widgets/lib/` and is imported by
+relative path (`./lib/plane.js` draws the Cartesian plane); a
+file there is not a widget and has no `html()`. The build copies
+the whole `widgets/` folder to `dist/`. Shared styles are the
 `.widget` rules in [`style.css`](../../site/style.css). The build
 fails on an unknown name, a missing fallback line or a widget
 used twice on one page.

@@ -16,6 +16,11 @@ Two steps:
 Together: `max(0, kx + b)` — flat on one side of a point, a
 straight slope on the other. One neuron gives one bend.
 
+So a neuron is a small [function](function.md) with adjustable
+numbers inside. `x` is its input; `k` and `b` are its
+*parameters* — its own numbers, which training searches for. Most
+texts write the weight as `w`: `f(w*x + b)`.
+
 The line alone, without the bend, is not a neuron in the useful
 sense: any sum of plain lines is still one line. Fitting one
 plain line to points is called *linear regression*.

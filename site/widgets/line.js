@@ -1,50 +1,23 @@
-const size = 340;
-const pad = 20;
-const limit = 10;
-const unit = (size - 2 * pad) / (2 * limit);
+import { equation, linePath, num, plane, sx, sy } from './lib/plane.js';
+
 const start = { k: 2, b: 1 };
-const sx = (x) => pad + (x + limit) * unit;
-const sy = (y) => pad + (limit - y) * unit;
-const num = (value) => String(Math.round(value * 10) / 10).replace('-', '−');
 
-export function equation(k, b) {
-  if (k === 0) return `y = ${num(b)}`;
-  const slope = `${k < 0 ? '−' : ''}${Math.abs(k) === 1 ? '' : num(Math.abs(k))}x`;
-  return b === 0 ? `y = ${slope}` : `y = ${slope} ${b < 0 ? '−' : '+'} ${num(Math.abs(b))}`;
-}
-
-export function caption(k, b) {
+function caption(k, b) {
   const climb = k === 0 ? 'no climb at all' : `${num(Math.abs(k))} ${k > 0 ? 'up' : 'down'}`;
   return `The dot is b = ${num(b)}, where the line crosses the Y axis. The dashed step is k = ${num(k)}: one to the right, ${climb}.`;
 }
 
 export function plot(k, b) {
-  const min = pad;
-  const max = size - pad;
-  const parts = [];
   const labelAt = b + (k < 0 ? -0.8 : 0.8);
-  for (let i = -limit; i <= limit; i++) {
-    if (i === 0) continue;
-    parts.push(`<path class="grid" d="M${sx(i)} ${min}V${max}M${min} ${sy(i)}H${max}"/>`);
-    if (i % 2) continue;
-    parts.push(`<text class="tick" x="${sx(i)}" y="${sy(0) + 12}" text-anchor="middle">${num(i)}</text>`);
-    if (Math.abs(i - labelAt) < 1) continue;
-    parts.push(`<text class="tick" x="${sx(0) - 5}" y="${sy(i) + 3}" text-anchor="end">${num(i)}</text>`);
-  }
-  const labelY = sy(labelAt) + 4;
-  return `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Graph of ${equation(k, b)}">
-<clipPath id="line-plot-area"><rect x="${min}" y="${min}" width="${max - min}" height="${max - min}"/></clipPath>
-${parts.join('\n')}
-<path class="axis" d="M${min} ${sy(0)}H${max}M${sx(0)} ${min}V${max}"/>
-<text class="tick" x="${max + 6}" y="${sy(0) + 3}">x</text>
-<text class="tick" x="${sx(0)}" y="${min - 6}" text-anchor="middle">y</text>
-<g clip-path="url(#line-plot-area)">
-<path class="line" d="M${sx(-limit)} ${sy(-limit * k + b)}L${sx(limit)} ${sy(limit * k + b)}"/>
+  return plane({
+    id: 'line-plot-area',
+    attrs: `role="img" aria-label="Graph of ${equation(k, b)}"`,
+    skipTick: (y) => Math.abs(y - labelAt) < 1,
+    content: `<path class="line" d="${linePath(k, b)}"/>
 <path class="step" d="M${sx(0)} ${sy(b)}H${sx(1)}V${sy(b + k)}"/>
 <circle class="intercept" cx="${sx(0)}" cy="${sy(b)}" r="4"/>
-<text class="intercept-label" x="${sx(0) - 7}" y="${labelY}" text-anchor="end">b = ${num(b)}</text>
-</g>
-</svg>`;
+<text class="intercept-label" x="${sx(0) - 7}" y="${sy(labelAt) + 4}" text-anchor="end">b = ${num(b)}</text>`,
+  });
 }
 
 const slider = (name, min, max) => `<div class="widget-slider">

@@ -46,7 +46,9 @@ Candidates to add:
   [learning rate](concepts/learning-rate.md),
   [optimizer](concepts/optimizer.md),
   [epoch](concepts/epoch.md),
-  [convergence](concepts/convergence.md), backpropagation
+  [convergence](concepts/convergence.md),
+  [early stopping](concepts/early-stopping.md),
+  [checkpoint](concepts/checkpoint.md), backpropagation
 - [Sparsity](concepts/sparsity.md),
   [smoothing](concepts/smoothing.md)
 - [Validation set](concepts/validation-set.md),

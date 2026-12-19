@@ -1555,7 +1555,7 @@ neuron, plus its bias. Together:
 ```
 
 For the tent, `N = 3`: 6 + 3 + 1 = 10 numbers. For 6 neurons it
-is 19; for 50 neurons, 151. The activation adds none
+is 19; for 50 neurons, 151; for 200, 601. The activation adds none
 ([chapter 13](#the-activation-is-fixed-not-trained)).
 
 ### The standard picture
@@ -1613,6 +1613,9 @@ where the knots go.
 
 Draw any path on the plane, choose how many neurons the hidden
 layer has, and press Train. The solid line is the layer's output.
+Export saves the drawn path as a small text file, `path.tsv` —
+one row per drawn `x`: `x`, a tab, `y` — and Import loads such a
+file back, so a path can be kept or sent to someone.
 
 **The formula above the plane is the solid line.** It is the
 formula of ["From one hinge to many"](#from-one-hinge-to-many)
@@ -1628,8 +1631,10 @@ polygonal line on the plane:
 
 Give it any `x`, add up the scaled hinges plus `c0`, and you get
 the `y` the figure draws. Training searches for the `3N + 1`
-numbers in it: 19 for the 6 neurons the figure starts with, 151
-for 50.
+numbers in it: 19 for the 6 neurons the figure starts with, 601
+for the 200 it goes up to. The neurons slider moves one by one up
+to 20, where one more neuron changes most, then in larger steps:
+25 to 50 by fives, 60 to 100 by tens, then 125, 150, 175, 200.
 
 **A neuron, and a network, as functions.** A hidden neuron is the
 function `h = max(0, w*x + b)`; the plain `w*x + b` is the neuron
@@ -1665,6 +1670,10 @@ Things to try:
 - **Three, then eight, then twenty, then fifty**, on the same
   path. The line gets more bends and follows the path more
   closely.
+- **Two hundred.** First move the learning rate one step down,
+  to 0.00001. At the starting rate so many neurons do not fit
+  better but worse — see the last rows of the table below and
+  ["How the figure trains"](#how-the-figure-trains).
 - **The Tent preset with 3 neurons.** The path has three corners,
   and three bends are enough for it: the loss goes almost to
   zero. This is the worked example above, found by training.
@@ -1678,14 +1687,33 @@ epochs, learning rate 0.0001):
 |--------:|-----------:|-----:|-------------:|
 | 1       | 4          | 9.71 | 3.1          |
 | 3       | 10         | 2.69 | 1.6          |
-| 6       | 19         | 0.20 | 0.44         |
+| 6       | 19         | 0.19 | 0.44         |
 | 10      | 31         | 0.16 | 0.40         |
 | 20      | 61         | 0.0052 | 0.07       |
 | 50      | 151        | 0.0008 | 0.03       |
+| 100     | 301        | 0.0009 | 0.03       |
+| 150     | 451        | the loss grew, epoch 270 | — |
+| 200     | 601        | 7.17   | 2.7        |
 
-The loss is the mean squared error of chapter 11, so its square
-root — the last column — is how far the line is from the path on
-average, on a plane that goes from -10 to 10.
+**What the loss says.** The loss is one number for how far the
+layer's outputs are from the drawn path. Here it is the mean
+squared error of [chapter 11](#11-the-training-loop-let-the-program-search):
+at every drawn point take the difference between the path and
+the line, square it, and average the squares. 0 means the line
+goes through every point; lower is better. It is a measure of
+error, not a percentage and not a score out of anything: its
+size depends on the scale of `y`, so 0.19 is small on a plane
+that goes from -10 to 10 and would be huge on one that goes from
+-0.1 to 0.1. Its square root — the last column — is easier to
+read: how far the line is from the path on average. (Chapter 7
+introduced
+[the loss](n-gram-language-model.md#7-how-good-is-the-model-the-loss)
+for a language model; the number is computed differently there,
+the idea is the same.)
+
+The table shows the best loss of each run, which is what the
+figure keeps — see
+["When to stop, and which weights to keep"](#when-to-stop-and-which-weights-to-keep).
 
 ### How the figure trains
 
@@ -1748,27 +1776,42 @@ of ten, from 0.000001 to 0.01. On the Wave preset, 10,000 epochs:
 
 | Neurons | 0.00001 | 0.0001 | 0.001 | 0.01 |
 |--------:|--------:|-------:|------:|-----:|
-| 3       | 1.97    | 2.69   | 7.29  | the loss grew, epoch 2 |
-| 6       | 0.36    | 0.20   | 9.37  | the loss grew, epoch 2 |
+| 3       | 1.97    | 2.69   | 7.27  | the loss grew, epoch 2 |
+| 6       | 0.36    | 0.19   | 4.18  | the loss grew, epoch 2 |
 | 12      | 0.28    | 0.017  | the loss grew, epoch 50 | the loss grew, epoch 1 |
 | 50      | 0.021   | 0.0008 | the loss grew, epoch 2  | the loss grew, epoch 1 |
+| 100     | 0.0080  | 0.0009 | the loss grew, epoch 1  | the loss grew, epoch 1 |
+| 150     | 0.0046  | the loss grew, epoch 270 | the loss grew, epoch 1 | the loss grew, epoch 1 |
+| 200     | 0.0034  | 7.17   | the loss grew, epoch 1  | the loss grew, epoch 1 |
 
-0.0001 stayed finite on every path tried, from 1 to 50 neurons.
+0.0001 stayed finite on every path tried, from 1 to 100 neurons.
 0.001 still runs with a few neurons, though it jumps about and
 ends worse; from about a dozen neurons it blows up. A rate ten
-times smaller than the default is always safe, and about ten
-times slower. Real libraries do not leave this to the reader:
+times smaller than the default was safe at every width tried,
+and is about ten times slower.
+
+Above 100 neurons the default rate stops working. With 150 the
+loss grows on all three presets (Wave at epoch 270, Tent at
+epoch 14, Step at epoch 5,870). With 200 it grows at epoch 2 on
+the Tent and the Step; on the Wave it does not blow up, which is
+worse to look at: the steps throw most of the bends out of the
+path — 12 of 200 stay inside — and the run ends at 7.17, worse
+than 3 neurons do. The rate for 200 neurons is 0.00001: the
+Wave reaches 0.0034 in 10,000 epochs and 0.00009 in 100,000.
+More neurons, smaller step, more epochs — the price of width
+when nothing is scaled. Real libraries do not leave this to the reader:
 they scale the inputs and the starting numbers so that one rate
 suits many sizes. Here nothing is scaled, so that the effect can
 be seen.
 
-**The stop.** Training ends when the epochs run out, when Stop is
-pressed — Train turns into Stop while training runs — or earlier
-if the loss grows past a million. The figure says which.
+**The stop.** Five rules can end a run, and the figure says
+which one did. They have their own section:
+["When to stop, and which weights to keep"](#when-to-stop-and-which-weights-to-keep).
 
 **How long it takes.** The epochs slider goes from 10 to
 1,000,000, by a factor of ten. A million epochs take about ten
-seconds with 6 neurons and about a minute with 50. The page stays usable meanwhile: each frame trains for
+seconds with 6 neurons, about a minute with 50 and about six
+minutes with 200. The page stays usable meanwhile: each frame trains for
 at most 12 milliseconds, and the epoch counter shows how far it
 has got.
 
@@ -1789,6 +1832,130 @@ neurons are added, which is the point of this chapter, and it is
 slow: a million tries took 4 to 9 seconds of computing, the
 10,000 epochs about a tenth of a second. So the figure steps by
 direction.
+
+### When to stop, and which weights to keep
+
+**More epochs can give a worse result.** It is easy to assume
+that the loss only falls. It does not. One epoch updates the
+numbers once for every point, and each update looks at one point
+only: moving the line towards this point can move it away from
+another. So the loss *wobbles* — some epochs leave it a little
+higher than the one before. Measured on the presets, 100,000
+epochs each:
+
+| Path, neurons, rate | Epochs where the loss rose | Best loss, at epoch | Loss at the last epoch |
+|---------------------|---------------------------:|--------------------:|-----------------------:|
+| Wave, 6, 0.0001     | 10%                        | 0.194, 100,000      | 0.194                  |
+| Wave, 12, 0.0001    | 0.3%                       | 0.0125, 100,000     | 0.0125                 |
+| Tent, 3, 0.0001     | 47%                        | 0.0000081, 18,458   | 0.0000081              |
+| Tent, 8, 0.001      | 8%                         | 0.00058, 6,365      | 0.0014                 |
+| Wave, 6, 0.001      | 47%                        | 4.18, 40            | 9.33                   |
+
+With a small step the wobble is tiny and the last epoch is as
+good as the best one. With a step near the largest that still
+works — the last two rows — the loss can drift up for a long
+time: 6 neurons on the Wave at 0.001 were at their best after 40
+epochs and never came back to it in 100,000. On paths drawn by
+hand the loss rose in up to half of all epochs.
+
+This is not overfitting. Overfitting (chapter 9) is seen on data
+the model was not trained on, and this figure has no such data:
+it measures the loss on the very points it trains on. What is
+seen here is only the search stepping about.
+
+**Keep the best weights.** The remedy is simple. While training
+runs, the figure remembers the lowest loss seen so far and a copy
+of the numbers that gave it, and replaces both only when a lower
+loss comes. The readout shows the loss now, the best loss and the
+epoch it came at, and a dashed line on the plane draws the best
+numbers whenever the solid line is worse: the solid line wanders,
+the dashed one moves only when a better loss is found. When the run ends, the figure puts the best
+numbers back: the line, the table and the loss are those of the
+best epoch, the two lines become one, and the status line says
+which epoch they are from. Untick "keep the best weights of the
+run" to see the last epoch as it is, with the dashed best line
+beside it. A saved copy of the weights is called a *checkpoint*.
+
+Try it: Tent, 8 neurons, learning rate 0.001, 10,000 epochs. The
+last epoch has loss 0.023; the best, from epoch 6,365, has
+0.0006.
+
+**Early stopping.** If the loss has stopped improving, the rest
+of the epochs are wasted. *Early stopping* ends the run then.
+The obvious rule — stop at the first epoch whose loss is higher
+than the one before — does not survive the wobble: 3 neurons on
+the Wave would stop at epoch 2, with loss 12.4, when 2.7 is
+reached by epoch 1,700. The standard remedy is *patience*: stop
+only when the best loss has not improved for `P` epochs in a
+row. Where each patience stops a run, and the best loss it has
+by then (100,000 epochs allowed):
+
+| Path, neurons, rate | P = 1 | P = 10 | P = 100 | P = 1,000 | P = 10,000 | No early stopping |
+|---------------------|------:|-------:|--------:|----------:|-----------:|------------------:|
+| Wave, 3, 0.0001     | epoch 2: 12.4 | 1,678: 2.71 | 1,768: 2.71 | 2,668: 2.71 | never | 2.39 |
+| Wave, 6, 0.0001     | 4,122: 0.195 | 4,131: 0.195 | 4,221: 0.195 | 5,121: 0.195 | 30,916: 0.194 | 0.194 |
+| Wave, 12, 0.0001    | 8,715: 0.0176 | 36,289: 0.0132 | 36,379: 0.0132 | 37,279: 0.0132 | never | 0.0125 |
+| Step, 3, 0.001      | 203: 0.181 | 212: 0.181 | 658: 0.041 | 2,951: 0.031 | 20,364: 0.028 | 0.027 |
+| Tent, 8, 0.001      | 53: 0.456 | 62: 0.456 | 1,158: 0.052 | 2,058: 0.052 | 16,365: 0.00058 | 0.00058 |
+
+A small patience stops far too soon. A large one hardly ever
+stops. The figure uses `P = 1,000`: it cannot fire in the first
+1,000 epochs, and at the default learning rate it usually ends
+close to the best loss the full run reaches. It is still a guess
+about the future — the first row gives up at 2.71, and the loss
+would have started falling again some 5,000 epochs later; the
+last row gives up a hundred times above what 5,000 more epochs
+find. Early stopping trades some loss for a lot of time. With
+1,000 epochs or fewer on the slider it never fires.
+
+Real training does the same with one difference that matters: it
+watches the loss on held-out data
+([chapter 9's validation loss](n-gram-language-model.md#train-loss-and-validation-loss)),
+not on the training data, so the same rule also stops the run
+when overfitting begins.
+
+**Tolerance: stop when it is good enough.** The tolerance of
+chapters 11 and 12 is here too, as a slider that moves by a
+factor of ten, from 0.0001 to 10, and starts at "off": the run
+stops the moment the loss falls below it. A target is handy when
+you know what "good enough" is. But how low the loss can go
+depends on the path and on the number of neurons. On the Wave
+with tolerance 0.01, 50 neurons get there at epoch 2,475 and 20
+neurons at epoch 4,684; 3 neurons never do — after 100,000
+epochs they are at 2.39. With too few neurons the target is out
+of reach, and one of the other rules has to end the run. That is
+why real training rarely stops on a fixed loss value.
+
+**Tolerance and patience do not contradict each other.** They
+answer different questions, run side by side, and whichever
+triggers first ends the run:
+
+- tolerance asks "is it good enough?" and looks at the value of
+  the loss;
+- patience asks "is it still getting better?" and does not care
+  about the value at all.
+
+Patience is the safety net for a target that cannot be reached.
+Wave, 3 neurons, tolerance 0.01, 100,000 epochs: without early
+stopping the run uses all 100,000 epochs; with it, the run ends
+at epoch 2,668 with the loss stalled at 2.71, far above the
+target.
+
+All the rules, in the order the figure checks them after every
+epoch:
+
+| Rule | The question it answers | Stops when |
+|------|-------------------------|------------|
+| The loss grew | Is the step too large? | the loss passes 1,000,000 |
+| Tolerance | Is it good enough? | the loss falls below the tolerance |
+| Early stopping | Is it still getting better? | the best loss has not improved for 1,000 epochs |
+| Epochs ran out | Is the budget spent? | the chosen number of epochs is done |
+| Stop pressed | — | the reader says so; Train turns into Stop while training runs |
+
+When the loss grew, the figure goes back to the numbers of the
+epoch before the limit was passed and says the step was too
+large. In every other case it ends on the best weights of the
+run, unless that box is unticked.
 
 ### The limits
 
@@ -1850,12 +2017,42 @@ Working out each number's share of the error by going backwards
 from the output is called *backpropagation*. It is the next
 chapter.
 
-**Real LLMs.** The same building block, much wider and stacked:
-layers thousands of neurons wide, one after another, each layer's
-outputs being the next layer's inputs. The inputs are not one `x`
-but long lists of numbers, so the pieces are not segments of a
-line but flat patches in a space of many dimensions. The idea is
-unchanged: sums, bends, and another sum.
+**Real LLMs: is this the formula modern networks use?** Yes, as
+a building block. `y = c0 + c1*max(0, w1*x + b1) + … +
+cN*max(0, wN*x + bN)` is still inside every modern network,
+LLMs included. What changes is what stands around it:
+
+- *Many inputs.* `x` is a list of numbers, not one, so each
+  neuron has a weight for every number in the list, and `w*x`
+  becomes a sum over the list. The pieces are then not segments
+  of a line but flat patches in a space of many dimensions.
+- *Many outputs.* A whole row of output neurons instead of one,
+  so the result is a list too.
+- *Stacking.* That list is the input of the next such layer, and
+  so on, dozens of times. This is the "deep" in deep learning.
+- *The bend.* Often a smoothed ReLU such as GELU
+  ([chapter 13](#other-activation-functions)): the same idea,
+  with a rounded corner.
+
+None of these is introduced yet. They come one at a time in the
+next chapters — see ["What comes next"](#what-comes-next).
+
+The kind of network LLMs are built from is called a
+*transformer*. It is a stack of identical blocks, and each block
+has two halves. One half is exactly this chapter's piece: a
+layer of neurons with a bend, and a row of output neurons that
+add them up — two tables of weights with an activation between
+them. It is called the *feed-forward* part, or the MLP part
+(MLP, multilayer perceptron: layers of neurons one after
+another). In GPT-style models it holds roughly two thirds of
+each block's numbers. The other half this formula does not
+cover: *attention*, a different formula that lets the numbers of
+one [token](n-gram-language-model.md#4-tokens-and-the-vocabulary)
+be mixed with those of the other tokens in the text. Without it
+every token would be processed alone.
+
+The idea of this chapter is unchanged in all of it: sums, bends,
+and another sum.
 
 ## What comes next
 
@@ -1872,13 +2069,26 @@ The next chapter explains that rule:
   step — the rule
   ["What is still missing"](#what-is-still-missing) left open.
 
-After that comes the machinery that does the same for many
-neurons and many inputs. Three new things, each with its purpose,
-built in the order of the tasks:
+That is chapter 15: still one `x` and one hidden layer. Then the
+network grows towards the real thing, one change per chapter:
+
+- **Chapter 16, more layers** — the outputs of one layer become
+  the inputs of the next. Still one `x` and one `y`, so the
+  result can still be drawn on the plane.
+- **Chapter 17, many inputs and many outputs** — `x` and `y`
+  become lists of numbers, and the weights of a layer become a
+  table.
+- **After that, the MLP language model** — a network of such
+  layers that predicts the next token.
+
+Along the way comes the machinery that makes this manageable.
+Three new things, each with its purpose, built in the order of
+the tasks:
 
 1. **A tensor** — a type that holds many numbers at once, in a
    row or a grid, so that the weights of a whole layer are one
-   object and not hundreds of loose variables
+   object and not hundreds of loose variables. It enters with
+   the weight tables of chapter 17
    ([task-0003](../tasks/task-0003.md)).
 2. **Autograd** (automatic gradients) — a tool that works out the
    direction of the step for every number in any formula, so that

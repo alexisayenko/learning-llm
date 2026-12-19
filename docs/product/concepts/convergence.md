@@ -44,5 +44,5 @@ The loss of a large model almost never goes fully flat — it
 keeps creeping down very slowly. So "converged" is a judgment:
 the gain is no longer worth the cost. Training watches the loss
 on a [validation set](validation-set.md) and stops when it no
-longer improves (*early stopping*), or simply runs for a number
+longer improves ([early stopping](early-stopping.md)), or simply runs for a number
 of steps fixed in advance.

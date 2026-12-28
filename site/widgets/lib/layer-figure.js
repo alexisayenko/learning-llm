@@ -353,7 +353,7 @@ export function loadSeries(source, window = null, scale = null) {
 const countsText = (neurons, points) => `${count(3 * neurons + 1)} numbers and ${count(neurons)} ${neurons === 1 ? 'bend' : 'bends'} for ${count(points)} ${points === 1 ? 'point' : 'points'} of the path.`;
 const memorises = (neurons, points) => points >= 2 && neurons + 2 >= points;
 
-export function layerFigure({ name, presets = {}, datasets = {}, ranges = [], start, startRange, defaults, clear = true, parts = true, equation = true, texts }) {
+export function layerFigure({ name, presets = {}, datasets = {}, ranges = [], start, startRange, defaults, parts = true, equation = true, texts }) {
   const dated = Object.keys(datasets).length > 0;
   const lastX = dated ? dataEnd : xLimit;
   const lastColumn = dated ? dataColumns - 1 : columns - 1;
@@ -389,14 +389,16 @@ export function layerFigure({ name, presets = {}, datasets = {}, ranges = [], st
     return `${money(frame, error)}${mean > 0 ? ` (${num((100 * error) / mean, 1)}%)` : ''}`;
   };
   const lineOf = (g, layer, to = lastX) => layerPath(g, layer, -xLimit, to);
+  const unitsNote = (frame) => `Inside the layer the numbers are plane units, not dates and prices: x = −${xLimit} is ${dateOf(frame.from)} and x = ${dataEnd} is ${dateOf(frame.to)}; y = 0 is ${money(frame, frame.mid)} and one unit of y is ${money(frame, frame.step)}.`;
   const frameNote = (frame) => {
+    if (frame.hand) return `The path is drawn by hand on the dates and prices of ${frame.label}, ${dateOf(frame.from)} to ${dateOf(frame.to)}; it is not the closes of anything. It has one point per column of the plane, ${dataColumns} at most. ${unitsNote(frame)}`;
     const days = (frame.to - frame.from) / (dataColumns - 1);
     const per = frame.rows / dataColumns;
     const cut = `${frame.rows < frame.all ? `${count(frame.rows)} of ${count(frame.all)} closes` : `all ${count(frame.rows)} closes`}${frame.later ? `, and after them ${count(frame.later)} later closes that the layer is never shown` : ''}`;
     const dropped = per > 1.05 ? `about ${num(per, 1)} closes for each point. The closes between two points are left out, not averaged, so the peaks and dips between them are lost` : 'about as many points as closes';
-    return `Dates and prices are those of ${frame.label}${frame.origin ? `, source: ${frame.origin}` : ''}: ${cut}, ${dateOf(frame.from)} to ${dateOf(frame.to)}, lowest ${money(frame, frame.low)}, highest ${money(frame, frame.high)}. The path is ${dataColumns} points resampled from them, one point per about ${num(days, 1)} days, each read off the straight line between the two nearest closes — ${dropped}. Inside the layer the numbers are plane units, not dates and prices: x = −${xLimit} is ${dateOf(frame.from)} and x = ${dataEnd} is ${dateOf(frame.to)}; y = 0 is ${money(frame, frame.mid)} and one unit of y is ${money(frame, frame.step)}.`;
+    return `Dates and prices are those of ${frame.label}${frame.origin ? `, source: ${frame.origin}` : ''}: ${cut}, ${dateOf(frame.from)} to ${dateOf(frame.to)}, lowest ${money(frame, frame.low)}, highest ${money(frame, frame.high)}. The path is ${dataColumns} points resampled from them, one point per about ${num(days, 1)} days, each read off the straight line between the two nearest closes — ${dropped}. ${unitsNote(frame)}`;
   };
-  const titleOf = (frame) => `${frame.title} · daily closes, ${dateOf(frame.from)} to ${dateOf(frame.to)}`;
+  const titleOf = (frame) => `${frame.hand ? `Free draw on the axes of ${frame.label}` : `${frame.title} · daily closes`}, ${dateOf(frame.from)} to ${dateOf(frame.to)}`;
   const cursorTexts = (frame, path, layer, column, pointerY) => {
     const x = columnX(column);
     const line = priceAt(frame, predict(layer, x));
@@ -413,6 +415,7 @@ export function layerFigure({ name, presets = {}, datasets = {}, ranges = [], st
   const coneOf = (g, frame) => (frame.spread ? coneMarks(frame, g, id('cone-mask')) : '');
   const wasText = (frame, path, column) => (path[column] === null ? '' : ` The price there was ${money(frame, priceAt(frame, path[column]))}.`);
   const coneText = (frame, layer, path, column, edge) => {
+    if (frame.hand) return 'No cone: the path is drawn by hand, so there are no daily moves to build it from.';
     if (!frame.spread) return 'No cone: the closes are too few or do not move.';
     const x = columnX(column);
     const daily = `one day's move has a standard deviation of ${num(100 * frame.spread.sigma, 2)}% in the ${count(frame.spread.closes)} closes it is measured on`;
@@ -451,7 +454,8 @@ export function layerFigure({ name, presets = {}, datasets = {}, ranges = [], st
     const buttons = [
       ...Object.entries(datasets).map(([key, { label }]) => `<button type="button" data-preset="${key}" aria-pressed="${key === start}">${label}</button>`),
       ...Object.entries(presets).map(([key, { label }]) => `<button type="button" data-preset="${key}">${label}</button>`),
-      clear ? `<button type="button" id="${id('clear')}">Clear</button>` : '',
+      dated ? `<button type="button" id="${id('draw')}" aria-pressed="false">Free draw</button>` : '',
+      `<button type="button" id="${id('clear')}">Clear</button>`,
       `<button type="button" id="${id('export')}" aria-label="Export the path as a file">Export</button>`,
       `<button type="button" id="${id('import')}" aria-label="Import a path from a file">Import</button>`,
     ].filter(Boolean);
@@ -969,10 +973,15 @@ ${row('a straight line through the training part', lineThrough(points))}
       const sameWindow = (a, b) => (a === null || b === null ? a === b : Math.abs(a.from - b.from) < 1.5 && Math.abs(a.to - b.to) < 1.5);
       const press = () => {
         const pressed = ranges.find(({ years }) => (years ? shownWindow !== null && sameWindow(yearsWindow(source.series, years, shownWindow.to, dataColumns), shownWindow) : shownWindow === null));
-        for (const button of figure.querySelectorAll('[data-preset][aria-pressed]')) button.setAttribute('aria-pressed', button.dataset.preset === source.key);
+        const hand = Boolean(frame.hand);
+        for (const button of figure.querySelectorAll('[data-preset][aria-pressed]')) button.setAttribute('aria-pressed', !hand && button.dataset.preset === source.key);
+        find('draw').setAttribute('aria-pressed', hand);
         for (const button of figure.querySelectorAll('[data-range]')) button.setAttribute('aria-pressed', button.dataset.range === pressed?.key);
-        svg.classList.toggle('pannable', shownWindow !== null);
-        find('hint').textContent = shownWindow ? 'wheel: zoom · drag: pan' : 'wheel: zoom · every close is shown, so there is nothing to pan';
+        svg.classList.toggle('pannable', !hand && shownWindow !== null);
+        svg.classList.toggle('drawing', hand);
+        figure.querySelector('.cone-legend:not(.ensemble-legend)').hidden = hand;
+        if (hand) find('hint').textContent = 'drag: draw · pan and zoom are off';
+        else find('hint').textContent = shownWindow ? 'wheel: zoom · drag: pan' : 'wheel: zoom · every close is shown, so there is nothing to pan';
       };
       const shown = () => (frame.rows < frame.all ? `${count(frame.rows)} of ${count(frame.all)} closes of ${frame.label}` : `all ${count(frame.rows)} closes of ${frame.label}`);
       const showSeries = (nextSource, nextWindow, lead = '') => {
@@ -1057,7 +1066,10 @@ ${row('a straight line through the training part', lineThrough(points))}
 
       for (const button of figure.querySelectorAll('[data-preset]')) {
         button.addEventListener('click', () => {
-          if (dated) return showSeries(sourceOf(button.dataset.preset), windowIn(sourceOf(button.dataset.preset).series));
+          if (dated) {
+            const chosenSource = sourceOf(button.dataset.preset);
+            return showSeries(chosenSource, frame.hand && chosenSource === source ? shownWindow : windowIn(chosenSource.series));
+          }
           const next = load(button.dataset.preset);
           setPath(next.path, next.frame);
         });
@@ -1069,7 +1081,22 @@ ${row('a straight line through the training part', lineThrough(points))}
         find('split').addEventListener('input', () => setSplit(Number(find('split').value)));
         for (const button of figure.querySelectorAll('[data-hold]')) button.addEventListener('click', () => setSplit(holdTargets()[button.dataset.hold]));
       }
-      find('clear')?.addEventListener('click', () => setPath(path.map(() => null)));
+      const startDrawing = () => {
+        if (gesture) settle();
+        if (frame.hand) return;
+        dropEnsemble();
+        setPath(path.map((y, column) => (column > lastColumn ? null : y)), { ...frame, series: [], later: 0, last: frame.to, hand: true });
+        press();
+      };
+      find('draw')?.addEventListener('click', () => {
+        if (frame.hand) return showSeries(source, shownWindow);
+        startDrawing();
+        if (!frameId) status.textContent = `Free draw: drag on the plot to draw over the path, or press Clear to start from nothing. Then press Train. Press ${source.label} or Free draw again to bring the prices back.`;
+      });
+      find('clear').addEventListener('click', () => {
+        if (dated) startDrawing();
+        setPath(path.map(() => null));
+      });
 
       const save = (text, type, fileName) => {
         const link = document.createElement('a');
@@ -1165,7 +1192,8 @@ ${row('a straight line through the training part', lineThrough(points))}
 
       const sketch = (event) => {
         const column = Math.min(lastColumn, locate(event).column);
-        const { value } = locate(event);
+        let { value } = locate(event);
+        if (dated) value = Math.max(frame.view.low, Math.min(frame.view.high, value));
         const next = [...path];
         const from = lastSketch ?? { column, value };
         const span = Math.abs(column - from.column);
@@ -1182,11 +1210,26 @@ ${row('a straight line through the training part', lineThrough(points))}
         cursor = { column, y: value };
       };
 
+      const startStroke = (event) => {
+        event.preventDefault();
+        svg.setPointerCapture(event.pointerId);
+        lastSketch = null;
+        sketch(event);
+      };
+      const stroke = (event) => {
+        if (svg.hasPointerCapture(event.pointerId)) sketch(event);
+      };
+
       if (dated) {
         svg.addEventListener('pointerdown', (event) => {
           point(event);
           drawCursor();
-          if (event.button !== 0 || !locate(event).inside) return;
+          if (event.button !== 0) return;
+          if (frame.hand) {
+            dropEnsemble();
+            return startStroke(event);
+          }
+          if (!locate(event).inside) return;
           event.preventDefault();
           svg.focus({ preventScroll: true });
           svg.setPointerCapture(event.pointerId);
@@ -1195,6 +1238,7 @@ ${row('a straight line through the training part', lineThrough(points))}
         svg.addEventListener('pointermove', (event) => {
           if (!drag) {
             point(event);
+            if (frame.hand) stroke(event);
             return drawCursor();
           }
           const shift = (drag.x - event.clientX) * drag.perPixel;
@@ -1213,7 +1257,7 @@ ${row('a straight line through the training part', lineThrough(points))}
         svg.addEventListener('pointercancel', drop);
         svg.addEventListener('wheel', (event) => {
           const { x, inside } = locate(event);
-          if (!inside || drag) return;
+          if (!inside || drag || frame.hand) return;
           event.preventDefault();
           const lines = event.deltaMode === 1 ? 30 : 1;
           if (!event.ctrlKey && Math.abs(event.deltaX) > Math.abs(event.deltaY)) pan(event.deltaX * lines * daysPerPixel());
@@ -1224,6 +1268,7 @@ ${row('a straight line through the training part', lineThrough(points))}
         const zooms = { '+': 0.8, '=': 0.8, '-': 1.25, _: 1.25 };
         const pans = { ArrowLeft: -1, ArrowRight: 1 };
         svg.addEventListener('keydown', (event) => {
+          if (frame.hand && !Object.hasOwn(moves, event.key)) return;
           if (Object.hasOwn(pans, event.key)) {
             const { from, to } = shownNow();
             pan(pans[event.key] * (to - from) * (event.shiftKey ? 0.25 : 0.05));
@@ -1239,15 +1284,8 @@ ${row('a straight line through the training part', lineThrough(points))}
           settleSoon();
         });
       } else {
-        svg.addEventListener('pointerdown', (event) => {
-          event.preventDefault();
-          svg.setPointerCapture(event.pointerId);
-          lastSketch = null;
-          sketch(event);
-        });
-        svg.addEventListener('pointermove', (event) => {
-          if (svg.hasPointerCapture(event.pointerId)) sketch(event);
-        });
+        svg.addEventListener('pointerdown', startStroke);
+        svg.addEventListener('pointermove', stroke);
       }
 
       for (const input of Object.values(inputs)) input.dispatchEvent(new Event('input'));

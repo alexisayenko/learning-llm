@@ -19,7 +19,7 @@ of
 [chapter 14](../../docs/journal/neural-network.md#from-one-hinge-to-many),
 `y = c0 + c1*max(0, w1*x + b1) + … + cN*max(0, wN*x + bN)`.
 
-The pointer only reads the chart. Drag the plot to pan through
+The pointer reads the chart. Drag the plot to pan through
 the share's history; the wheel zooms the time scale around the
 date under the pointer (hint under the plot: "wheel: zoom · drag:
 pan"). The buttons 1Y, 3Y, 5Y and Max are shortcuts for the
@@ -27,6 +27,12 @@ length of the window. The layer always gets 89 points, so a
 longer window is a coarser picture — the line under the chart
 says how many closes stand behind them. Each time the window
 changes the layer starts again from a flat line.
+
+"Free draw" turns dragging into drawing, as in chapter 14: draw
+your own path on the same dates and prices, or press "Clear" and
+start from nothing, then "Train". "Reset" sets the layer back to
+a flat line. A ticker button or a range button brings the real
+prices back.
 
 Daily closing prices, source: stooq.com.
 

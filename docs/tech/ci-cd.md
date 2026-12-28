@@ -73,7 +73,9 @@ ensemble's shading are small greyscale images used as SVG masks;
 `./lib/png.js` writes them by hand, so the build needs no canvas.
 The ensemble, the backtest split and the pan and zoom gestures
 are in `layer-figure.js` and are switched on by a dataset: the
-chapter 14 figure has none of them and keeps its drawing. The layer
+chapter 14 figure has none of them and keeps its drawing. The
+chart page shares that drawing behind its "Free draw" button,
+which turns pan and zoom off while it is on. The layer
 figure draws on the square plane of `plane.js` by default; the
 chart page gives it a plane whose `viewBox` is the pixel size of
 the plot, recomputed when the plot is resized, so strokes and

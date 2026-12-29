@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   addInput, addNeuron, connect, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
-  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, WIRE_LENGTH, mountTabs, mountSine, sinePoints,
+  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, WIRE_LENGTH, mountTabs,
 } from "../web/assets/nn-designer.js";
 
 test("a new neuron has two inputs on the left edge and one output on the right edge", () => {
@@ -301,7 +301,7 @@ test("clicking a tab shows its panel and hides the other", () => {
 test("the theory is a list of sections numbered by CSS, and its table and graph follow y = 2x + 1", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
-  assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency", "Nonlinear dependencies"]);
+  assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency"]);
   const row = (name) => [...theory.match(new RegExp(`<th scope="row">${name}</th>(.*)</tr>`))[1].matchAll(/<td>(\d+)</g)].map((m) => Number(m[1]));
   assert.deepEqual(row("x"), [0, 1, 2, 3]);
   assert.deepEqual(row("y"), row("x").map((x) => 2 * x + 1));
@@ -311,44 +311,4 @@ test("the theory is a list of sections numbered by CSS, and its table and graph 
   const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
   assert.match(css, /counter-increment: nn-section/);
   assert.match(css, /content: counter\(nn-section\)/);
-});
-
-test("the straight pieces start and end on the sine and get closer to it as their number grows", () => {
-  const sine = (x) => 110 - 90 * Math.sin((2 * Math.PI * (x - 20)) / 600);
-  const worst = (segments) => {
-    const points = sinePoints(segments);
-    assert.equal(points.length, segments + 1);
-    for (const [x, y] of points) assert.ok(Math.abs(y - sine(x)) < 1e-9);
-    const gaps = points.slice(1).flatMap(([x2, y2], i) => {
-      const [x1, y1] = points[i];
-      return [0.25, 0.5, 0.75].map((t) => Math.abs(y1 + (y2 - y1) * t - sine(x1 + (x2 - x1) * t)));
-    });
-    return Math.max(...gaps);
-  };
-  assert.ok(worst(4) > worst(8) && worst(8) > worst(16) && worst(16) > worst(32));
-  assert.ok(worst(32) < 1);
-});
-
-test("the slider redraws the pieces over the sine, from 2 to 32 with 4 at the start", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
-  assert.match(page, /id="nn-segments" min="2" max="32" step="1" value="4"/);
-  const element = () => {
-    const attributes = {};
-    return { attributes, setAttribute: (name, value) => (attributes[name] = value) };
-  };
-  const slider = { value: "4", addEventListener: (_, listener) => (slider.move = listener) };
-  const [output, smooth, pieces] = [{}, element(), element()];
-  mountSine({ slider, output, smooth, pieces });
-  assert.equal(pieces.attributes.d.split("L").length, 5);
-  slider.value = "32";
-  slider.move();
-  assert.equal(pieces.attributes.d.split("L").length, 33);
-  assert.equal(output.textContent, "32");
-});
-
-test("section 3 ends with the highlighted takeaway and its limits", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
-  const section = page.slice(page.indexOf("<h2>Nonlinear dependencies</h2>"), page.indexOf("<script"));
-  assert.match(section, /<p class="nn-takeaway">On a finite interval, any continuous graph can be approximated as closely as you like by a chain of straight segments\.<\/p>\s*<p>A jump cannot be reproduced exactly, and beyond the ends of the interval the chain just goes straight on\.<\/p>\s*<\/section>/);
-  assert.match(readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8"), /\.nn-takeaway \{[^}]*border-left/);
 });

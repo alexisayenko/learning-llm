@@ -517,32 +517,7 @@ export function mountTabs(tablist) {
   }
 }
 
-// One period of the sine, cut into equal segments, in the coordinates of its figure.
-export function sinePoints(segments) {
-  return Array.from({ length: segments + 1 }, (_, i) => [20 + (600 * i) / segments, 110 - 90 * Math.sin((2 * Math.PI * i) / segments)]);
-}
-
-export function mountSine({ slider, output, smooth, pieces }) {
-  const path = (segments) => `M${sinePoints(segments).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
-  const draw = () => {
-    output.textContent = slider.value;
-    pieces.setAttribute("d", path(Number(slider.value)));
-  };
-  smooth.setAttribute("d", path(200));
-  slider.addEventListener("input", draw);
-  draw();
-}
-
 if (typeof document !== "undefined") {
-  const slider = document.getElementById("nn-segments");
-  if (slider) {
-    mountSine({
-      slider,
-      output: document.querySelector('output[for="nn-segments"]'),
-      smooth: document.querySelector(".nn-smooth"),
-      pieces: document.querySelector(".nn-pieces"),
-    });
-  }
   const tablist = document.querySelector(".nn-tabs");
   if (tablist) mountTabs(tablist);
   const canvas = document.getElementById("nn-canvas");

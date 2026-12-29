@@ -157,23 +157,6 @@ styles: [nn-designer.css]
     <text x="250" y="174">x</text><text x="30" y="14">y</text>
   </svg>
 </section>
-<section>
-  <h2>Nonlinear dependencies</h2>
-  <p>Often the dependency is not a straight line. An example is the sine wave, smooth and winding.</p>
-  <p>It can still be built from straight pieces. The pieces are angular, but the more of them there are, the smoother the graph and the closer the prediction. This is called piecewise linear approximation.</p>
-  <p>With ReLU neurons standing side by side and added up, each bend takes one neuron.</p>
-  <div class="nn-row nn-segments">
-    <span class="nn-name"><label for="nn-segments">Segments</label> = <output for="nn-segments">4</output></span>
-    <input type="range" id="nn-segments" min="2" max="32" step="1" value="4">
-  </div>
-  <svg class="nn-sine" viewBox="0 0 640 220" role="img" aria-label="One period of the sine wave with a line of straight segments on top of it">
-    <path class="nn-axis" d="M20 10V210M20 110H630"/>
-    <path class="nn-smooth"/>
-    <path class="nn-graph nn-pieces"/>
-  </svg>
-  <p class="nn-takeaway">On a finite interval, any continuous graph can be approximated as closely as you like by a chain of straight segments.</p>
-  <p>A jump cannot be reproduced exactly, and beyond the ends of the interval the chain just goes straight on.</p>
-</section>
 </div>
 
 <script type="module" src="/assets/nn-designer.js?v={{ buildId }}"></script>

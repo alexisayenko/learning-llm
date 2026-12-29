@@ -28,8 +28,9 @@ function layoutPorts(node) {
 const inputPort = (node, number, value, weight) => ({ id: `${node.id}-in${number}`, kind: "in", value, weight });
 
 // A node is one neuron. Each weight belongs to its input port, the bias to the neuron itself.
+// The target is the expected answer for the current inputs: data, not something the neuron has.
 export function createNode(id, x, y) {
-  const node = { id, x, y, bias: -1, activation: "relu", ports: [] };
+  const node = { id, x, y, bias: -1, activation: "relu", target: 1, ports: [] };
   node.ports.push(inputPort(node, 1, 2, 1.5), inputPort(node, 2, 1, -0.5), { id: `${id}-out`, kind: "out" });
   layoutPorts(node);
   return node;
@@ -51,7 +52,9 @@ export function removeInput(node) {
 
 export function evaluate(node) {
   const s = inputs(node).reduce((sum, p) => sum + p.weight * p.value, node.bias);
-  return { s, y: activations[node.activation](s) };
+  const yHat = activations[node.activation](s);
+  const error = yHat - node.target;
+  return { s, yHat, error, loss: error ** 2 };
 }
 
 export function format(number, decimals = 2) {
@@ -59,22 +62,28 @@ export function format(number, decimals = 2) {
   return number < 0 && Number(text) !== 0 ? `−${text}` : text;
 }
 
-const resultText = (node, y) => (node.activation === "sigmoid" ? format(y, 3) : format(y));
+const resultText = (node, value) => format(value, node.activation === "sigmoid" ? 3 : 2);
 
-// The two lines under the drawing: the sum, then the activation, with the current numbers.
+// The lines under the drawing: the sum, the activation, the error and the loss, with the current numbers.
 // Each line is a list of pieces; the kind marks a weight or the bias, so they can be coloured.
 export function formula(node) {
   const factor = (n) => (n < 0 ? `(${format(n)})` : format(n));
   const piece = (text, kind) => ({ text, kind });
   const terms = inputs(node).flatMap((p, i) => [piece(i ? " + " : ""), piece(factor(p.weight), "w"), piece(` · ${factor(p.value)}`)]);
   const bias = `${node.bias < 0 ? "−" : "+"} ${format(Math.abs(node.bias))}`;
-  const { s, y } = evaluate(node);
+  const { s, yHat, error, loss } = evaluate(node);
   const activation = {
-    none: `y = S = ${format(y)}`,
-    relu: `y = max(0, ${format(s)}) = ${format(y)}`,
-    sigmoid: `y = 1 / (1 + e^(${format(-s)})) ≈ ${format(y, 3)}`,
+    none: `ŷ = S = ${format(yHat)}`,
+    relu: `ŷ = max(0, ${format(s)}) = ${format(yHat)}`,
+    sigmoid: `ŷ = 1 / (1 + e^(${format(-s)})) ≈ ${format(yHat, 3)}`,
   }[node.activation];
-  return [[piece("S = "), ...terms, piece(" "), piece(bias, "b"), piece(` = ${format(s)}`)], [piece(activation)]];
+  const rounded = node.activation === "sigmoid";
+  const shown = resultText(node, error);
+  const errorLine = `error = ŷ − y ${rounded ? "≈" : "="} ${resultText(node, yHat)} − ${factor(node.target)} = ${shown}`;
+  const squared = shown.startsWith("−") ? `(${shown})` : shown;
+  const lossLine = `loss = (ŷ − y)² ${rounded ? "≈" : "="} ${squared}² = ${format(loss, 4)}`;
+  const sum = [piece("S = "), ...terms, piece(" "), piece(bias, "b"), piece(` = ${format(s)}`)];
+  return [sum, [piece(activation)], [piece(errorLine)], [piece(lossLine)]];
 }
 
 // Keeps the whole drawing, lines included, inside a canvas of the given size.
@@ -93,6 +102,7 @@ export function parameters(node) {
     { key: `x${i + 1}`, label: `x${subscript(i + 1)}`, target: port, prop: "value", limit: 5, kind: "x" },
     { key: `w${i + 1}`, label: `w${subscript(i + 1)}`, target: port, prop: "weight", limit: 3, kind: "w", learned: true },
   ]);
+  list.push({ key: "y", label: "y", target: node, prop: "target", limit: 10, kind: "y" });
   list.push({ key: "b", label: "b", target: node, prop: "bias", limit: 5, kind: "b", learned: true });
   return list;
 }
@@ -109,7 +119,7 @@ const text = (x, y, content, className = "nn-label") => svgElement("text", { cla
 const activationNames = { none: "none", relu: "ReLU", sigmoid: "Sigmoid" };
 
 function drawing(node) {
-  const { y } = evaluate(node);
+  const { yHat } = evaluate(node);
   const list = inputs(node);
   const { width, height } = nodeSize(node);
   const middle = height / 2;
@@ -119,7 +129,7 @@ function drawing(node) {
     svgElement("path", { class: "nn-wire", d: `${arrows}M${width} ${middle}h${WIRE_LENGTH}${head}` }),
     svgElement("rect", { class: "nn-body", width, height, rx: 14 }),
     text(width / 2, middle + 5, `f: ${activationNames[node.activation]}`),
-    text(width + WIRE_LENGTH / 2, middle - 7, `y = ${resultText(node, y)}`),
+    text(width + WIRE_LENGTH / 2, middle - 7, `ŷ = ${resultText(node, yHat)}`),
   ];
   list.forEach((port, i) => parts.push(text(-WIRE_LENGTH / 2 - 4, port.y - 5, `x${subscript(i + 1)} = ${format(port.value)}`)));
   // Learned parameters hang below the box as lines ending in a knob, the bias last.

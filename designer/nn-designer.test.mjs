@@ -15,7 +15,7 @@ test("inputs can be added and removed, between one and ten", () => {
   const node = createNode("a", 0, 0);
   for (let i = 0; i < 20; i++) addInput(node);
   assert.equal(inputs(node).length, MAX_INPUTS);
-  assert.deepEqual(parameters(node).map((p) => p.label).slice(-3), ["x₁₀", "w₁₀", "b"]);
+  assert.deepEqual(parameters(node).map((p) => p.label).slice(-3), ["w₁₀", "y", "b"]);
   for (let i = 0; i < 20; i++) removeInput(node);
   assert.deepEqual(inputs(node).map((p) => [p.value, p.weight, p.y]), [[2, 1.5, nodeSize(node).height / 2]]);
   assert.equal(node.ports.at(-1).kind, "out");
@@ -52,17 +52,31 @@ const neuron = (pairs, bias, activation = "none") => {
 
 test("a neuron applies its activation to the weighted sum plus b", () => {
   const pairs = [[1.5, 2], [-0.5, 1], [2, -3]];
-  assert.deepEqual(evaluate(neuron(pairs, 1)), { s: -2.5, y: -2.5 });
-  assert.deepEqual(evaluate(neuron(pairs, 1, "relu")), { s: -2.5, y: 0 });
-  assert.equal(evaluate(neuron([[1, 0]], 0, "sigmoid")).y, 0.5);
+  assert.deepEqual(evaluate(neuron(pairs, 1)), { s: -2.5, yHat: -2.5, error: -3.5, loss: 12.25 });
+  assert.deepEqual(evaluate(neuron(pairs, 1, "relu")), { s: -2.5, yHat: 0, error: -1, loss: 1 });
+  assert.equal(evaluate(neuron([[1, 0]], 0, "sigmoid")).yHat, 0.5);
 });
 
 const lines = (node) => formula(node).map((line) => line.map((piece) => piece.text).join(""));
 
 test("the formula shows every term with the current numbers", () => {
-  assert.deepEqual(lines(neuron([[1.5, 2], [-0.5, 1]], -1)), ["S = 1.5 · 2.0 + (−0.5) · 1.0 − 1.0 = 1.5", "y = S = 1.5"]);
-  assert.deepEqual(lines(neuron([[1.5, -2]], 0.5, "relu")), ["S = 1.5 · (−2.0) + 0.5 = −2.5", "y = max(0, −2.5) = 0.0"]);
-  assert.equal(lines(neuron([[1.5, 2]], -1, "sigmoid"))[1], "y = 1 / (1 + e^(−2.0)) ≈ 0.881");
+  assert.deepEqual(lines(neuron([[1.5, 2], [-0.5, 1]], -1)), [
+    "S = 1.5 · 2.0 + (−0.5) · 1.0 − 1.0 = 1.5",
+    "ŷ = S = 1.5",
+    "error = ŷ − y = 1.5 − 1.0 = 0.5",
+    "loss = (ŷ − y)² = 0.5² = 0.25",
+  ]);
+  assert.deepEqual(lines(neuron([[1.5, -2]], 0.5, "relu")), [
+    "S = 1.5 · (−2.0) + 0.5 = −2.5",
+    "ŷ = max(0, −2.5) = 0.0",
+    "error = ŷ − y = 0.0 − 1.0 = −1.0",
+    "loss = (ŷ − y)² = (−1.0)² = 1.0",
+  ]);
+  assert.deepEqual(lines(neuron([[1.5, 2]], -1, "sigmoid")).slice(1), [
+    "ŷ = 1 / (1 + e^(−2.0)) ≈ 0.881",
+    "error = ŷ − y ≈ 0.881 − 1.0 = −0.119",
+    "loss = (ŷ − y)² ≈ (−0.119)² = 0.0142",
+  ]);
 });
 
 test("the formula marks the weights and the bias", () => {
@@ -96,4 +110,12 @@ test("every weight and the bias of the reference model end in a knob", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const knobs = [...page.matchAll(/class="nn-tail nn-knob nn-(w|b)"/g)].map((m) => m[1]);
   assert.deepEqual(knobs, ["w", "w", "w", "b"]);
+});
+
+test("the target is data set by hand, and a negative one is bracketed in the error", () => {
+  const node = createNode("a", 0, 0);
+  const target = parameters(node).find((p) => p.key === "y");
+  assert.deepEqual([target.prop, Boolean(target.learned), node[target.prop]], ["target", false, 1]);
+  node.target = -1;
+  assert.equal(lines(node)[2], "error = ŷ − y = 1.5 − (−1.0) = 2.5");
 });

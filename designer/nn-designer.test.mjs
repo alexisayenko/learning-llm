@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   addInput, addNeuron, connect, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
-  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, WIRE_LENGTH, mountTabs,
+  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, WIRE_LENGTH, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
 } from "../web/assets/nn-designer.js";
 
 test("a new neuron has two inputs on the left edge and one output on the right edge", () => {
@@ -314,4 +314,81 @@ test("the theory points say one output per input, equal steps, and approximation
   assert.match(theory, /<h2>Linear dependency<\/h2>\s*<p>The simplest relationship is the linear one: equal steps in x give equal steps in y\.<\/p>\s*<\/section>/);
   assert.match(theory, /<section>\s*<h2>Approximation<\/h2>\s*<p>On a finite interval, any continuous function \(curve\) can be approximated as closely as you like by a chain of straight segments, a polygonal chain\.<\/p>\s*<\/section>/);
   assert.match(theory, /<section>\s*<h2>Neuron<\/h2>\s*<p>A neuron with one input is a composition of a linear function \(a straight line on a plane\) and a function that adds nonlinearity\. That second function is called the neuron's activation function\.<\/p>\s*<\/section>\s*<\/div>/);
+});
+
+// Two ReLU neurons in series with one input each: w1 = 1, b1 = 0, w2 = −1, b2 = 2.
+function series() {
+  const net = createNetwork();
+  const [first, second] = [addNeuron(net), addNeuron(net)];
+  for (const node of [first, second]) removeInput(node);
+  connect(net, first, inputs(second)[0]);
+  Object.assign(inputs(first)[0], { value: 1, weight: 1 });
+  first.bias = 0;
+  inputs(second)[0].weight = -1;
+  second.bias = 2;
+  return { net, first, second };
+}
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
+
+test("the graph of a neuron is its output against its input, the network's is ŷ against x", () => {
+  const { net, first, second } = series();
+  const one = neuronGraph(net, first);
+  const two = neuronGraph(net, second);
+  const whole = networkGraph(net, first);
+  assert.deepEqual([one.xName, one.yName, two.xName, two.yName, whole.xName, whole.yName], ["x₁", "a", "a", "ŷ", "x₁", "ŷ"]);
+  assert.deepEqual([one.points[0][0], one.points.at(-1)[0]], [-GRAPH_LIMIT, GRAPH_LIMIT]);
+  for (const [x, y] of one.points) near(y, Math.max(0, x));
+  for (const [x, y] of two.points) near(y, Math.max(0, 2 - x));
+  for (const [x, y] of whole.points) near(y, Math.max(0, 2 - Math.max(0, x)));
+  assert.deepEqual([one.dot, two.dot, whole.dot], [[1, 1], [1, 1], [1, 1]]);
+  // Probing changes nothing.
+  assert.equal(inputs(first)[0].value, 1);
+  assert.equal(evaluate(net, second).yHat, 1);
+  second.bias = 3;
+  near(networkGraph(net, first).points[0][1], 3);
+});
+
+test("the network graph marks where the selected neuron is at work and where it bends", () => {
+  const { net, first, second } = series();
+  const ofFirst = networkGraph(net, first);
+  assert.equal(ofFirst.marks.length, 1);
+  near(ofFirst.marks[0][0], 0);
+  assert.equal(ofFirst.active.length, 1);
+  near(ofFirst.active[0][0][0], 0);
+  near(ofFirst.active[0].at(-1)[0], 5);
+  const ofSecond = networkGraph(net, second);
+  near(ofSecond.marks[0][0], 2);
+  near(ofSecond.active[0][0][0], -5);
+  near(ofSecond.active[0].at(-1)[0], 2);
+  assert.match(ofSecond.note, /bend/);
+  second.activation = "step";
+  assert.match(networkGraph(net, second).note, /jump/);
+  second.activation = "sigmoid";
+  const sigmoid = networkGraph(net, second);
+  assert.deepEqual([sigmoid.active, sigmoid.marks.length], [[], 1]);
+  near(sigmoid.marks[0][1], 0.5);
+  second.activation = "none";
+  const none = networkGraph(net, second);
+  assert.deepEqual([none.active, none.marks], [[], []]);
+});
+
+test("with several inputs the graph runs against the first and holds the others", () => {
+  const net = createNetwork();
+  const node = addNeuron(net);
+  const graph = neuronGraph(net, node);
+  assert.equal(graph.held, true);
+  // 1.5·x − 0.5·1 − 1, through ReLU.
+  for (const [x, y] of graph.points) near(y, Math.max(0, 1.5 * x - 1.5));
+  assert.deepEqual(networkGraph(net, node).points, graph.points);
+  removeInput(node);
+  assert.equal(neuronGraph(net, node).held, false);
+  const other = addNeuron(net);
+  assert.match(networkGraph(net, node).note, /not connected/);
+  assert.equal(networkGraph(net, other).held, true);
+});
+
+test("the side panel has the two graphs, labelled", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const figures = [...page.matchAll(/<figure data-graph="(\w+)">\s*<figcaption>([^<]+)</g)].map((m) => m.slice(1));
+  assert.deepEqual(figures, [["neuron", "Selected neuron"], ["network", "Network"]]);
 });

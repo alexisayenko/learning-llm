@@ -101,6 +101,18 @@ styles: [nn-designer.css]
     <p id="nn-result" class="nn-result"></p>
   </div>
   <div id="nn-panel" class="nn-panel" hidden>
+    <div class="nn-graphs">
+      <figure data-graph="neuron">
+        <figcaption>Selected neuron<span data-number></span></figcaption>
+        <svg viewBox="0 0 180 180" role="img" aria-label="Output of the selected neuron against its first input"></svg>
+        <p></p>
+      </figure>
+      <figure data-graph="network">
+        <figcaption>Network</figcaption>
+        <svg viewBox="0 0 180 180" role="img" aria-label="Prediction of the network against its first input, with the piece of the selected neuron"></svg>
+        <p></p>
+      </figure>
+    </div>
     <fieldset class="nn-group nn-data">
       <legend>Data<span class="nn-which"></span></legend>
       <p>x₁ … xₙ and the target y: an example and its expected answer.</p>

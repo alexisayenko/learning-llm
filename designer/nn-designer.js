@@ -89,13 +89,15 @@ export function removeInput(node) {
 
 const sourceOf = (net, port) => net.nodes.find((n) => n.id === port.from);
 
-export function inputValue(net, port) {
+// A probe puts another value on one input, to see what the neurons would answer; nothing is changed.
+export function inputValue(net, port, probe) {
+  if (probe?.port === port) return probe.value;
   const source = sourceOf(net, port);
-  return source ? evaluate(net, source).yHat : port.value;
+  return source ? evaluate(net, source, probe).yHat : port.value;
 }
 
-export function evaluate(net, node) {
-  const s = inputs(node).reduce((sum, p) => sum + p.weight * inputValue(net, p), node.bias);
+export function evaluate(net, node, probe) {
+  const s = inputs(node).reduce((sum, p) => sum + p.weight * inputValue(net, p, probe), node.bias);
   return { s, yHat: activations[node.activation](s) };
 }
 
@@ -172,6 +174,61 @@ export function parameters(net, node) {
   return list;
 }
 
+// Both graphs run from −GRAPH_LIMIT to GRAPH_LIMIT on each axis, so that a change of w or b shows.
+export const GRAPH_LIMIT = 5;
+
+// The answer of a neuron against one input, the other inputs held at their values.
+function response(net, node, port) {
+  const point = (x) => [x, evaluate(net, node, { port, value: x }).yHat];
+  const owner = net.nodes.find((n) => n.ports.includes(port));
+  const xName = port.from ? outputName(net, sourceOf(net, port)) : `x${subscript(inputs(owner).indexOf(port) + 1)}`;
+  const points = Array.from({ length: GRAPH_LIMIT * 40 + 1 }, (_, i) => point(i / 20 - GRAPH_LIMIT));
+  return { xName, yName: outputName(net, node), points, dot: point(inputValue(net, port)), point };
+}
+
+export function neuronGraph(net, node) {
+  return { ...response(net, node, inputs(node)[0]), held: inputs(node).length > 1 };
+}
+
+// The network against the first x of its chain, with the piece the selected neuron has in that curve:
+// `active` are the stretches where its ReLU or Step lets something through, `marks` its bend,
+// jump or midpoint, where its sum S crosses zero.
+export function networkGraph(net, selected) {
+  const final = finalNode(net);
+  const fed = inputs(final).find((p) => p.from);
+  const first = fed ? sourceOf(net, fed) : final;
+  const chain = [...new Set([first, final])];
+  const port = inputs(first)[0];
+  const { point, ...curveOf } = response(net, final, port);
+  const graph = { ...curveOf, held: chain.flatMap(inputs).filter((p) => !p.from).length > 1, active: [], marks: [] };
+  if (!chain.includes(selected)) return { ...graph, note: "The selected neuron is not connected to the network." };
+  const cuts = selected.activation === "relu" || selected.activation === "step";
+  const sum = (x) => evaluate(net, selected, { port, value: x }).s;
+  let previous = null;
+  let run = null;
+  for (const [x, y] of graph.points) {
+    const s = sum(x);
+    if (previous && previous.s > 0 !== s > 0 && selected.activation !== "none") {
+      const crossing = point(previous.x + ((x - previous.x) * previous.s) / (previous.s - s));
+      graph.marks.push(crossing);
+      if (cuts && run) run = void run.push(crossing);
+      else if (cuts) graph.active.push((run = [crossing]));
+    }
+    if (cuts && s > 0) {
+      if (!run) graph.active.push((run = []));
+      run.push([x, y]);
+    }
+    previous = { x, s };
+  }
+  graph.note = {
+    relu: "Thick: the selected neuron is at work, its output above 0. ◆ its bend.",
+    step: "Thick: the selected neuron outputs 1. ◆ its jump.",
+    sigmoid: "◆ the midpoint of the selected neuron.",
+    none: "No cut-off: the selected neuron works everywhere.",
+  }[selected.activation];
+  return graph;
+}
+
 function svgElement(name, attributes, ...children) {
   const element = document.createElementNS("http://www.w3.org/2000/svg", name);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -180,6 +237,31 @@ function svgElement(name, attributes, ...children) {
 }
 
 const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
+
+// A square of 180 units: the axes cross in the middle, 16 units to one.
+function plot({ xName, yName, points, dot, active = [], marks = [] }) {
+  const scale = 80 / GRAPH_LIMIT;
+  const at = ([x, y]) => [90 + x * scale, 90 - y * scale];
+  const line = (className, list) => svgElement("polyline", { class: className, points: list.map((p) => at(p).join()).join(" ") });
+  const grid = Array.from({ length: 2 * GRAPH_LIMIT + 1 }, (_, i) => 10 + i * scale).map((g) => `M${g} 10V170M10 ${g}H170`).join("");
+  const diamond = (p) => svgElement("path", { class: "nn-mark", d: `M${at(p).join(" ")}m0 -5l5 5l-5 5l-5 -5z` });
+  const [dotX, dotY] = at(dot);
+  const inside = dot.every((v) => Math.abs(v) <= GRAPH_LIMIT);
+  return [
+    svgElement("path", { class: "nn-grid", d: grid }),
+    svgElement("path", { class: "nn-axis", d: "M10 90H170M90 10V170" }),
+    text(10, 101, `−${GRAPH_LIMIT}`, "nn-start"),
+    text(170, 101, `${GRAPH_LIMIT}`, "nn-end"),
+    text(86, 18, `${GRAPH_LIMIT}`, "nn-end"),
+    text(86, 169, `−${GRAPH_LIMIT}`, "nn-end"),
+    text(170, 84, xName, "nn-end"),
+    text(95, 18, yName, "nn-start"),
+    // A nested svg cuts off whatever leaves the square.
+    svgElement("svg", { x: 10, y: 10, width: 160, height: 160, viewBox: "10 10 160 160" },
+      line("nn-graph", points), ...active.map((run) => line("nn-active", run)), ...marks.map(diamond)),
+    ...(inside ? [svgElement("circle", { class: "nn-dot", cx: dotX, cy: dotY, r: 4 })] : []),
+  ];
+}
 
 const activationNames = { none: "none", relu: "ReLU", sigmoid: "Sigmoid", step: "Step *" };
 
@@ -376,6 +458,15 @@ export function mount({ canvas, result, hint, addButton, removeButton, panel }) 
     removeInputButton.disabled = inputs(selected).length <= 1;
   }
 
+  function renderGraphs() {
+    for (const [name, graph] of [["neuron", neuronGraph(net, selected)], ["network", networkGraph(net, selected)]]) {
+      const figure = find(`[data-graph=${name}]`);
+      figure.querySelector("svg").replaceChildren(...plot(graph));
+      figure.querySelector("p").textContent = [graph.held && "Other inputs held at their values.", graph.note].filter(Boolean).join(" ");
+    }
+    find("[data-number]").textContent = net.nodes.length > 1 ? ` ${net.nodes.indexOf(selected) + 1}` : "";
+  }
+
   function render(problem) {
     const any = net.nodes.length > 0;
     if (!net.nodes.includes(selected)) selected = net.nodes.at(-1) ?? null;
@@ -395,6 +486,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, panel }) 
     draw();
     renderPanel();
     renderResult();
+    renderGraphs();
   }
 
   function join(source, port) {

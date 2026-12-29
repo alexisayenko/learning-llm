@@ -187,6 +187,27 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-result output { display: block; }
 
 .nn-panel { font-variant-numeric: tabular-nums; }
+.nn-graphs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.nn-graphs figure { margin: 0; }
+.nn-graphs figcaption {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.nn-graphs svg { display: block; width: 100%; height: auto; }
+.nn-graphs text { fill: var(--muted); font-size: 11px; }
+.nn-graphs text.nn-start { text-anchor: start; }
+.nn-graphs text.nn-end { text-anchor: end; }
+.nn-graphs p { margin: 2px 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
+.nn-grid { fill: none; stroke: var(--rule-soft); stroke-width: 0.5; }
+.nn-active { fill: none; stroke: var(--accent); stroke-width: 4.5; stroke-linejoin: round; }
+.nn-mark { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+.nn-dot { fill: var(--nn-yhat); stroke: var(--fg); stroke-width: 1.5; }
 .nn-group {
   min-width: 0;
   margin: 0 0 10px;

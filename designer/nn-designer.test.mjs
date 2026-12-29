@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  addInput, createNode, evaluate, format, formula, inputs, moveNode, nodeSize, parameters, removeInput,
-  MAX_INPUTS, TAIL_LENGTH, WIRE_LENGTH,
+  addInput, addNeuron, connect, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
+  inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
+  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, WIRE_LENGTH,
 } from "../web/assets/nn-designer.js";
 
 test("a new neuron has two inputs on the left edge and one output on the right edge", () => {
@@ -15,7 +16,7 @@ test("inputs can be added and removed, between one and ten", () => {
   const node = createNode("a", 0, 0);
   for (let i = 0; i < 20; i++) addInput(node);
   assert.equal(inputs(node).length, MAX_INPUTS);
-  assert.deepEqual(parameters(node).map((p) => p.label).slice(-3), ["w₁₀", "y", "b"]);
+  assert.deepEqual(parameters(createNetwork(), node).map((p) => p.label).slice(-3), ["w₁₀", "y", "b"]);
   for (let i = 0; i < 20; i++) removeInput(node);
   assert.deepEqual(inputs(node).map((p) => [p.value, p.weight, p.y]), [[2, 1.5, nodeSize(node).height / 2]]);
   assert.equal(node.ports.at(-1).kind, "out");
@@ -30,7 +31,7 @@ test("the box stays small and grows with the number of inputs", () => {
 });
 
 test("weights and bias are the learned parameters", () => {
-  assert.deepEqual(parameters(createNode("a", 0, 0)).filter((p) => p.learned).map((p) => p.label), ["w₁", "w₂", "b"]);
+  assert.deepEqual(parameters(createNetwork(), createNode("a", 0, 0)).filter((p) => p.learned).map((p) => p.label), ["w₁", "w₂", "b"]);
 });
 
 test("a moved node stays inside the canvas, lines included", () => {
@@ -43,21 +44,24 @@ test("a moved node stays inside the canvas, lines included", () => {
 });
 
 const neuron = (pairs, bias, activation = "none") => {
-  const node = createNode("a", 0, 0);
+  const net = createNetwork();
+  const node = addNeuron(net);
   while (inputs(node).length > pairs.length) removeInput(node);
   while (inputs(node).length < pairs.length) addInput(node);
   inputs(node).forEach((port, i) => Object.assign(port, { weight: pairs[i][0], value: pairs[i][1] }));
-  return Object.assign(node, { bias, activation });
+  Object.assign(node, { bias, activation });
+  return net;
 };
+const result = (net) => ({ s: evaluate(net, net.nodes[0]).s, ...outcome(net) });
 
 test("a neuron applies its activation to the weighted sum plus b", () => {
   const pairs = [[1.5, 2], [-0.5, 1], [2, -3]];
-  assert.deepEqual(evaluate(neuron(pairs, 1)), { s: -2.5, yHat: -2.5, error: -3.5, loss: 12.25 });
-  assert.deepEqual(evaluate(neuron(pairs, 1, "relu")), { s: -2.5, yHat: 0, error: -1, loss: 1 });
-  assert.equal(evaluate(neuron([[1, 0]], 0, "sigmoid")).yHat, 0.5);
+  assert.deepEqual(result(neuron(pairs, 1)), { s: -2.5, yHat: -2.5, error: -3.5, loss: 12.25 });
+  assert.deepEqual(result(neuron(pairs, 1, "relu")), { s: -2.5, yHat: 0, error: -1, loss: 1 });
+  assert.equal(result(neuron([[1, 0]], 0, "sigmoid")).yHat, 0.5);
 });
 
-const lines = (node) => formula(node).map((line) => line.map((piece) => piece.text).join(""));
+const lines = (net) => formula(net).map((line) => line.map((piece) => piece.text).join(""));
 
 test("the formula shows every term with the current numbers", () => {
   assert.deepEqual(lines(neuron([[1.5, 2], [-0.5, 1]], -1)), [
@@ -91,7 +95,7 @@ test("numbers use a real minus sign and never show a negative zero", () => {
 test("the controls are grouped as data, hyperparameters and parameters", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const groups = page.split("<fieldset").slice(1);
-  assert.deepEqual(groups.map((g) => g.match(/<legend>(.*)<\/legend>/)[1]), ["Data", "Hyperparameters", "Parameters"]);
+  assert.deepEqual(groups.map((g) => g.match(/<legend>([^<]*)/)[1]), ["Data", "Hyperparameters", "Parameters"]);
   assert.deepEqual(groups.map((g) => ["data-input", "nn-f", "nn-learned-rows"].filter((c) => g.includes(c))),
     [["data-input"], ["nn-f"], ["nn-learned-rows"]]);
 });
@@ -113,20 +117,100 @@ test("every weight and the bias of the reference model end in a knob", () => {
 });
 
 test("the target is data set by hand, and a negative one is bracketed in the error", () => {
-  const node = createNode("a", 0, 0);
-  const target = parameters(node).find((p) => p.key === "y");
-  assert.deepEqual([target.prop, Boolean(target.learned), node[target.prop]], ["target", false, 1]);
-  node.target = -1;
-  assert.equal(lines(node)[2], "error = ŷ − y = 1.5 − (−1.0) = 2.5");
+  const net = createNetwork();
+  const node = addNeuron(net);
+  const target = parameters(net, node).find((p) => p.key === "y");
+  assert.deepEqual([target.prop, Boolean(target.learned), net[target.prop]], ["target", false, 1]);
+  net.target = -1;
+  assert.equal(lines(net)[2], "error = ŷ − y = 1.5 − (−1.0) = 2.5");
 });
 
-test("the reference model shows the target under the prediction", () => {
+test("the reference model shows y and ŷ for the whole network, with no arrow for the target", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
-  assert.match(page, /class="nn-wire nn-dashed" d="M552 208H652"/);
-  assert.match(page, />prediction<\/text>\s*<text [^>]*>y<\/text>\s*<text [^>]*>target<\/text>/);
+  assert.match(page, />ŷ \(prediction\)<\/text>\s*<text [^>]*>y \(target\)<\/text>/);
+  assert.doesNotMatch(page, /nn-dashed/);
 });
 
 test("only weights, the bias and the prediction are marked for colour, never x or y", () => {
-  const marked = formula(createNode("a", 0, 0)).map((line) => line.filter((piece) => piece.kind).map((piece) => piece.kind));
+  const net = createNetwork();
+  addNeuron(net);
+  const marked = formula(net).map((line) => line.filter((piece) => piece.kind).map((piece) => piece.kind));
   assert.deepEqual(marked, [["w", "w", "b"], ["yhat", "yhat"], ["yhat", "yhat"], ["yhat"]]);
+});
+
+const pair = () => {
+  const net = createNetwork();
+  const [first, second] = [addNeuron(net), addNeuron(net)];
+  return { net, first, second, port: inputs(second)[1] };
+};
+
+test("there are at most two neurons", () => {
+  const { net } = pair();
+  assert.equal(MAX_NEURONS, 2);
+  assert.equal(addNeuron(net), null);
+  assert.equal(net.nodes.length, 2);
+});
+
+test("a connected input takes the first neuron's result and keeps its own weight", () => {
+  const { net, first, second, port } = pair();
+  assert.equal(connect(net, first, port), null);
+  assert.deepEqual([inputValue(net, port), port.weight, port.value], [1.5, -0.5, 1]);
+  assert.equal(finalNode(net), second);
+  assert.deepEqual(evaluate(net, second), { s: 1.25, yHat: 1.25 });
+  disconnect(port);
+  assert.equal(inputValue(net, port), 1);
+});
+
+test("there is one link, and it cannot make a loop", () => {
+  const { net, first, second, port } = pair();
+  assert.equal(connect(net, first, inputs(first)[0]), "A neuron cannot feed itself.");
+  connect(net, first, inputs(second)[0]);
+  connect(net, first, port);
+  assert.deepEqual(inputs(second).map((p) => p.from), [undefined, first.id]);
+  assert.equal(connect(net, second, inputs(first)[0]), "That would make a loop.");
+  assert.equal(inputs(first)[0].from, undefined);
+});
+
+test("the error belongs to the neuron at the end of the chain, whichever that is", () => {
+  const { net, first, second } = pair();
+  const port = inputs(first)[0];
+  connect(net, second, port);
+  assert.deepEqual(net.nodes, [second, first]);
+  assert.equal(finalNode(net), first);
+  assert.equal(outcome(net).yHat, evaluate(net, first).yHat);
+});
+
+test("the calculation shows both steps and then the error of the second", () => {
+  const { net, first, port } = pair();
+  connect(net, first, port);
+  assert.deepEqual(lines(net), [
+    "S₁ = 1.5 · 2.0 + (−0.5) · 1.0 − 1.0 = 1.5",
+    "a = max(0, 1.5) = 1.5",
+    "S₂ = 1.5 · 2.0 + (−0.5) · 1.5 − 1.0 = 1.25",
+    "ŷ = max(0, 1.25) = 1.25",
+    "error = ŷ − y = 1.25 − 1.0 = 0.25",
+    "loss = (ŷ − y)² = 0.25² = 0.0625",
+  ]);
+});
+
+test("removing the first neuron gives the input its own x back", () => {
+  const { net, first, second, port } = pair();
+  connect(net, first, port);
+  removeNeuron(net, first);
+  assert.deepEqual([net.nodes, port.from, inputValue(net, port)], [[second], undefined, 1]);
+  assert.equal(outputName(net, second), "ŷ");
+});
+
+test("only the final output is called ŷ; the inner neuron's output is its activation a", () => {
+  const { net, first, second, port } = pair();
+  connect(net, first, port);
+  assert.deepEqual([outputName(net, first), outputName(net, second)], ["a", "ŷ"]);
+});
+
+test("the corner of the canvas names the prediction, the target, the error and the loss", () => {
+  const net = createNetwork();
+  addNeuron(net);
+  net.target = 2;
+  assert.deepEqual(networkValues(net).map(([name, value]) => `${name} = ${value}`),
+    ["ŷ (prediction) = 1.5", "y (target) = 2.0", "error = −0.5", "loss = 0.25"]);
 });

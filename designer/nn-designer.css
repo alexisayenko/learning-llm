@@ -119,7 +119,21 @@
 .nn-body { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
 .nn-node.is-dragged .nn-body { stroke: var(--accent); }
 .nn-wire { fill: none; stroke: var(--fg); stroke-width: 1.5; }
-.nn-dashed { stroke-dasharray: 6 4; }
+.nn-summary { pointer-events: none; }
+.nn-canvas text.nn-end,
+.nn-info text.nn-end { text-anchor: end; }
+.nn-canvas text.nn-start { text-anchor: start; }
+.nn-node.is-selected .nn-body { stroke: var(--accent); stroke-width: 2.5; }
+.nn-hit { fill: transparent; stroke: none; cursor: pointer; }
+rect.nn-hit:hover,
+rect.nn-hit.is-pending { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+.nn-link { cursor: pointer; }
+.nn-link:hover .nn-wire { stroke: var(--accent); }
+.nn-loose { stroke-dasharray: 4 4; pointer-events: none; }
+.nn-hint { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
+.nn-fed { flex: 1; color: var(--muted); font-size: 0.85rem; }
+.nn-row .nn-unlink { flex: none; padding: 0 10px; }
 .nn-tail { stroke-width: 1.5; }
 .nn-knob { fill: var(--bg); }
 .nn-canvas text { fill: var(--fg); font-variant-numeric: tabular-nums; }

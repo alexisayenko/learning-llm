@@ -9,11 +9,9 @@ styles: [nn-designer.css]
 
 <details class="nn-info" open>
   <summary>Model of a neuron</summary>
-  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, prediction ŷ on the right and the target y under it on a dashed arrow">
+  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output ŷ on the right; the prediction ŷ and the target y of the network in the top right corner">
     <path class="nn-wire" d="M28 70H140m-11 -5l11 5l-11 5M28 122H140m-11 -5l11 5l-11 5M28 218H140m-11 -5l11 5l-11 5"/>
     <path class="nn-wire nn-yhat" d="M540 140h112m-11 -5l11 5l-11 5"/>
-    <path class="nn-wire nn-dashed" d="M552 208H652"/>
-    <path class="nn-wire" d="M641 203l11 5l-11 5"/>
     <rect class="nn-body" x="140" y="20" width="400" height="244" rx="26"/>
     <path class="nn-tail nn-w" d="M200 264v46M262 264v46M386 264v46"/>
     <path class="nn-tail nn-b" d="M478 264v46"/>
@@ -33,9 +31,8 @@ styles: [nn-designer.css]
     <text x="80" y="174">⋮</text>
     <text x="80" y="208">xₙ</text>
     <text class="nn-yhat" x="596" y="130">ŷ</text>
-    <text class="nn-caption nn-yhat" x="596" y="164">prediction</text>
-    <text x="596" y="196">y</text>
-    <text class="nn-caption nn-data-caption" x="596" y="232">target</text>
+    <text class="nn-yhat nn-end" x="668" y="36">ŷ (prediction)</text>
+    <text class="nn-end" x="668" y="64">y (target)</text>
     <text class="nn-w" x="200" y="348">w₁</text>
     <text class="nn-w" x="262" y="348">w₂</text>
     <text class="nn-w" x="324" y="348">…</text>
@@ -53,7 +50,8 @@ styles: [nn-designer.css]
         <dt class="nn-b">b</dt><dd>Bias: a number added whatever the inputs are. It shifts the point where the neuron starts to respond.</dd>
         <dt>S</dt><dd>Weighted sum: each input times its weight (i runs from 1 to n), all added up, plus <span class="nn-b">b</span>.</dd>
         <dt>f</dt><dd>Activation function: turns S into the prediction.</dd>
-        <dt class="nn-yhat">ŷ</dt><dd>Prediction, read y-hat: the output, f(S).</dd>
+        <dt class="nn-yhat">ŷ</dt><dd>Prediction, read y-hat: the final output.</dd>
+        <dt class="nn-yhat">a</dt><dd>Activation: an inner neuron's output.</dd>
         <dt>y</dt><dd>Target, or label: the expected answer.</dd>
         <dt>error</dt><dd><span class="nn-yhat">ŷ</span> − y: how far off, and which way.</dd>
         <dt>loss</dt><dd>(<span class="nn-yhat">ŷ</span> − y)²: the error squared.</dd>
@@ -83,6 +81,7 @@ styles: [nn-designer.css]
   <button type="button" id="nn-add" disabled>Add neuron</button>
   <button type="button" id="nn-remove" disabled>Remove neuron</button>
 </div>
+<p id="nn-hint" class="nn-hint" hidden></p>
 
 <div class="nn-work">
   <div>
@@ -91,7 +90,7 @@ styles: [nn-designer.css]
   </div>
   <div id="nn-panel" class="nn-panel" hidden>
     <fieldset class="nn-group nn-data">
-      <legend>Data</legend>
+      <legend>Data<span class="nn-which"></span></legend>
       <p>x₁ … xₙ and the target y: an example and its expected answer.</p>
       <div class="nn-toolbar">
         <button type="button" data-input="add">Add input</button>
@@ -100,7 +99,7 @@ styles: [nn-designer.css]
       <div class="nn-data-rows"></div>
     </fieldset>
     <fieldset class="nn-group nn-hyper">
-      <legend>Hyperparameters</legend>
+      <legend>Hyperparameters<span class="nn-which"></span></legend>
       <p>The activation function f: chosen by you, before training.</p>
       <div class="nn-row nn-choice">
         <label for="nn-f">f</label>
@@ -112,7 +111,7 @@ styles: [nn-designer.css]
       </div>
     </fieldset>
     <fieldset class="nn-group nn-learned">
-      <legend>Parameters</legend>
+      <legend>Parameters<span class="nn-which"></span></legend>
       <p><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>: fitted during training, updated once per iteration.</p>
       <div class="nn-learned-rows"></div>
     </fieldset>

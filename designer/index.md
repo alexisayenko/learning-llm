@@ -9,11 +9,15 @@ styles: [nn-designer.css]
 
 <details class="nn-info" open>
   <summary>Model of a neuron</summary>
-  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output y on the right">
+  <svg viewBox="0 0 680 374" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output y on the right">
     <path class="nn-wire" d="M28 70H140m-11 -5l11 5l-11 5M28 122H140m-11 -5l11 5l-11 5M28 218H140m-11 -5l11 5l-11 5M540 140h112m-11 -5l11 5l-11 5"/>
     <rect class="nn-body" x="140" y="20" width="400" height="244" rx="26"/>
-    <path class="nn-tail nn-w" d="M200 264v50M262 264v50M386 264v50"/>
-    <path class="nn-tail nn-b" d="M478 264v50"/>
+    <path class="nn-tail nn-w" d="M200 264v46M262 264v46M386 264v46"/>
+    <path class="nn-tail nn-b" d="M478 264v46"/>
+    <circle class="nn-tail nn-knob nn-w" cx="200" cy="318" r="8"/>
+    <circle class="nn-tail nn-knob nn-w" cx="262" cy="318" r="8"/>
+    <circle class="nn-tail nn-knob nn-w" cx="386" cy="318" r="8"/>
+    <circle class="nn-tail nn-knob nn-b" cx="478" cy="318" r="8"/>
     <text class="nn-math" x="174" y="118">S =</text>
     <text class="nn-sigma" x="248" y="130">Σ</text>
     <text class="nn-limit" x="248" y="68">n</text>
@@ -27,13 +31,13 @@ styles: [nn-designer.css]
     <text x="80" y="208">xₙ</text>
     <text x="596" y="130">y</text>
     <text class="nn-caption" x="596" y="164">output</text>
-    <text class="nn-w" x="200" y="340">w₁</text>
-    <text class="nn-w" x="262" y="340">w₂</text>
-    <text class="nn-w" x="324" y="340">…</text>
-    <text class="nn-w" x="386" y="340">wₙ</text>
-    <text class="nn-b" x="478" y="340">b</text>
-    <text class="nn-caption nn-w" x="293" y="370">weights</text>
-    <text class="nn-caption nn-b" x="478" y="370">bias</text>
+    <text class="nn-w nn-beside" x="213" y="325">w₁</text>
+    <text class="nn-w nn-beside" x="275" y="325">w₂</text>
+    <text class="nn-w" x="324" y="325">…</text>
+    <text class="nn-w nn-beside" x="399" y="325">wₙ</text>
+    <text class="nn-b nn-beside" x="491" y="325">b</text>
+    <text class="nn-caption nn-w" x="293" y="360">weights</text>
+    <text class="nn-caption nn-b" x="478" y="360">bias</text>
   </svg>
   <div class="nn-explain">
     <section>
@@ -52,7 +56,7 @@ styles: [nn-designer.css]
       <dl class="nn-stacked">
         <dt>Data</dt><dd>x₁ … xₙ. The examples the neuron receives; training examples during training. They are given, not fitted.</dd>
         <dt>Hyperparameters</dt><dd>The activation function f. Chosen by you, before training.</dd>
-        <dt>Parameters</dt><dd><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>. Fitted during training, updated once per iteration.</dd>
+        <dt>Parameters</dt><dd><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>. Fitted during training, updated once per iteration. Each is drawn as a line ending in a knob.</dd>
       </dl>
     </section>
     <section>

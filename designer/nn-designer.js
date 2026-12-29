@@ -1,6 +1,6 @@
 // How far a neuron's lines reach outside its box: arrows left and right, parameter lines below.
 export const WIRE_LENGTH = 80;
-export const TAIL_LENGTH = 62;
+export const TAIL_LENGTH = 52;
 export const MAX_INPUTS = 10;
 
 export const activations = {
@@ -14,7 +14,7 @@ export const inputs = (node) => node.ports.filter((p) => p.kind === "in");
 // The box is small and grows only as far as the labels of its inputs and weights need.
 export function nodeSize(node) {
   const count = inputs(node).length;
-  return { width: Math.max(120, (count + 2) * 38), height: Math.max(96, (count + 1) * 22) };
+  return { width: Math.max(130, (count + 1) * 44), height: Math.max(96, (count + 1) * 22) };
 }
 
 // Port coordinates are relative to the node's top-left corner.
@@ -122,14 +122,16 @@ function drawing(node) {
     text(width + WIRE_LENGTH / 2, middle - 7, `y = ${resultText(node, y)}`),
   ];
   list.forEach((port, i) => parts.push(text(-WIRE_LENGTH / 2 - 4, port.y - 5, `x${subscript(i + 1)} = ${format(port.value)}`)));
-  // Learned parameters hang below the box as plain lines, the bias last.
+  // Learned parameters hang below the box as lines ending in a knob, the bias last.
   const learned = parameters(node).filter((p) => p.learned);
   learned.forEach((parameter, i) => {
-    const x = (width * (i + 1)) / (learned.length + 1);
+    const x = (width * i) / learned.length + 12;
+    const beside = `nn-label nn-beside nn-${parameter.kind}`;
     parts.push(
-      svgElement("path", { class: `nn-tail nn-${parameter.kind}`, d: `M${x} ${height}v28` }),
-      text(x, height + 43, parameter.label, `nn-label nn-${parameter.kind}`),
-      text(x, height + 58, format(parameter.target[parameter.prop]), `nn-label nn-${parameter.kind}`),
+      svgElement("path", { class: `nn-tail nn-${parameter.kind}`, d: `M${x} ${height}v26` }),
+      svgElement("circle", { class: `nn-tail nn-knob nn-${parameter.kind}`, cx: x, cy: height + 31, r: 5 }),
+      text(x + 8, height + 31, parameter.label, beside),
+      text(x + 8, height + 46, format(parameter.target[parameter.prop]), beside),
     );
   });
   return parts;

@@ -118,6 +118,9 @@
 .nn-node.is-dragged .nn-body { stroke: var(--accent); }
 .nn-wire { fill: none; stroke: var(--fg); stroke-width: 1.5; }
 .nn-tail { stroke-width: 1.5; }
+.nn-knob { fill: var(--bg); }
+.nn-canvas text.nn-beside,
+.nn-info text.nn-beside { text-anchor: start; }
 .nn-canvas text { fill: var(--fg); font-variant-numeric: tabular-nums; }
 .nn-label { font-size: 13px; text-anchor: middle; }
 

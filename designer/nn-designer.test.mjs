@@ -23,10 +23,10 @@ test("inputs can be added and removed, between one and ten", () => {
 
 test("the box stays small and grows with the number of inputs", () => {
   const node = createNode("a", 0, 0);
-  assert.deepEqual(nodeSize(node), { width: 152, height: 96 });
+  assert.deepEqual(nodeSize(node), { width: 132, height: 96 });
   while (inputs(node).length < MAX_INPUTS) addInput(node);
-  assert.deepEqual(nodeSize(node), { width: 456, height: 242 });
-  assert.equal(node.ports.at(-1).x, 456);
+  assert.deepEqual(nodeSize(node), { width: 484, height: 242 });
+  assert.equal(node.ports.at(-1).x, 484);
 });
 
 test("weights and bias are the learned parameters", () => {
@@ -90,4 +90,10 @@ test("f is chosen from a dropdown that says what each choice does", () => {
     ["relu", "ReLU: replace negative with zero"],
     ["sigmoid", "Sigmoid: squash any number into 0…1"],
   ]);
+});
+
+test("every weight and the bias of the reference model end in a knob", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const knobs = [...page.matchAll(/class="nn-tail nn-knob nn-(w|b)"/g)].map((m) => m[1]);
+  assert.deepEqual(knobs, ["w", "w", "w", "b"]);
 });

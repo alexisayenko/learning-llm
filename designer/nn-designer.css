@@ -1,3 +1,9 @@
+/* Weights are dark green and the bias blue wherever they appear; lighter tones on the dark theme. */
+:root { --nn-w: #1f6536; --nn-b: #1470ad; }
+@media (prefers-color-scheme: dark) {
+  :root { --nn-w: #74c08a; --nn-b: #6fbbe9; }
+}
+
 @media (max-width: 760px) {
   main > h1 { font-size: 1.5rem; margin: 0 0 12px; }
 }
@@ -33,10 +39,8 @@
 
 .nn-info {
   border: 1px solid var(--rule);
-  padding: 6px 14px;
-  margin-bottom: 12px;
-  font-size: 0.82rem;
-  line-height: 1.45;
+  padding: 6px 18px 10px;
+  margin-bottom: 16px;
 }
 .nn-info summary {
   cursor: pointer;
@@ -45,26 +49,45 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.nn-info > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 28px;
-}
-.nn-info svg { width: 280px; max-width: 100%; }
-.nn-info dl {
-  flex: 1 1 260px;
+.nn-info svg { display: block; width: 100%; max-width: 760px; height: auto; margin: 8px auto 12px; }
+.nn-info text { fill: var(--fg); font-size: 20px; text-anchor: middle; }
+.nn-info .nn-wire { stroke-width: 2; }
+.nn-info .nn-body,
+.nn-info .nn-tail { stroke-width: 2; }
+.nn-info text.nn-math { font-size: 32px; text-anchor: start; }
+.nn-info text.nn-sigma { font-size: 68px; }
+.nn-info text.nn-math,
+.nn-info text.nn-sigma,
+.nn-info text.nn-limit { font-family: "Spectral", Georgia, serif; }
+.nn-info text.nn-caption { fill: var(--muted); font-size: 16px; }
+
+.nn-explain {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 14px;
-  margin: 6px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 8px 32px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 0.85rem;
+  line-height: 1.45;
 }
-.nn-info dt { white-space: nowrap; }
-.nn-info dd { margin: 0; }
-.nn-info dt.nn-learned { color: var(--accent); }
-.nn-info text { fill: var(--fg); font-size: 12px; text-anchor: middle; }
-.nn-info text.nn-math { font-size: 15px; }
-.nn-info text.nn-learned { fill: var(--accent); }
+.nn-explain h3 {
+  margin: 10px 0 6px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.nn-explain dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+}
+.nn-explain dt { font-weight: 500; }
+.nn-explain dd { margin: 0; }
+.nn-explain dl.nn-stacked { display: block; }
+.nn-stacked dd { margin-bottom: 8px; }
+.nn-explain p { margin: 10px 0 0; }
 
 .nn-work {
   display: grid;
@@ -94,19 +117,9 @@
 .nn-body { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
 .nn-node.is-dragged .nn-body { stroke: var(--accent); }
 .nn-wire { fill: none; stroke: var(--fg); stroke-width: 1.5; }
-.nn-tail { stroke: var(--accent); stroke-width: 1.5; }
+.nn-tail { stroke-width: 1.5; }
 .nn-canvas text { fill: var(--fg); font-variant-numeric: tabular-nums; }
-.nn-label,
-.nn-sigma,
-.nn-limit { text-anchor: middle; }
-.nn-label { font-size: 13px; }
-.nn-math,
-.nn-sigma,
-.nn-limit { font-family: "Spectral", Georgia, serif; }
-.nn-math { font-size: 22px; }
-.nn-sigma { font-size: 46px; }
-.nn-limit { font-size: 14px; }
-.nn-canvas text.nn-learned { fill: var(--accent); }
+.nn-label { font-size: 13px; text-anchor: middle; }
 
 .nn-result {
   min-height: 3.2em;
@@ -158,8 +171,21 @@
 .nn-data .nn-row button,
 .nn-data .nn-toolbar button:not(:disabled) { color: var(--fg); }
 .nn-data .nn-row input { accent-color: var(--fg); }
-.nn-learned legend,
-.nn-learned .nn-name { color: var(--accent); }
+
+.nn-w { color: var(--nn-w); }
+.nn-b { color: var(--nn-b); }
+.nn-canvas text.nn-w,
+.nn-info text.nn-w,
+.nn-info tspan.nn-w { fill: var(--nn-w); }
+.nn-canvas text.nn-b,
+.nn-info text.nn-b,
+.nn-info tspan.nn-b { fill: var(--nn-b); }
+.nn-tail.nn-w { stroke: var(--nn-w); }
+.nn-tail.nn-b { stroke: var(--nn-b); }
+.nn-row.nn-w button { color: var(--nn-w); }
+.nn-row.nn-b button { color: var(--nn-b); }
+.nn-row.nn-w input { accent-color: var(--nn-w); }
+.nn-row.nn-b input { accent-color: var(--nn-b); }
 
 @media (pointer: coarse) {
   .nn-toolbar button,

@@ -2,23 +2,31 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  addInput, createNode, evaluate, format, formula, inputs, moveNode, parameters, removeInput,
-  MAX_INPUTS, NODE_HEIGHT, NODE_WIDTH, TAIL_LENGTH, WIRE_LENGTH,
+  addInput, createNode, evaluate, format, formula, inputs, moveNode, nodeSize, parameters, removeInput,
+  MAX_INPUTS, TAIL_LENGTH, WIRE_LENGTH,
 } from "../web/assets/nn-designer.js";
 
 test("a new neuron has two inputs on the left edge and one output on the right edge", () => {
   const node = createNode("a", 10, 20);
-  assert.deepEqual(node.ports.map((p) => [p.kind, p.x]), [["in", 0], ["in", 0], ["out", NODE_WIDTH]]);
+  assert.deepEqual(node.ports.map((p) => [p.kind, p.x]), [["in", 0], ["in", 0], ["out", nodeSize(node).width]]);
 });
 
-test("inputs can be added and removed, between one and five", () => {
+test("inputs can be added and removed, between one and ten", () => {
   const node = createNode("a", 0, 0);
-  for (let i = 0; i < 9; i++) addInput(node);
+  for (let i = 0; i < 20; i++) addInput(node);
   assert.equal(inputs(node).length, MAX_INPUTS);
-  assert.deepEqual(parameters(node).map((p) => p.label).slice(-3), ["x₅", "w₅", "b"]);
-  for (let i = 0; i < 9; i++) removeInput(node);
-  assert.deepEqual(inputs(node).map((p) => [p.value, p.weight, p.y]), [[2, 1.5, NODE_HEIGHT / 2]]);
+  assert.deepEqual(parameters(node).map((p) => p.label).slice(-3), ["x₁₀", "w₁₀", "b"]);
+  for (let i = 0; i < 20; i++) removeInput(node);
+  assert.deepEqual(inputs(node).map((p) => [p.value, p.weight, p.y]), [[2, 1.5, nodeSize(node).height / 2]]);
   assert.equal(node.ports.at(-1).kind, "out");
+});
+
+test("the box stays small and grows with the number of inputs", () => {
+  const node = createNode("a", 0, 0);
+  assert.deepEqual(nodeSize(node), { width: 152, height: 96 });
+  while (inputs(node).length < MAX_INPUTS) addInput(node);
+  assert.deepEqual(nodeSize(node), { width: 456, height: 242 });
+  assert.equal(node.ports.at(-1).x, 456);
 });
 
 test("weights and bias are the learned parameters", () => {
@@ -29,7 +37,7 @@ test("a moved node stays inside the canvas, lines included", () => {
   const node = createNode("a", 0, 0);
   const side = WIRE_LENGTH + 2;
   moveNode(node, -500, 900, 800, 400);
-  assert.deepEqual([node.x, node.y], [side, 400 - NODE_HEIGHT - TAIL_LENGTH - 2]);
+  assert.deepEqual([node.x, node.y], [side, 400 - nodeSize(node).height - TAIL_LENGTH - 2]);
   moveNode(node, 200, 40, 800, 400);
   assert.deepEqual([node.x, node.y], [200, 40]);
 });
@@ -49,10 +57,17 @@ test("a neuron applies its activation to the weighted sum plus b", () => {
   assert.equal(evaluate(neuron([[1, 0]], 0, "sigmoid")).y, 0.5);
 });
 
+const lines = (node) => formula(node).map((line) => line.map((piece) => piece.text).join(""));
+
 test("the formula shows every term with the current numbers", () => {
-  assert.deepEqual(formula(neuron([[1.5, 2], [-0.5, 1]], -1)), ["S = 1.5 · 2.0 + (−0.5) · 1.0 − 1.0 = 1.5", "y = S = 1.5"]);
-  assert.deepEqual(formula(neuron([[1.5, -2]], 0.5, "relu")), ["S = 1.5 · (−2.0) + 0.5 = −2.5", "y = max(0, −2.5) = 0.0"]);
-  assert.equal(formula(neuron([[1.5, 2]], -1, "sigmoid"))[1], "y = 1 / (1 + e^(−2.0)) ≈ 0.881");
+  assert.deepEqual(lines(neuron([[1.5, 2], [-0.5, 1]], -1)), ["S = 1.5 · 2.0 + (−0.5) · 1.0 − 1.0 = 1.5", "y = S = 1.5"]);
+  assert.deepEqual(lines(neuron([[1.5, -2]], 0.5, "relu")), ["S = 1.5 · (−2.0) + 0.5 = −2.5", "y = max(0, −2.5) = 0.0"]);
+  assert.equal(lines(neuron([[1.5, 2]], -1, "sigmoid"))[1], "y = 1 / (1 + e^(−2.0)) ≈ 0.881");
+});
+
+test("the formula marks the weights and the bias", () => {
+  const marked = formula(neuron([[1.5, 2], [-0.5, 1]], -1))[0].filter((piece) => piece.kind);
+  assert.deepEqual(marked, [{ text: "1.5", kind: "w" }, { text: "(−0.5)", kind: "w" }, { text: "− 1.0", kind: "b" }]);
 });
 
 test("numbers use a real minus sign and never show a negative zero", () => {

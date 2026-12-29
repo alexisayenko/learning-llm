@@ -1,33 +1,52 @@
-export const NODE_SIZE = 96;
-export const PORT_RADIUS = 9;
-export const WIRE_LENGTH = 72;
+// The box, and how far its lines reach: arrows left and right, parameter lines below.
+export const NODE_WIDTH = 280;
+export const NODE_HEIGHT = 200;
+export const WIRE_LENGTH = 84;
+export const TAIL_LENGTH = 72;
+export const MAX_INPUTS = 5;
 
 export const activations = {
-  none: { label: null, apply: (z) => z },
-  relu: { label: "ReLU", apply: (z) => Math.max(0, z) },
-  sigmoid: { label: "sigmoid", apply: (z) => 1 / (1 + Math.exp(-z)) },
+  none: (s) => s,
+  relu: (s) => Math.max(0, s),
+  sigmoid: (s) => 1 / (1 + Math.exp(-s)),
 };
 
-// A node is one neuron. The weight belongs to the input port, the bias to the neuron itself.
+export const inputs = (node) => node.ports.filter((p) => p.kind === "in");
+
 // Port coordinates are relative to the node's top-left corner.
+function layoutPorts(node) {
+  const list = inputs(node);
+  list.forEach((port, i) => Object.assign(port, { x: 0, y: (NODE_HEIGHT * (i + 1)) / (list.length + 1) }));
+}
+
+const inputPort = (node, number, value, weight) => ({ id: `${node.id}-in${number}`, kind: "in", value, weight });
+
+// A node is one neuron. Each weight belongs to its input port, the bias to the neuron itself.
 export function createNode(id, x, y) {
-  return {
-    id,
-    x,
-    y,
-    bias: -1,
-    activation: "none",
-    ports: [
-      { id: `${id}-in`, kind: "in", x: 0, y: NODE_SIZE / 2, value: 2, weight: 1.5 },
-      { id: `${id}-out`, kind: "out", x: NODE_SIZE, y: NODE_SIZE / 2 },
-    ],
-  };
+  const node = { id, x, y, bias: -1, activation: "relu", ports: [] };
+  node.ports.push(inputPort(node, 1, 2, 1.5), inputPort(node, 2, 1, -0.5));
+  node.ports.push({ id: `${id}-out`, kind: "out", x: NODE_WIDTH, y: NODE_HEIGHT / 2 });
+  layoutPorts(node);
+  return node;
+}
+
+export function addInput(node) {
+  const count = inputs(node).length;
+  if (count >= MAX_INPUTS) return;
+  node.ports.splice(count, 0, inputPort(node, count + 1, 1, 0.5));
+  layoutPorts(node);
+}
+
+export function removeInput(node) {
+  const count = inputs(node).length;
+  if (count <= 1) return;
+  node.ports.splice(count - 1, 1);
+  layoutPorts(node);
 }
 
 export function evaluate(node) {
-  const input = node.ports.find((p) => p.kind === "in");
-  const z = input.weight * input.value + node.bias;
-  return { z, y: activations[node.activation].apply(z) };
+  const s = inputs(node).reduce((sum, p) => sum + p.weight * p.value, node.bias);
+  return { s, y: activations[node.activation](s) };
 }
 
 export function format(number, decimals = 2) {
@@ -37,90 +56,148 @@ export function format(number, decimals = 2) {
 
 const resultText = (node, y) => (node.activation === "sigmoid" ? format(y, 3) : format(y));
 
+// The two lines under the drawing: the sum, then the activation, with the current numbers.
 export function formula(node) {
-  const input = node.ports.find((p) => p.kind === "in");
   const factor = (n) => (n < 0 ? `(${format(n)})` : format(n));
-  const sum = `${factor(input.weight)} · ${factor(input.value)} ${node.bias < 0 ? "−" : "+"} ${format(Math.abs(node.bias))}`;
-  const { z, y } = evaluate(node);
-  const { label } = activations[node.activation];
-  if (!label) return `y = ${sum} = ${format(y)}`;
-  return `y = ${label}(${sum}) = ${label}(${format(z)}) ${node.activation === "sigmoid" ? "≈" : "="} ${resultText(node, y)}`;
+  const terms = inputs(node).map((p) => `${factor(p.weight)} · ${factor(p.value)}`).join(" + ");
+  const bias = `${node.bias < 0 ? "−" : "+"} ${format(Math.abs(node.bias))}`;
+  const { s, y } = evaluate(node);
+  const activation = {
+    none: `y = S = ${format(y)}`,
+    relu: `y = max(0, ${format(s)}) = ${format(y)}`,
+    sigmoid: `y = 1 / (1 + e^(${format(-s)})) ≈ ${format(y, 3)}`,
+  }[node.activation];
+  return [`S = ${terms} ${bias} = ${format(s)}`, activation];
 }
 
-// Keeps the whole node, wires included, inside a canvas of the given size.
+// Keeps the whole drawing, lines included, inside a canvas of the given size.
 export function moveNode(node, x, y, width, height) {
   const side = WIRE_LENGTH + 2;
-  const edge = PORT_RADIUS + 2;
-  node.x = Math.max(side, Math.min(x, width - NODE_SIZE - side));
-  node.y = Math.max(edge, Math.min(y, height - NODE_SIZE - edge));
+  node.x = Math.max(side, Math.min(x, width - NODE_WIDTH - side));
+  node.y = Math.max(4, Math.min(y, height - NODE_HEIGHT - TAIL_LENGTH - 2));
 }
 
-function svgElement(name, attributes) {
+const subscript = (number) => "₀₁₂₃₄₅₆₇₈₉"[number];
+
+// Every adjustable number, and where it lives in the data.
+export function parameters(node) {
+  const list = inputs(node).flatMap((port, i) => [
+    { key: `x${i + 1}`, label: `x${subscript(i + 1)}`, target: port, prop: "value", limit: 5 },
+    { key: `w${i + 1}`, label: `w${subscript(i + 1)}`, target: port, prop: "weight", limit: 3, learned: true },
+  ]);
+  list.push({ key: "b", label: "b", target: node, prop: "bias", limit: 5, learned: true });
+  return list;
+}
+
+function svgElement(name, attributes, ...children) {
   const element = document.createElementNS("http://www.w3.org/2000/svg", name);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  element.append(...children);
   return element;
 }
 
-export function mount({ canvas, addButton, removeButton, panel }) {
+const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
+const span = (content, attributes = {}) => svgElement("tspan", attributes, content);
+
+// S = Σ (wᵢ · xᵢ) + b, with the limits i = 1 … n, then the chosen activation.
+function mathInBox(activation) {
+  const index = () => [span("i", { dy: 5, "font-size": "70%" }), span("\u200b", { dy: -5 })];
+  const terms = svgElement("text", { class: "nn-math", x: 108, y: 76 },
+    span("(w"), ...index(), span("· x", { dx: 4 }), ...index(), span(") + b"));
+  const rule = svgElement("text", { class: "nn-math", x: 24, y: 164 });
+  if (activation === "sigmoid") rule.append(span("y = 1 / (1 + e"), span("−S", { dy: -8, "font-size": "70%" }), span(")", { dy: 8 }));
+  else rule.append(activation === "relu" ? "y = max(0, S)" : "y = S");
+  return [
+    text(24, 76, "S =", "nn-math"),
+    text(84, 84, "Σ", "nn-sigma"),
+    text(84, 46, "n", "nn-limit"),
+    text(84, 108, "i = 1", "nn-limit"),
+    terms,
+    rule,
+  ];
+}
+
+function drawing(node) {
+  const { y } = evaluate(node);
+  const list = inputs(node);
+  const middle = NODE_HEIGHT / 2;
+  const head = "m-11 -5l11 5l-11 5";
+  const arrows = list.map((p) => `M${-WIRE_LENGTH} ${p.y}H0${head}`).join("");
+  const parts = [
+    svgElement("path", { class: "nn-wire", d: `${arrows}M${NODE_WIDTH} ${middle}h${WIRE_LENGTH}${head}` }),
+    svgElement("rect", { class: "nn-body", width: NODE_WIDTH, height: NODE_HEIGHT, rx: 20 }),
+    ...mathInBox(node.activation),
+    text(NODE_WIDTH + WIRE_LENGTH / 2, middle - 9, `y = ${resultText(node, y)}`),
+  ];
+  list.forEach((port, i) => parts.push(text(-WIRE_LENGTH / 2 - 4, port.y - 9, `x${subscript(i + 1)} = ${format(port.value)}`)));
+  // Learned parameters hang below the box as plain lines, the bias last.
+  const learned = parameters(node).filter((p) => p.learned);
+  learned.forEach((parameter, i) => {
+    const x = (NODE_WIDTH * (i + 1)) / (learned.length + 1);
+    parts.push(
+      svgElement("path", { class: "nn-tail", d: `M${x} ${NODE_HEIGHT}v36` }),
+      text(x, NODE_HEIGHT + 52, parameter.label, "nn-label nn-learned"),
+      text(x, NODE_HEIGHT + 68, format(parameter.target[parameter.prop]), "nn-label nn-learned"),
+    );
+  });
+  return parts;
+}
+
+export function mount({ canvas, result, addButton, removeButton, panel }) {
   const nodes = [];
   let drag = null;
   let lastId = 0;
 
   const find = (selector) => panel.querySelector(selector);
-  const sliders = [...panel.querySelectorAll("input[type=range]")];
+  const rows = find(".nn-params");
   const choices = [...panel.querySelectorAll("[data-f]")];
-  // Where each slider's number lives in the data.
-  const owner = (node, param) => (param === "bias" ? node : node.ports.find((p) => p.kind === "in"));
+  const addInputButton = find("[data-input=add]");
+  const removeInputButton = find("[data-input=remove]");
+  const groupOf = (node) => canvas.querySelector(`[data-id="${node.id}"]`);
 
   function place(node, x, y) {
     const { width, height } = canvas.getBoundingClientRect();
     moveNode(node, x, y, width, height);
-    canvas.querySelector(`[data-id="${node.id}"]`)?.setAttribute("transform", `translate(${node.x} ${node.y})`);
-  }
-
-  function draw(node) {
-    const group = svgElement("g", { class: "nn-node", "data-id": node.id });
-    const middle = NODE_SIZE / 2;
-    group.append(
-      svgElement("path", { class: "nn-wire", d: `M${-WIRE_LENGTH} ${middle}H0M${NODE_SIZE} ${middle}h${WIRE_LENGTH}` }),
-      svgElement("rect", { class: "nn-body", width: NODE_SIZE, height: NODE_SIZE }),
-    );
-    for (const port of node.ports) {
-      group.append(svgElement("circle", { class: `nn-port nn-port-${port.kind}`, "data-port": port.id, cx: port.x, cy: port.y, r: PORT_RADIUS }));
-    }
-    const labelX = (WIRE_LENGTH + PORT_RADIUS) / 2;
-    for (const [name, x, y] of [
-      ["x", -labelX, middle - 12],
-      ["w", -labelX, middle + 24],
-      ["y", NODE_SIZE + labelX, middle - 12],
-      ["b", middle, middle - 8],
-      ["f", middle, middle + 20],
-    ]) {
-      group.append(svgElement("text", { class: `nn-label nn-label-${name}`, x, y }));
-    }
-    canvas.append(group);
-    place(node, node.x, node.y);
+    groupOf(node)?.setAttribute("transform", `translate(${node.x} ${node.y})`);
   }
 
   function render(node) {
-    const input = owner(node, "value");
-    const { y } = evaluate(node);
-    const labels = {
-      x: `x = ${format(input.value)}`,
-      w: `w = ${format(input.weight)}`,
-      y: `y = ${resultText(node, y)}`,
-      b: `b = ${format(node.bias)}`,
-      f: `f: ${activations[node.activation].label ?? "none"}`,
-    };
-    const group = canvas.querySelector(`[data-id="${node.id}"]`);
-    for (const [name, text] of Object.entries(labels)) group.querySelector(`.nn-label-${name}`).textContent = text;
-    for (const slider of sliders) {
-      const value = owner(node, slider.dataset.param)[slider.dataset.param];
-      slider.value = value;
-      find(`output[for="${slider.id}"]`).textContent = format(value);
+    groupOf(node).replaceChildren(...drawing(node));
+    for (const { key, target, prop } of parameters(node)) {
+      find(`#nn-${key}`).value = target[prop];
+      find(`output[for="nn-${key}"]`).textContent = format(target[prop]);
     }
     for (const choice of choices) choice.setAttribute("aria-pressed", String(choice.dataset.f === node.activation));
-    find(".nn-result").textContent = formula(node);
+    result.replaceChildren(...formula(node).map((line) => Object.assign(document.createElement("output"), { textContent: line })));
+  }
+
+  // One row of controls per parameter. Rebuilt only when the number of inputs changes,
+  // so a slider is never replaced while it is being dragged.
+  function buildRows(node) {
+    rows.replaceChildren(...parameters(node).map(({ key, label, target, prop, limit, learned }) => {
+      const row = document.createElement("div");
+      row.className = learned ? "nn-row nn-learned" : "nn-row";
+      row.innerHTML = `<span class="nn-name"><label for="nn-${key}">${label}</label> = <output for="nn-${key}"></output></span>
+        <button type="button" data-step="-1" aria-label="Decrease ${label}">−</button>
+        <input type="range" id="nn-${key}" min="${-limit}" max="${limit}" step="0.1">
+        <button type="button" data-step="1" aria-label="Increase ${label}">+</button>`;
+      const slider = row.querySelector("input");
+      const set = () => {
+        target[prop] = Number(slider.value);
+        render(node);
+      };
+      slider.addEventListener("input", set);
+      for (const button of row.querySelectorAll("[data-step]")) {
+        button.addEventListener("click", () => {
+          if (button.dataset.step === "1") slider.stepUp();
+          else slider.stepDown();
+          set();
+        });
+      }
+      return row;
+    }));
+    addInputButton.disabled = inputs(node).length >= MAX_INPUTS;
+    removeInputButton.disabled = inputs(node).length <= 1;
   }
 
   function update() {
@@ -131,9 +208,11 @@ export function mount({ canvas, addButton, removeButton, panel }) {
 
   addButton.addEventListener("click", () => {
     const { width, height } = canvas.getBoundingClientRect();
-    const node = createNode(`node${++lastId}`, (width - NODE_SIZE) / 2, (height - NODE_SIZE) / 2);
+    const node = createNode(`node${++lastId}`, (width - NODE_WIDTH) / 2, (height - NODE_HEIGHT - TAIL_LENGTH) / 2);
     nodes.push(node);
-    draw(node);
+    canvas.append(svgElement("g", { class: "nn-node", "data-id": node.id }));
+    place(node, node.x, node.y);
+    buildRows(node);
     render(node);
     update();
   });
@@ -142,23 +221,16 @@ export function mount({ canvas, addButton, removeButton, panel }) {
     nodes.length = 0;
     drag = null;
     canvas.replaceChildren();
+    result.replaceChildren();
     update();
   });
 
   // Only one neuron for now, so the controls always edit the first.
-  function set(slider) {
-    const [node] = nodes;
-    owner(node, slider.dataset.param)[slider.dataset.param] = Number(slider.value);
-    render(node);
-  }
-
-  for (const slider of sliders) slider.addEventListener("input", () => set(slider));
-  for (const button of panel.querySelectorAll("[data-step]")) {
+  for (const [button, change] of [[addInputButton, addInput], [removeInputButton, removeInput]]) {
     button.addEventListener("click", () => {
-      const slider = find(`#${button.dataset.for}`);
-      if (button.dataset.step === "1") slider.stepUp();
-      else slider.stepDown();
-      set(slider);
+      change(nodes[0]);
+      buildRows(nodes[0]);
+      render(nodes[0]);
     });
   }
   for (const choice of choices) {
@@ -203,6 +275,7 @@ if (typeof document !== "undefined") {
   if (canvas) {
     mount({
       canvas,
+      result: document.getElementById("nn-result"),
       addButton: document.getElementById("nn-add"),
       removeButton: document.getElementById("nn-remove"),
       panel: document.getElementById("nn-panel"),

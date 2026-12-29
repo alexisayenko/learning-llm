@@ -18,7 +18,7 @@
   background: transparent;
   border: 1px solid var(--rule);
   border-radius: 0;
-  min-height: 44px;
+  min-height: 34px;
   padding: 0 18px;
   cursor: pointer;
   touch-action: manipulation;
@@ -31,13 +31,57 @@
   cursor: default;
 }
 
+.nn-info {
+  border: 1px solid var(--rule);
+  padding: 6px 14px;
+  margin-bottom: 12px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.nn-info summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.nn-info > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+}
+.nn-info svg { width: 280px; max-width: 100%; }
+.nn-info dl {
+  flex: 1 1 260px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  margin: 6px 0;
+}
+.nn-info dt { white-space: nowrap; }
+.nn-info dd { margin: 0; }
+.nn-info dt.nn-learned { color: var(--accent); }
+.nn-info text { fill: var(--fg); font-size: 12px; text-anchor: middle; }
+.nn-info text.nn-math { font-size: 15px; }
+.nn-info text.nn-learned { fill: var(--accent); }
+
+.nn-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 28px;
+  margin-bottom: 16px;
+}
+@media (min-width: 981px) {
+  .nn-work { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+}
+
 .nn-canvas {
   display: block;
   width: 100%;
-  height: calc(100vh - 620px);
-  height: calc(100dvh - 620px);
-  min-height: 200px;
-  margin-bottom: 12px;
+  height: calc(100vh - 440px);
+  height: calc(100dvh - 440px);
+  min-height: 300px;
   border: 1px solid var(--rule);
   touch-action: none;
   user-select: none;
@@ -49,51 +93,53 @@
 .nn-node.is-dragged { cursor: grabbing; }
 .nn-body { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
 .nn-node.is-dragged .nn-body { stroke: var(--accent); }
-.nn-port { stroke: var(--accent); stroke-width: 2; }
-.nn-port-in { fill: var(--bg); }
-.nn-port-out { fill: var(--accent); }
-.nn-wire { fill: none; stroke: var(--muted); stroke-width: 1.5; }
-.nn-label {
-  fill: var(--fg);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  text-anchor: middle;
-}
-.nn-label-w { fill: var(--accent); }
+.nn-wire { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.nn-tail { stroke: var(--accent); stroke-width: 1.5; }
+.nn-canvas text { fill: var(--fg); font-variant-numeric: tabular-nums; }
+.nn-label,
+.nn-sigma,
+.nn-limit { text-anchor: middle; }
+.nn-label { font-size: 13px; }
+.nn-math,
+.nn-sigma,
+.nn-limit { font-family: "Spectral", Georgia, serif; }
+.nn-math { font-size: 22px; }
+.nn-sigma { font-size: 46px; }
+.nn-limit { font-size: 14px; }
+.nn-canvas text.nn-learned { fill: var(--accent); }
 
-.nn-panel {
-  width: 100%;
-  max-width: 560px;
-  margin-bottom: 16px;
+.nn-result {
+  min-height: 3.2em;
+  margin: 8px 0 0;
   font-variant-numeric: tabular-nums;
 }
-.nn-formula {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.nn-result {
-  display: block;
-  min-height: 3.2em;
-  color: var(--fg);
-  font-size: 1rem;
-}
+.nn-result output { display: block; }
+
+.nn-panel { font-variant-numeric: tabular-nums; }
 .nn-row {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
 }
-.nn-name { flex: 0 0 4.4em; line-height: 1.2; white-space: nowrap; }
-.nn-row small { display: block; color: var(--muted); font-size: 0.65rem; }
-.nn-row button { flex: 0 0 44px; padding: 0; }
+.nn-name { flex: 0 0 5.2em; white-space: nowrap; }
+.nn-row.nn-learned .nn-name { color: var(--accent); }
+.nn-row button { flex: 0 0 34px; padding: 0; }
 .nn-row input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 34px;
   margin: 0;
   accent-color: var(--accent);
   touch-action: none;
 }
+.nn-choice { margin-top: 10px; }
 .nn-choice button { flex: 1; color: var(--muted); }
 .nn-choice button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+
+@media (pointer: coarse) {
+  .nn-toolbar button,
+  .nn-row button,
+  .nn-row input { min-height: 44px; }
+  .nn-row button { flex-basis: 44px; }
+}

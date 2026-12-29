@@ -1,37 +1,57 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createNode, evaluate, format, formula, moveNode, NODE_SIZE, PORT_RADIUS, WIRE_LENGTH } from "../web/assets/nn-designer.js";
+import {
+  addInput, createNode, evaluate, format, formula, inputs, moveNode, parameters, removeInput,
+  MAX_INPUTS, NODE_HEIGHT, NODE_WIDTH, TAIL_LENGTH, WIRE_LENGTH,
+} from "../web/assets/nn-designer.js";
 
-test("a node has one input on the left edge and one output on the right edge", () => {
+test("a new neuron has two inputs on the left edge and one output on the right edge", () => {
   const node = createNode("a", 10, 20);
-  assert.deepEqual(node.ports.map((p) => [p.kind, p.x]), [["in", 0], ["out", NODE_SIZE]]);
+  assert.deepEqual(node.ports.map((p) => [p.kind, p.x]), [["in", 0], ["in", 0], ["out", NODE_WIDTH]]);
 });
 
-test("a moved node stays inside the canvas, wires included", () => {
+test("inputs can be added and removed, between one and five", () => {
+  const node = createNode("a", 0, 0);
+  for (let i = 0; i < 9; i++) addInput(node);
+  assert.equal(inputs(node).length, MAX_INPUTS);
+  assert.deepEqual(parameters(node).map((p) => p.label).slice(-3), ["x₅", "w₅", "b"]);
+  for (let i = 0; i < 9; i++) removeInput(node);
+  assert.deepEqual(inputs(node).map((p) => [p.value, p.weight, p.y]), [[2, 1.5, NODE_HEIGHT / 2]]);
+  assert.equal(node.ports.at(-1).kind, "out");
+});
+
+test("weights and bias are the learned parameters", () => {
+  assert.deepEqual(parameters(createNode("a", 0, 0)).filter((p) => p.learned).map((p) => p.label), ["w₁", "w₂", "b"]);
+});
+
+test("a moved node stays inside the canvas, lines included", () => {
   const node = createNode("a", 0, 0);
   const side = WIRE_LENGTH + 2;
-  moveNode(node, -500, 500, 400, 200);
-  assert.deepEqual([node.x, node.y], [side, 200 - NODE_SIZE - PORT_RADIUS - 2]);
-  moveNode(node, 150, 40, 400, 200);
-  assert.deepEqual([node.x, node.y], [150, 40]);
+  moveNode(node, -500, 900, 800, 400);
+  assert.deepEqual([node.x, node.y], [side, 400 - NODE_HEIGHT - TAIL_LENGTH - 2]);
+  moveNode(node, 200, 40, 800, 400);
+  assert.deepEqual([node.x, node.y], [200, 40]);
 });
 
-const neuron = (value, weight, bias, activation = "none") => {
+const neuron = (pairs, bias, activation = "none") => {
   const node = createNode("a", 0, 0);
-  Object.assign(node.ports[0], { value, weight });
+  while (inputs(node).length > pairs.length) removeInput(node);
+  while (inputs(node).length < pairs.length) addInput(node);
+  inputs(node).forEach((port, i) => Object.assign(port, { weight: pairs[i][0], value: pairs[i][1] }));
   return Object.assign(node, { bias, activation });
 };
 
-test("a neuron applies its activation to w times x plus b", () => {
-  assert.deepEqual(evaluate(neuron(2, -1.5, 1)), { z: -2, y: -2 });
-  assert.deepEqual(evaluate(neuron(2, -1.5, 1, "relu")), { z: -2, y: 0 });
-  assert.equal(evaluate(neuron(0, 1, 0, "sigmoid")).y, 0.5);
+test("a neuron applies its activation to the weighted sum plus b", () => {
+  const pairs = [[1.5, 2], [-0.5, 1], [2, -3]];
+  assert.deepEqual(evaluate(neuron(pairs, 1)), { s: -2.5, y: -2.5 });
+  assert.deepEqual(evaluate(neuron(pairs, 1, "relu")), { s: -2.5, y: 0 });
+  assert.equal(evaluate(neuron([[1, 0]], 0, "sigmoid")).y, 0.5);
 });
 
-test("the formula shows the current numbers", () => {
-  assert.equal(formula(neuron(2, 1.5, -1)), "y = 1.5 · 2.0 − 1.0 = 2.0");
-  assert.equal(formula(neuron(-2, 1.5, 0.5, "relu")), "y = ReLU(1.5 · (−2.0) + 0.5) = ReLU(−2.5) = 0.0");
-  assert.equal(formula(neuron(2, 1.5, -1, "sigmoid")), "y = sigmoid(1.5 · 2.0 − 1.0) = sigmoid(2.0) ≈ 0.881");
+test("the formula shows every term with the current numbers", () => {
+  assert.deepEqual(formula(neuron([[1.5, 2], [-0.5, 1]], -1)), ["S = 1.5 · 2.0 + (−0.5) · 1.0 − 1.0 = 1.5", "y = S = 1.5"]);
+  assert.deepEqual(formula(neuron([[1.5, -2]], 0.5, "relu")), ["S = 1.5 · (−2.0) + 0.5 = −2.5", "y = max(0, −2.5) = 0.0"]);
+  assert.equal(formula(neuron([[1.5, 2]], -1, "sigmoid"))[1], "y = 1 / (1 + e^(−2.0)) ≈ 0.881");
 });
 
 test("numbers use a real minus sign and never show a negative zero", () => {

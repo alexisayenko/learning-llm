@@ -23,10 +23,10 @@ test("inputs can be added and removed, between one and ten", () => {
 
 test("the box stays small and grows with the number of inputs", () => {
   const node = createNode("a", 0, 0);
-  assert.deepEqual(nodeSize(node), { width: 132, height: 96 });
+  assert.deepEqual(nodeSize(node), { width: 130, height: 96 });
   while (inputs(node).length < MAX_INPUTS) addInput(node);
-  assert.deepEqual(nodeSize(node), { width: 484, height: 242 });
-  assert.equal(node.ports.at(-1).x, 484);
+  assert.deepEqual(nodeSize(node), { width: 352, height: 242 });
+  assert.equal(node.ports.at(-1).x, 352);
 });
 
 test("weights and bias are the learned parameters", () => {
@@ -118,4 +118,15 @@ test("the target is data set by hand, and a negative one is bracketed in the err
   assert.deepEqual([target.prop, Boolean(target.learned), node[target.prop]], ["target", false, 1]);
   node.target = -1;
   assert.equal(lines(node)[2], "error = ŷ − y = 1.5 − (−1.0) = 2.5");
+});
+
+test("the reference model shows the target under the prediction", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.match(page, /class="nn-wire nn-dashed" d="M652 208H552"/);
+  assert.match(page, />prediction<\/text>\s*<text [^>]*>y<\/text>\s*<text [^>]*>target<\/text>/);
+});
+
+test("only weights, the bias and the prediction are marked for colour, never x or y", () => {
+  const marked = formula(createNode("a", 0, 0)).map((line) => line.filter((piece) => piece.kind).map((piece) => piece.kind));
+  assert.deepEqual(marked, [["w", "w", "b"], ["yhat", "yhat"], ["yhat", "yhat"], ["yhat"]]);
 });

@@ -1,7 +1,8 @@
-/* Weights are dark green and the bias blue wherever they appear; lighter tones on the dark theme. */
-:root { --nn-w: #1f6536; --nn-b: #1470ad; }
+/* Only what training produces is coloured: weights dark green, the bias blue, the prediction ŷ dark yellow.
+   Data (x and the target y) stays in the text colour. Lighter tones on the dark theme. */
+:root { --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #826600; }
 @media (prefers-color-scheme: dark) {
-  :root { --nn-w: #74c08a; --nn-b: #6fbbe9; }
+  :root { --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #d9b84a; }
 }
 
 @media (max-width: 760px) {
@@ -60,6 +61,7 @@
 .nn-info text.nn-sigma,
 .nn-info text.nn-limit { font-family: "Spectral", Georgia, serif; }
 .nn-info text.nn-caption { fill: var(--muted); font-size: 16px; }
+.nn-info text.nn-caption.nn-data-caption { fill: var(--fg); }
 
 .nn-explain {
   display: grid;
@@ -117,10 +119,9 @@
 .nn-body { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
 .nn-node.is-dragged .nn-body { stroke: var(--accent); }
 .nn-wire { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.nn-dashed { stroke-dasharray: 6 4; }
 .nn-tail { stroke-width: 1.5; }
 .nn-knob { fill: var(--bg); }
-.nn-canvas text.nn-beside,
-.nn-info text.nn-beside { text-anchor: start; }
 .nn-canvas text { fill: var(--fg); font-variant-numeric: tabular-nums; }
 .nn-label { font-size: 13px; text-anchor: middle; }
 
@@ -195,6 +196,11 @@
 .nn-canvas text.nn-b,
 .nn-info text.nn-b,
 .nn-info tspan.nn-b { fill: var(--nn-b); }
+.nn-yhat { color: var(--nn-yhat); }
+.nn-canvas text.nn-yhat,
+.nn-info text.nn-yhat,
+.nn-info tspan.nn-yhat { fill: var(--nn-yhat); }
+.nn-wire.nn-yhat { stroke: var(--nn-yhat); }
 .nn-tail.nn-w { stroke: var(--nn-w); }
 .nn-tail.nn-b { stroke: var(--nn-b); }
 .nn-row.nn-w button { color: var(--nn-w); }

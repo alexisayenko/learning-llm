@@ -1,6 +1,6 @@
 // How far a neuron's lines reach outside its box: arrows left and right, parameter lines below.
 export const WIRE_LENGTH = 80;
-export const TAIL_LENGTH = 52;
+export const TAIL_LENGTH = 68;
 export const MAX_INPUTS = 10;
 
 export const activations = {
@@ -14,7 +14,7 @@ export const inputs = (node) => node.ports.filter((p) => p.kind === "in");
 // The box is small and grows only as far as the labels of its inputs and weights need.
 export function nodeSize(node) {
   const count = inputs(node).length;
-  return { width: Math.max(130, (count + 1) * 44), height: Math.max(96, (count + 1) * 22) };
+  return { width: Math.max(130, (count + 1) * 32), height: Math.max(96, (count + 1) * 22) };
 }
 
 // Port coordinates are relative to the node's top-left corner.
@@ -65,25 +65,30 @@ export function format(number, decimals = 2) {
 const resultText = (node, value) => format(value, node.activation === "sigmoid" ? 3 : 2);
 
 // The lines under the drawing: the sum, the activation, the error and the loss, with the current numbers.
-// Each line is a list of pieces; the kind marks a weight or the bias, so they can be coloured.
+// Each line is a list of pieces; the kind marks a weight, the bias or the prediction, so they can be coloured.
 export function formula(node) {
   const factor = (n) => (n < 0 ? `(${format(n)})` : format(n));
   const piece = (text, kind) => ({ text, kind });
   const terms = inputs(node).flatMap((p, i) => [piece(i ? " + " : ""), piece(factor(p.weight), "w"), piece(` · ${factor(p.value)}`)]);
   const bias = `${node.bias < 0 ? "−" : "+"} ${format(Math.abs(node.bias))}`;
   const { s, yHat, error, loss } = evaluate(node);
-  const activation = {
-    none: `ŷ = S = ${format(yHat)}`,
-    relu: `ŷ = max(0, ${format(s)}) = ${format(yHat)}`,
-    sigmoid: `ŷ = 1 / (1 + e^(${format(-s)})) ≈ ${format(yHat, 3)}`,
-  }[node.activation];
   const rounded = node.activation === "sigmoid";
+  const hat = piece("ŷ", "yhat");
+  const predicted = piece(resultText(node, yHat), "yhat");
+  const work = {
+    none: "S",
+    relu: `max(0, ${format(s)})`,
+    sigmoid: `1 / (1 + e^(${format(-s)}))`,
+  }[node.activation];
+  const equals = rounded ? "≈" : "=";
   const shown = resultText(node, error);
-  const errorLine = `error = ŷ − y ${rounded ? "≈" : "="} ${resultText(node, yHat)} − ${factor(node.target)} = ${shown}`;
   const squared = shown.startsWith("−") ? `(${shown})` : shown;
-  const lossLine = `loss = (ŷ − y)² ${rounded ? "≈" : "="} ${squared}² = ${format(loss, 4)}`;
-  const sum = [piece("S = "), ...terms, piece(" "), piece(bias, "b"), piece(` = ${format(s)}`)];
-  return [sum, [piece(activation)], [piece(errorLine)], [piece(lossLine)]];
+  return [
+    [piece("S = "), ...terms, piece(" "), piece(bias, "b"), piece(` = ${format(s)}`)],
+    [hat, piece(` = ${work} ${equals} `), predicted],
+    [piece("error = "), hat, piece(` − y ${equals} `), predicted, piece(` − ${factor(node.target)} = ${shown}`)],
+    [piece("loss = ("), hat, piece(` − y)² ${equals} ${squared}² = ${format(loss, 4)}`)],
+  ];
 }
 
 // Keeps the whole drawing, lines included, inside a canvas of the given size.
@@ -126,22 +131,30 @@ function drawing(node) {
   const head = "m-9 -4l9 4l-9 4";
   const arrows = list.map((p) => `M${-WIRE_LENGTH} ${p.y}H0${head}`).join("");
   const parts = [
-    svgElement("path", { class: "nn-wire", d: `${arrows}M${width} ${middle}h${WIRE_LENGTH}${head}` }),
+    svgElement("path", { class: "nn-wire", d: arrows }),
+    svgElement("path", { class: "nn-wire nn-yhat", d: `M${width} ${middle}h${WIRE_LENGTH}${head}` }),
     svgElement("rect", { class: "nn-body", width, height, rx: 14 }),
     text(width / 2, middle + 5, `f: ${activationNames[node.activation]}`),
-    text(width + WIRE_LENGTH / 2, middle - 7, `ŷ = ${resultText(node, yHat)}`),
+    text(width + WIRE_LENGTH / 2, middle - 7, `ŷ = ${resultText(node, yHat)}`, "nn-label nn-yhat"),
   ];
   list.forEach((port, i) => parts.push(text(-WIRE_LENGTH / 2 - 4, port.y - 5, `x${subscript(i + 1)} = ${format(port.value)}`)));
+  // The target comes from outside, under the prediction: a dashed arrow pointing in, stopping short of the box.
+  parts.push(
+    svgElement("path", { class: "nn-wire nn-dashed", d: `M${width + WIRE_LENGTH} ${middle + 37}H${width + 12}` }),
+    svgElement("path", { class: "nn-wire", d: `M${width + 21} ${middle + 33}l-9 4l9 4` }),
+    text(width + WIRE_LENGTH / 2 + 4, middle + 29, `y = ${format(node.target)}`),
+    text(width + WIRE_LENGTH / 2 + 4, middle + 53, "target"),
+  );
   // Learned parameters hang below the box as lines ending in a knob, the bias last.
   const learned = parameters(node).filter((p) => p.learned);
   learned.forEach((parameter, i) => {
-    const x = (width * i) / learned.length + 12;
-    const beside = `nn-label nn-beside nn-${parameter.kind}`;
+    const x = (width * (i + 0.5)) / learned.length;
+    const under = `nn-label nn-${parameter.kind}`;
     parts.push(
       svgElement("path", { class: `nn-tail nn-${parameter.kind}`, d: `M${x} ${height}v26` }),
       svgElement("circle", { class: `nn-tail nn-knob nn-${parameter.kind}`, cx: x, cy: height + 31, r: 5 }),
-      text(x + 8, height + 31, parameter.label, beside),
-      text(x + 8, height + 46, format(parameter.target[parameter.prop]), beside),
+      text(x, height + 49, parameter.label, under),
+      text(x, height + 64, format(parameter.target[parameter.prop]), under),
     );
   });
   return parts;

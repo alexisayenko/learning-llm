@@ -9,8 +9,11 @@ styles: [nn-designer.css]
 
 <details class="nn-info" open>
   <summary>Model of a neuron</summary>
-  <svg viewBox="0 0 680 374" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, prediction ŷ on the right">
-    <path class="nn-wire" d="M28 70H140m-11 -5l11 5l-11 5M28 122H140m-11 -5l11 5l-11 5M28 218H140m-11 -5l11 5l-11 5M540 140h112m-11 -5l11 5l-11 5"/>
+  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, prediction ŷ on the right and the target y coming in under it on a dashed arrow">
+    <path class="nn-wire" d="M28 70H140m-11 -5l11 5l-11 5M28 122H140m-11 -5l11 5l-11 5M28 218H140m-11 -5l11 5l-11 5"/>
+    <path class="nn-wire nn-yhat" d="M540 140h112m-11 -5l11 5l-11 5"/>
+    <path class="nn-wire nn-dashed" d="M652 208H552"/>
+    <path class="nn-wire" d="M563 203l-11 5l11 5"/>
     <rect class="nn-body" x="140" y="20" width="400" height="244" rx="26"/>
     <path class="nn-tail nn-w" d="M200 264v46M262 264v46M386 264v46"/>
     <path class="nn-tail nn-b" d="M478 264v46"/>
@@ -23,21 +26,23 @@ styles: [nn-designer.css]
     <text class="nn-limit" x="248" y="68">n</text>
     <text class="nn-limit" x="248" y="162">i = 1</text>
     <text class="nn-math" x="284" y="118">(<tspan class="nn-w">wᵢ</tspan> · xᵢ) + <tspan class="nn-b">b</tspan></text>
-    <text class="nn-math" x="174" y="224">ŷ = f(S)</text>
-    <text class="nn-caption" x="80" y="36">inputs</text>
+    <text class="nn-math" x="174" y="224"><tspan class="nn-yhat">ŷ</tspan> = f(S)</text>
+    <text class="nn-caption nn-data-caption" x="80" y="36">inputs</text>
     <text x="80" y="60">x₁</text>
     <text x="80" y="112">x₂</text>
     <text x="80" y="174">⋮</text>
     <text x="80" y="208">xₙ</text>
-    <text x="596" y="130">ŷ</text>
-    <text class="nn-caption" x="596" y="164">prediction</text>
-    <text class="nn-w nn-beside" x="213" y="325">w₁</text>
-    <text class="nn-w nn-beside" x="275" y="325">w₂</text>
-    <text class="nn-w" x="324" y="325">…</text>
-    <text class="nn-w nn-beside" x="399" y="325">wₙ</text>
-    <text class="nn-b nn-beside" x="491" y="325">b</text>
-    <text class="nn-caption nn-w" x="293" y="360">weights</text>
-    <text class="nn-caption nn-b" x="478" y="360">bias</text>
+    <text class="nn-yhat" x="596" y="130">ŷ</text>
+    <text class="nn-caption nn-yhat" x="596" y="164">prediction</text>
+    <text x="600" y="196">y</text>
+    <text class="nn-caption nn-data-caption" x="600" y="232">target</text>
+    <text class="nn-w" x="200" y="348">w₁</text>
+    <text class="nn-w" x="262" y="348">w₂</text>
+    <text class="nn-w" x="324" y="348">…</text>
+    <text class="nn-w" x="386" y="348">wₙ</text>
+    <text class="nn-b" x="478" y="348">b</text>
+    <text class="nn-caption nn-w" x="293" y="374">weights</text>
+    <text class="nn-caption nn-b" x="478" y="374">bias</text>
   </svg>
   <div class="nn-explain">
     <section>
@@ -48,10 +53,10 @@ styles: [nn-designer.css]
         <dt class="nn-b">b</dt><dd>Bias: a number added whatever the inputs are. It shifts the point where the neuron starts to respond.</dd>
         <dt>S</dt><dd>Weighted sum: each input times its weight (i runs from 1 to n), all added up, plus <span class="nn-b">b</span>.</dd>
         <dt>f</dt><dd>Activation function: turns S into the prediction.</dd>
-        <dt>ŷ</dt><dd>Prediction, read y-hat: the output, f(S).</dd>
+        <dt class="nn-yhat">ŷ</dt><dd>Prediction, read y-hat: the output, f(S).</dd>
         <dt>y</dt><dd>Target, or label: the expected answer.</dd>
-        <dt>error</dt><dd>ŷ − y: how far off, and which way.</dd>
-        <dt>loss</dt><dd>(ŷ − y)²: the error squared.</dd>
+        <dt>error</dt><dd><span class="nn-yhat">ŷ</span> − y: how far off, and which way.</dd>
+        <dt>loss</dt><dd>(<span class="nn-yhat">ŷ</span> − y)²: the error squared.</dd>
       </dl>
     </section>
     <section>
@@ -65,9 +70,9 @@ styles: [nn-designer.css]
     <section>
       <h3>Activation functions</h3>
       <dl>
-        <dt>None</dt><dd>ŷ = S. The sum passes through unchanged.</dd>
-        <dt>ReLU</dt><dd>ŷ = max(0, S). Replace negative with zero.</dd>
-        <dt>Sigmoid</dt><dd>ŷ = 1 / (1 + e<sup>−S</sup>). Squeezes any S into the range from 0 to 1; S = 0 gives 0.5.</dd>
+        <dt>None</dt><dd><span class="nn-yhat">ŷ</span> = S. The sum passes through unchanged.</dd>
+        <dt>ReLU</dt><dd><span class="nn-yhat">ŷ</span> = max(0, S). Replace negative with zero.</dd>
+        <dt>Sigmoid</dt><dd><span class="nn-yhat">ŷ</span> = 1 / (1 + e<sup>−S</sup>). Squeezes any S into the range from 0 to 1; S = 0 gives 0.5.</dd>
       </dl>
       <p>Why have one: without f, any number of layers still adds up to a single weighted sum plus a bias. A non-linear f is what lets a network of layers fit curves. For one neuron alone it only shapes the output.</p>
     </section>

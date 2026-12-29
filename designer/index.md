@@ -9,11 +9,11 @@ styles: [nn-designer.css]
 
 <details class="nn-info" open>
   <summary>Model of a neuron</summary>
-  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, prediction ŷ on the right and the target y coming in under it on a dashed arrow">
+  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, prediction ŷ on the right and the target y under it on a dashed arrow">
     <path class="nn-wire" d="M28 70H140m-11 -5l11 5l-11 5M28 122H140m-11 -5l11 5l-11 5M28 218H140m-11 -5l11 5l-11 5"/>
     <path class="nn-wire nn-yhat" d="M540 140h112m-11 -5l11 5l-11 5"/>
-    <path class="nn-wire nn-dashed" d="M652 208H552"/>
-    <path class="nn-wire" d="M563 203l-11 5l11 5"/>
+    <path class="nn-wire nn-dashed" d="M552 208H652"/>
+    <path class="nn-wire" d="M641 203l11 5l-11 5"/>
     <rect class="nn-body" x="140" y="20" width="400" height="244" rx="26"/>
     <path class="nn-tail nn-w" d="M200 264v46M262 264v46M386 264v46"/>
     <path class="nn-tail nn-b" d="M478 264v46"/>
@@ -34,8 +34,8 @@ styles: [nn-designer.css]
     <text x="80" y="208">xₙ</text>
     <text class="nn-yhat" x="596" y="130">ŷ</text>
     <text class="nn-caption nn-yhat" x="596" y="164">prediction</text>
-    <text x="600" y="196">y</text>
-    <text class="nn-caption nn-data-caption" x="600" y="232">target</text>
+    <text x="596" y="196">y</text>
+    <text class="nn-caption nn-data-caption" x="596" y="232">target</text>
     <text class="nn-w" x="200" y="348">w₁</text>
     <text class="nn-w" x="262" y="348">w₂</text>
     <text class="nn-w" x="324" y="348">…</text>

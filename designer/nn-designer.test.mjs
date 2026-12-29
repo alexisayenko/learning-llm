@@ -122,7 +122,7 @@ test("the target is data set by hand, and a negative one is bracketed in the err
 
 test("the reference model shows the target under the prediction", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
-  assert.match(page, /class="nn-wire nn-dashed" d="M652 208H552"/);
+  assert.match(page, /class="nn-wire nn-dashed" d="M552 208H652"/);
   assert.match(page, />prediction<\/text>\s*<text [^>]*>y<\/text>\s*<text [^>]*>target<\/text>/);
 });
 

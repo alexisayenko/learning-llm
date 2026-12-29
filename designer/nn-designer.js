@@ -138,12 +138,12 @@ function drawing(node) {
     text(width + WIRE_LENGTH / 2, middle - 7, `ŷ = ${resultText(node, yHat)}`, "nn-label nn-yhat"),
   ];
   list.forEach((port, i) => parts.push(text(-WIRE_LENGTH / 2 - 4, port.y - 5, `x${subscript(i + 1)} = ${format(port.value)}`)));
-  // The target comes from outside, under the prediction: a dashed arrow pointing in, stopping short of the box.
+  // The target comes from outside, under the prediction: a dashed arrow pointing the same way, not starting at the box.
   parts.push(
-    svgElement("path", { class: "nn-wire nn-dashed", d: `M${width + WIRE_LENGTH} ${middle + 37}H${width + 12}` }),
-    svgElement("path", { class: "nn-wire", d: `M${width + 21} ${middle + 33}l-9 4l9 4` }),
-    text(width + WIRE_LENGTH / 2 + 4, middle + 29, `y = ${format(node.target)}`),
-    text(width + WIRE_LENGTH / 2 + 4, middle + 53, "target"),
+    svgElement("path", { class: "nn-wire nn-dashed", d: `M${width + 12} ${middle + 37}H${width + WIRE_LENGTH}` }),
+    svgElement("path", { class: "nn-wire", d: `M${width + WIRE_LENGTH - 9} ${middle + 33}l9 4l-9 4` }),
+    text(width + WIRE_LENGTH / 2, middle + 29, `y = ${format(node.target)}`),
+    text(width + WIRE_LENGTH / 2, middle + 53, "target"),
   );
   // Learned parameters hang below the box as lines ending in a knob, the bias last.
   const learned = parameters(node).filter((p) => p.learned);

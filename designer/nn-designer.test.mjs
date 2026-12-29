@@ -301,16 +301,17 @@ test("clicking a tab shows its panel and hides the other", () => {
 test("the theory is a list of sections numbered by CSS", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
-  assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency", "Approximation"]);
+  assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency", "Approximation", "Neuron"]);
   const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
   assert.match(css, /counter-increment: nn-section/);
   assert.match(css, /content: counter\(nn-section\)/);
 });
 
-test("the three theory points say one output per input, equal steps, and approximation in text only", () => {
+test("the theory points say one output per input, equal steps, and approximation in text only", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
   assert.match(theory, /Each input gets exactly one output\./);
   assert.match(theory, /<h2>Linear dependency<\/h2>\s*<p>The simplest relationship is the linear one: equal steps in x give equal steps in y\.<\/p>\s*<\/section>/);
-  assert.match(theory, /<section>\s*<h2>Approximation<\/h2>\s*<p>On a finite interval, any continuous function \(curve\) can be approximated as closely as you like by a chain of straight segments, a polygonal chain\.<\/p>\s*<\/section>\s*<\/div>/);
+  assert.match(theory, /<section>\s*<h2>Approximation<\/h2>\s*<p>On a finite interval, any continuous function \(curve\) can be approximated as closely as you like by a chain of straight segments, a polygonal chain\.<\/p>\s*<\/section>/);
+  assert.match(theory, /<section>\s*<h2>Neuron<\/h2>\s*<p>A neuron with one input is a composition of a linear function \(a straight line on a plane\) and a function that adds nonlinearity\. That second function is called the neuron's activation function\.<\/p>\s*<\/section>\s*<\/div>/);
 });

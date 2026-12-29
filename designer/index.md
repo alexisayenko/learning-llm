@@ -146,6 +146,10 @@ styles: [nn-designer.css]
   <h2>Approximation</h2>
   <p>On a finite interval, any continuous function (curve) can be approximated as closely as you like by a chain of straight segments, a polygonal chain.</p>
 </section>
+<section>
+  <h2>Neuron</h2>
+  <p>A neuron with one input is a composition of a linear function (a straight line on a plane) and a function that adds nonlinearity. That second function is called the neuron's activation function.</p>
+</section>
 </div>
 
 <script type="module" src="/assets/nn-designer.js?v={{ buildId }}"></script>

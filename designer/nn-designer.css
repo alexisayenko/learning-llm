@@ -42,14 +42,6 @@
 .nn-theory section { counter-increment: nn-section; }
 .nn-theory h2 { padding-top: 1.2rem; }
 .nn-theory h2::before { content: counter(nn-section) ". "; }
-.nn-values { border-collapse: collapse; margin: 0 0 1rem; font-variant-numeric: tabular-nums; }
-.nn-values th,
-.nn-values td { border: 1px solid var(--rule); padding: 4px 16px; text-align: center; }
-.nn-values th { font-weight: 500; }
-.nn-plot { display: block; width: 100%; max-width: 380px; height: auto; }
-.nn-plot text { fill: var(--muted); font-size: 12px; text-anchor: middle; }
-.nn-plot circle { fill: var(--fg); }
-.nn-line { fill: none; stroke: var(--fg); stroke-width: 2; }
 
 .nn-toolbar {
   display: flex;

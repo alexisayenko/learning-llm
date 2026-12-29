@@ -298,16 +298,10 @@ test("clicking a tab shows its panel and hides the other", () => {
   }
 });
 
-test("the theory is a list of sections numbered by CSS, and its table and graph follow y = 2x + 1", () => {
+test("the theory is a list of sections numbered by CSS", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
   assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency", "Approximation"]);
-  const row = (name) => [...theory.match(new RegExp(`<th scope="row">${name}</th>(.*)</tr>`))[1].matchAll(/<td>(\d+)</g)].map((m) => Number(m[1]));
-  assert.deepEqual(row("x"), [0, 1, 2, 3]);
-  assert.deepEqual(row("y"), row("x").map((x) => 2 * x + 1));
-  // In the drawing one step of x is 60 to the right and one unit of y is 20 up.
-  const dots = [...theory.matchAll(/<circle cx="(\d+)" cy="(\d+)"/g)].map((m) => [(m[1] - 40) / 60, (170 - m[2]) / 20]);
-  assert.deepEqual(dots, row("x").map((x) => [x, 2 * x + 1]));
   const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
   assert.match(css, /counter-increment: nn-section/);
   assert.match(css, /content: counter\(nn-section\)/);
@@ -317,6 +311,6 @@ test("the three theory points say one output per input, equal steps, and approxi
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
   assert.match(theory, /Each input gets exactly one output\./);
-  assert.match(theory, /equal steps in x give equal steps in y \(not necessarily the same size\)\./);
+  assert.match(theory, /<h2>Linear dependency<\/h2>\s*<p>The simplest relationship is the linear one: equal steps in x give equal steps in y\.<\/p>\s*<\/section>/);
   assert.match(theory, /<section>\s*<h2>Approximation<\/h2>\s*<p>On a finite interval, any continuous function \(curve\) can be approximated as closely as you like by a chain of straight segments, a polygonal chain\.<\/p>\s*<\/section>\s*<\/div>/);
 });

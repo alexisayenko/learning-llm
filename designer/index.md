@@ -140,22 +140,7 @@ styles: [nn-designer.css]
 </section>
 <section>
   <h2>Linear dependency</h2>
-  <p>This is the simplest dependency after trivial cases such as a constant. When the input changes by a step, the output changes in proportion: equal steps in x give equal steps in y (not necessarily the same size).</p>
-  <p>In general y = kx + b. The case b = 0, y = kx, is called “directly proportional”; with b it is still linear.</p>
-  <p>Example: y = 2x + 1. Every step of 1 in x adds 2 to y.</p>
-  <table class="nn-values">
-    <tr><th scope="row">x</th><td>0</td><td>1</td><td>2</td><td>3</td></tr>
-    <tr><th scope="row">y</th><td>1</td><td>3</td><td>5</td><td>7</td></tr>
-  </table>
-  <p>The graph, a portrait of the function, is a straight line on a plane. That is where the name “linear” comes from.</p>
-  <svg class="nn-plot" viewBox="0 0 260 200" role="img" aria-label="Graph of y = 2x + 1: a straight line through the four points of the table">
-    <path class="nn-axis" d="M40 12V170H244"/>
-    <path class="nn-line" d="M40 150L220 30"/>
-    <circle cx="40" cy="150" r="3.5"/><circle cx="100" cy="110" r="3.5"/><circle cx="160" cy="70" r="3.5"/><circle cx="220" cy="30" r="3.5"/>
-    <g class="nn-ticks-x"><text x="40" y="186">0</text><text x="100" y="186">1</text><text x="160" y="186">2</text><text x="220" y="186">3</text></g>
-    <g class="nn-ticks-y"><text x="30" y="154">1</text><text x="30" y="114">3</text><text x="30" y="74">5</text><text x="30" y="34">7</text></g>
-    <text x="250" y="174">x</text><text x="30" y="14">y</text>
-  </svg>
+  <p>The simplest relationship is the linear one: equal steps in x give equal steps in y.</p>
 </section>
 <section>
   <h2>Approximation</h2>

@@ -7,6 +7,12 @@ styles: [nn-designer.css]
 
 # Neural network designer
 
+<div class="nn-tabs" role="tablist" aria-label="Designer and theory">
+  <button type="button" role="tab" id="nn-tab-designer" aria-controls="nn-designer" aria-selected="true">Designer</button>
+  <button type="button" role="tab" id="nn-tab-theory" aria-controls="nn-theory" aria-selected="false">Theory</button>
+</div>
+
+<div id="nn-designer" role="tabpanel" aria-labelledby="nn-tab-designer">
 <details class="nn-info" open>
   <summary>Model of a neuron</summary>
   <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output a on the right; the prediction ŷ and the target y of the network in the top right corner">
@@ -84,13 +90,11 @@ styles: [nn-designer.css]
     </section>
   </div>
 </details>
-
 <div class="nn-toolbar">
   <button type="button" id="nn-add" disabled>Add neuron</button>
   <button type="button" id="nn-remove" disabled>Remove neuron</button>
 </div>
 <p id="nn-hint" class="nn-hint" hidden></p>
-
 <div class="nn-work">
   <div>
     <svg id="nn-canvas" class="nn-canvas" role="img" aria-label="Network canvas"></svg>
@@ -125,6 +129,49 @@ styles: [nn-designer.css]
       <div class="nn-learned-rows"></div>
     </fieldset>
   </div>
+</div>
+</div>
+
+<!-- A theory section is one <section> with an <h2>; the numbers are added by CSS. -->
+<div id="nn-theory" class="nn-theory" role="tabpanel" aria-labelledby="nn-tab-theory" hidden>
+<section>
+  <h2>Function</h2>
+  <p>A function is a mathematical idea that describes how some numbers depend on others. Each input gets exactly one output.</p>
+</section>
+<section>
+  <h2>Linear dependency</h2>
+  <p>This is the simplest dependency after trivial cases such as a constant. When the input changes by a step, the output changes in proportion: equal steps give equal changes.</p>
+  <p>In general y = kx + b. The case b = 0, y = kx, is called “directly proportional”; with b it is still linear.</p>
+  <p>Example: y = 2x + 1. Every step of 1 in x adds 2 to y.</p>
+  <table class="nn-values">
+    <tr><th scope="row">x</th><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+    <tr><th scope="row">y</th><td>1</td><td>3</td><td>5</td><td>7</td></tr>
+  </table>
+  <p>The graph, a portrait of the function, is a straight line on a plane. That is where the name “linear” comes from.</p>
+  <svg class="nn-plot" viewBox="0 0 260 200" role="img" aria-label="Graph of y = 2x + 1: a straight line through the four points of the table">
+    <path class="nn-axis" d="M40 12V170H244"/>
+    <path class="nn-line" d="M40 150L220 30"/>
+    <circle cx="40" cy="150" r="3.5"/><circle cx="100" cy="110" r="3.5"/><circle cx="160" cy="70" r="3.5"/><circle cx="220" cy="30" r="3.5"/>
+    <g class="nn-ticks-x"><text x="40" y="186">0</text><text x="100" y="186">1</text><text x="160" y="186">2</text><text x="220" y="186">3</text></g>
+    <g class="nn-ticks-y"><text x="30" y="154">1</text><text x="30" y="114">3</text><text x="30" y="74">5</text><text x="30" y="34">7</text></g>
+    <text x="250" y="174">x</text><text x="30" y="14">y</text>
+  </svg>
+</section>
+<section>
+  <h2>Nonlinear dependencies</h2>
+  <p>Often the dependency is not a straight line. An example is the sine wave, smooth and winding.</p>
+  <p>It can still be built from straight pieces. The pieces are angular, but the more of them there are, the smoother the graph and the closer the prediction. This is called piecewise linear approximation.</p>
+  <p>With ReLU neurons standing side by side and added up, each bend takes one neuron.</p>
+  <div class="nn-row nn-segments">
+    <span class="nn-name"><label for="nn-segments">Segments</label> = <output for="nn-segments">4</output></span>
+    <input type="range" id="nn-segments" min="2" max="32" step="1" value="4">
+  </div>
+  <svg class="nn-sine" viewBox="0 0 640 220" role="img" aria-label="One period of the sine wave with a line of straight segments on top of it">
+    <path class="nn-axis" d="M20 10V210M20 110H630"/>
+    <path class="nn-smooth"/>
+    <path class="nn-graph nn-pieces"/>
+  </svg>
+</section>
 </div>
 
 <script type="module" src="/assets/nn-designer.js?v={{ buildId }}"></script>

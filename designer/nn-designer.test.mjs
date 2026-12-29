@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   addInput, addNeuron, connect, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
-  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, WIRE_LENGTH,
+  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, WIRE_LENGTH, mountTabs, mountSine, sinePoints,
 } from "../web/assets/nn-designer.js";
 
 test("a new neuron has two inputs on the left edge and one output on the right edge", () => {
@@ -263,4 +263,85 @@ test("the box says what a chain without activations and a single neuron amount t
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   assert.match(page, /collapses into one straight line\./);
   assert.match(page, /a line with one input, a plane with two, a hyperplane with more\./);
+});
+
+test("the page has a Designer tab, open by default, and a Theory tab", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const tabs = [...page.matchAll(/role="tab" id="[^"]+" aria-controls="([^"]+)" aria-selected="(\w+)">([^<]+)</g)].map((m) => m.slice(1));
+  assert.deepEqual(tabs, [["nn-designer", "true", "Designer"], ["nn-theory", "false", "Theory"]]);
+  assert.match(page, /<div id="nn-theory"[^>]* hidden>/);
+  assert.doesNotMatch(page.match(/<div id="nn-designer"[^>]*>/)[0], /hidden/);
+});
+
+test("clicking a tab shows its panel and hides the other", () => {
+  const panels = { "nn-designer": { hidden: false }, "nn-theory": { hidden: true } };
+  const tabs = Object.keys(panels).map((id) => {
+    const attributes = { "aria-controls": id };
+    const tab = {
+      getAttribute: (name) => attributes[name],
+      setAttribute: (name, value) => (attributes[name] = value),
+      addEventListener: (_, listener) => (tab.click = listener),
+    };
+    return tab;
+  });
+  globalThis.document = { getElementById: (id) => panels[id] };
+  try {
+    mountTabs({ querySelectorAll: () => tabs });
+    tabs[1].click();
+    assert.deepEqual([panels["nn-designer"].hidden, panels["nn-theory"].hidden], [true, false]);
+    assert.equal(tabs[1].getAttribute("aria-selected"), "true");
+    tabs[0].click();
+    assert.deepEqual([panels["nn-designer"].hidden, panels["nn-theory"].hidden], [false, true]);
+    assert.equal(tabs[1].getAttribute("aria-selected"), "false");
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test("the theory is a list of sections numbered by CSS, and its table and graph follow y = 2x + 1", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
+  assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency", "Nonlinear dependencies"]);
+  const row = (name) => [...theory.match(new RegExp(`<th scope="row">${name}</th>(.*)</tr>`))[1].matchAll(/<td>(\d+)</g)].map((m) => Number(m[1]));
+  assert.deepEqual(row("x"), [0, 1, 2, 3]);
+  assert.deepEqual(row("y"), row("x").map((x) => 2 * x + 1));
+  // In the drawing one step of x is 60 to the right and one unit of y is 20 up.
+  const dots = [...theory.matchAll(/<circle cx="(\d+)" cy="(\d+)"/g)].map((m) => [(m[1] - 40) / 60, (170 - m[2]) / 20]);
+  assert.deepEqual(dots, row("x").map((x) => [x, 2 * x + 1]));
+  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  assert.match(css, /counter-increment: nn-section/);
+  assert.match(css, /content: counter\(nn-section\)/);
+});
+
+test("the straight pieces start and end on the sine and get closer to it as their number grows", () => {
+  const sine = (x) => 110 - 90 * Math.sin((2 * Math.PI * (x - 20)) / 600);
+  const worst = (segments) => {
+    const points = sinePoints(segments);
+    assert.equal(points.length, segments + 1);
+    for (const [x, y] of points) assert.ok(Math.abs(y - sine(x)) < 1e-9);
+    const gaps = points.slice(1).flatMap(([x2, y2], i) => {
+      const [x1, y1] = points[i];
+      return [0.25, 0.5, 0.75].map((t) => Math.abs(y1 + (y2 - y1) * t - sine(x1 + (x2 - x1) * t)));
+    });
+    return Math.max(...gaps);
+  };
+  assert.ok(worst(4) > worst(8) && worst(8) > worst(16) && worst(16) > worst(32));
+  assert.ok(worst(32) < 1);
+});
+
+test("the slider redraws the pieces over the sine, from 2 to 32 with 4 at the start", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.match(page, /id="nn-segments" min="2" max="32" step="1" value="4"/);
+  const element = () => {
+    const attributes = {};
+    return { attributes, setAttribute: (name, value) => (attributes[name] = value) };
+  };
+  const slider = { value: "4", addEventListener: (_, listener) => (slider.move = listener) };
+  const [output, smooth, pieces] = [{}, element(), element()];
+  mountSine({ slider, output, smooth, pieces });
+  assert.equal(pieces.attributes.d.split("L").length, 5);
+  slider.value = "32";
+  slider.move();
+  assert.equal(pieces.attributes.d.split("L").length, 33);
+  assert.equal(output.textContent, "32");
 });

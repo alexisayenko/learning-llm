@@ -1,8 +1,8 @@
-/* Only what training produces is coloured: weights dark green, the bias blue, the prediction ŷ dark yellow.
+/* Only what training produces is coloured: weights dark green, the bias blue, the prediction ŷ yellow.
    Data (x and the target y) stays in the text colour. Lighter tones on the dark theme. */
-:root { --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #826600; }
+:root { --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; }
 @media (prefers-color-scheme: dark) {
-  :root { --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #d9b84a; }
+  :root { --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; }
 }
 
 @media (max-width: 760px) {

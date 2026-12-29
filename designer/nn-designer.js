@@ -149,7 +149,8 @@ export function mount({ canvas, result, addButton, removeButton, panel }) {
   let lastId = 0;
 
   const find = (selector) => panel.querySelector(selector);
-  const rows = find(".nn-params");
+  const dataRows = find(".nn-data-rows");
+  const learnedRows = find(".nn-learned-rows");
   const choices = [...panel.querySelectorAll("[data-f]")];
   const addInputButton = find("[data-input=add]");
   const removeInputButton = find("[data-input=remove]");
@@ -171,12 +172,12 @@ export function mount({ canvas, result, addButton, removeButton, panel }) {
     result.replaceChildren(...formula(node).map((line) => Object.assign(document.createElement("output"), { textContent: line })));
   }
 
-  // One row of controls per parameter. Rebuilt only when the number of inputs changes,
+  // One row of controls per number. Rebuilt only when the number of inputs changes,
   // so a slider is never replaced while it is being dragged.
   function buildRows(node) {
-    rows.replaceChildren(...parameters(node).map(({ key, label, target, prop, limit, learned }) => {
+    const buildRow = ({ key, label, target, prop, limit }) => {
       const row = document.createElement("div");
-      row.className = learned ? "nn-row nn-learned" : "nn-row";
+      row.className = "nn-row";
       row.innerHTML = `<span class="nn-name"><label for="nn-${key}">${label}</label> = <output for="nn-${key}"></output></span>
         <button type="button" data-step="-1" aria-label="Decrease ${label}">−</button>
         <input type="range" id="nn-${key}" min="${-limit}" max="${limit}" step="0.1">
@@ -195,7 +196,10 @@ export function mount({ canvas, result, addButton, removeButton, panel }) {
         });
       }
       return row;
-    }));
+    };
+    const list = parameters(node);
+    dataRows.replaceChildren(...list.filter((p) => !p.learned).map(buildRow));
+    learnedRows.replaceChildren(...list.filter((p) => p.learned).map(buildRow));
     addInputButton.disabled = inputs(node).length >= MAX_INPUTS;
     removeInputButton.disabled = inputs(node).length <= 1;
   }

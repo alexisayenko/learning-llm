@@ -47,17 +47,30 @@ styles: [nn-designer.css]
     <p id="nn-result" class="nn-result"></p>
   </div>
   <div id="nn-panel" class="nn-panel" hidden>
-    <div class="nn-toolbar">
-      <button type="button" data-input="add">Add input</button>
-      <button type="button" data-input="remove">Remove input</button>
-    </div>
-    <div class="nn-params"></div>
-    <div class="nn-row nn-choice" role="group" aria-label="Activation function f">
-      <span class="nn-name">f</span>
-      <button type="button" data-f="none">None</button>
-      <button type="button" data-f="relu">ReLU</button>
-      <button type="button" data-f="sigmoid">Sigmoid</button>
-    </div>
+    <fieldset class="nn-group nn-data">
+      <legend>Data</legend>
+      <p>x₁ … xₙ: the examples the neuron receives; training examples during training.</p>
+      <div class="nn-toolbar">
+        <button type="button" data-input="add">Add input</button>
+        <button type="button" data-input="remove">Remove input</button>
+      </div>
+      <div class="nn-data-rows"></div>
+    </fieldset>
+    <fieldset class="nn-group nn-hyper">
+      <legend>Hyperparameters</legend>
+      <p>The activation function f: chosen by you, before training.</p>
+      <div class="nn-row nn-choice" role="group" aria-label="Activation function f">
+        <span class="nn-name">f</span>
+        <button type="button" data-f="none">None</button>
+        <button type="button" data-f="relu">ReLU</button>
+        <button type="button" data-f="sigmoid">Sigmoid</button>
+      </div>
+    </fieldset>
+    <fieldset class="nn-group nn-learned">
+      <legend>Parameters</legend>
+      <p>w₁ … wₙ and b: fitted during training, updated once per iteration.</p>
+      <div class="nn-learned-rows"></div>
+    </fieldset>
   </div>
 </div>
 

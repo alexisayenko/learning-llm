@@ -116,6 +116,25 @@
 .nn-result output { display: block; }
 
 .nn-panel { font-variant-numeric: tabular-nums; }
+.nn-group {
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 4px 12px 8px;
+  border: 1px solid var(--rule);
+}
+.nn-group legend {
+  padding: 0 6px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.nn-group p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.nn-group .nn-toolbar { margin-bottom: 8px; }
 .nn-row {
   display: flex;
   align-items: center;
@@ -123,7 +142,6 @@
   margin-bottom: 4px;
 }
 .nn-name { flex: 0 0 5.2em; white-space: nowrap; }
-.nn-row.nn-learned .nn-name { color: var(--accent); }
 .nn-row button { flex: 0 0 34px; padding: 0; }
 .nn-row input {
   flex: 1;
@@ -133,9 +151,15 @@
   accent-color: var(--accent);
   touch-action: none;
 }
-.nn-choice { margin-top: 10px; }
 .nn-choice button { flex: 1; color: var(--muted); }
-.nn-choice button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.nn-choice button[aria-pressed="true"] { color: var(--fg); border-color: var(--fg); }
+
+/* As in the drawing: data is in the text colour, learned parameters are in the accent colour. */
+.nn-data .nn-row button,
+.nn-data .nn-toolbar button:not(:disabled) { color: var(--fg); }
+.nn-data .nn-row input { accent-color: var(--fg); }
+.nn-learned legend,
+.nn-learned .nn-name { color: var(--accent); }
 
 @media (pointer: coarse) {
   .nn-toolbar button,

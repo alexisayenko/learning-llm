@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   addInput, createNode, evaluate, format, formula, inputs, moveNode, parameters, removeInput,
   MAX_INPUTS, NODE_HEIGHT, NODE_WIDTH, TAIL_LENGTH, WIRE_LENGTH,
@@ -56,4 +57,12 @@ test("the formula shows every term with the current numbers", () => {
 
 test("numbers use a real minus sign and never show a negative zero", () => {
   assert.deepEqual([format(-1.25), format(3.4499999999999997), format(-0.0001)], ["−1.25", "3.45", "0.0"]);
+});
+
+test("the controls are grouped as data, hyperparameters and parameters", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const groups = page.split("<fieldset").slice(1);
+  assert.deepEqual(groups.map((g) => g.match(/<legend>(.*)<\/legend>/)[1]), ["Data", "Hyperparameters", "Parameters"]);
+  assert.deepEqual(groups.map((g) => ["data-input", "data-f", "nn-learned-rows"].filter((c) => g.includes(c))),
+    [["data-input"], ["data-f"], ["nn-learned-rows"]]);
 });

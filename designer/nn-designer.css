@@ -1,0 +1,51 @@
+@media (max-width: 760px) {
+  main > h1 { font-size: 1.5rem; margin: 0 0 12px; }
+}
+
+.nn-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.nn-toolbar button {
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nn-toolbar button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.nn-canvas {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 330px);
+  height: calc(100dvh - 330px);
+  min-height: 260px;
+  margin-bottom: 16px;
+  border: 1px solid var(--rule);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.nn-node { cursor: grab; }
+.nn-node.is-dragged { cursor: grabbing; }
+.nn-body { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+.nn-node.is-dragged .nn-body { stroke: var(--accent); }
+.nn-port { stroke: var(--accent); stroke-width: 2; }
+.nn-port-in { fill: var(--bg); }
+.nn-port-out { fill: var(--accent); }

@@ -72,7 +72,9 @@ styles: [nn-designer.css]
         <dt>None</dt><dd><span class="nn-yhat">a</span> = S. The sum passes through unchanged.</dd>
         <dt>ReLU</dt><dd><span class="nn-yhat">a</span> = max(0, S). Replace negative with zero.</dd>
         <dt>Sigmoid</dt><dd><span class="nn-yhat">a</span> = 1 / (1 + e<sup>−S</sup>). Squeezes any S into the range from 0 to 1; S = 0 gives 0.5.</dd>
+        <dt>Step *</dt><dd><span class="nn-yhat">a</span> = 1 if S &gt; 0, else 0. Gives only 0 or 1.</dd>
       </dl>
+      <p>* outdated: this is the perceptron's activation; its slope is zero, so gradient training cannot use it.</p>
       <p>Why have one: without f, any number of layers still adds up to a single weighted sum plus a bias. A non-linear f is what lets a network of layers fit curves. For one neuron alone it only shapes the output.</p>
     </section>
   </div>
@@ -108,6 +110,7 @@ styles: [nn-designer.css]
           <option value="none">None: keep S as it is</option>
           <option value="relu">ReLU: replace negative with zero</option>
           <option value="sigmoid">Sigmoid: squash any number into 0…1</option>
+          <option value="step">Step *: 0 or 1</option>
         </select>
       </div>
     </fieldset>

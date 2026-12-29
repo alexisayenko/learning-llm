@@ -107,6 +107,7 @@ test("f is chosen from a dropdown that says what each choice does", () => {
     ["none", "None: keep S as it is"],
     ["relu", "ReLU: replace negative with zero"],
     ["sigmoid", "Sigmoid: squash any number into 0…1"],
+    ["step", "Step *: 0 or 1"],
   ]);
 });
 
@@ -219,6 +220,28 @@ test("the reference box calls a neuron's output a", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   assert.match(page, /<tspan class="nn-yhat">a<\/tspan> = f\(S\)/);
   assert.match(page, /x="596" y="130">a<\/text>/);
-  assert.equal([...page.matchAll(/<dd><span class="nn-yhat">a<\/span> = /g)].length, 3);
+  assert.equal([...page.matchAll(/<dd><span class="nn-yhat">a<\/span> = /g)].length, 4);
   assert.match(page, /and y belong to the whole network, not to one neuron\./);
+});
+
+test("the step function gives 1 above zero and 0 otherwise", () => {
+  const out = (bias) => {
+    const net = neuron([[0, 0]], bias, "step");
+    return evaluate(net, net.nodes[0]).yHat;
+  };
+  assert.deepEqual([out(0.1), out(0), out(-3)], [1, 0, 0]);
+});
+
+test("the step function works for both neurons of a chain", () => {
+  const { net, first, second, port } = pair();
+  connect(net, first, port);
+  first.activation = second.activation = "step";
+  assert.deepEqual(lines(net), [
+    "S₁ = 1.5 · 2.0 + (−0.5) · 1.0 − 1.0 = 1.5",
+    "a = step(1.5) = 1.0",
+    "S₂ = 1.5 · 2.0 + (−0.5) · 1.0 − 1.0 = 1.5",
+    "ŷ = step(1.5) = 1.0",
+    "error = ŷ − y = 1.0 − 1.0 = 0.0",
+    "loss = (ŷ − y)² = 0.0² = 0.0",
+  ]);
 });

@@ -9,6 +9,8 @@ export const activations = {
   none: (s) => s,
   relu: (s) => Math.max(0, s),
   sigmoid: (s) => 1 / (1 + Math.exp(-s)),
+  // The perceptron's activation. Outdated: its slope is zero, so gradient training cannot use it.
+  step: (s) => (s > 0 ? 1 : 0),
 };
 
 export const inputs = (node) => node.ports.filter((p) => p.kind === "in");
@@ -134,7 +136,7 @@ export function formula(net) {
     });
     const bias = `${node.bias < 0 ? "−" : "+"} ${format(Math.abs(node.bias))}`;
     const { s, yHat } = evaluate(net, node);
-    const work = { none: "S", relu: `max(0, ${format(s)})`, sigmoid: `1 / (1 + e^(${format(-s)}))` }[node.activation];
+    const work = { none: "S", relu: `max(0, ${format(s)})`, sigmoid: `1 / (1 + e^(${format(-s)}))`, step: `step(${format(s)})` }[node.activation];
     return [
       [piece(`S${numberOf(net, node)} = `), ...terms, piece(" "), piece(bias, "b"), piece(` ${equals(s, 2)} ${format(s)}`)],
       [piece(outputName(net, node), "yhat"), piece(` = ${work.replace("S", `S${numberOf(net, node)}`)} ${equals(yHat, places(node))} `), piece(resultText(node, yHat), "yhat")],
@@ -179,7 +181,7 @@ function svgElement(name, attributes, ...children) {
 
 const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
 
-const activationNames = { none: "none", relu: "ReLU", sigmoid: "Sigmoid" };
+const activationNames = { none: "none", relu: "ReLU", sigmoid: "Sigmoid", step: "Step *" };
 
 const HEAD = "m-9 -4l9 4l-9 4";
 

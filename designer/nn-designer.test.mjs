@@ -214,3 +214,11 @@ test("the corner of the canvas names the prediction, the target, the error and t
   assert.deepEqual(networkValues(net).map(([name, value]) => `${name} = ${value}`),
     ["ŷ (prediction) = 1.5", "y (target) = 2.0", "error = −0.5", "loss = 0.25"]);
 });
+
+test("the reference box calls a neuron's output a", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.match(page, /<tspan class="nn-yhat">a<\/tspan> = f\(S\)/);
+  assert.match(page, /x="596" y="130">a<\/text>/);
+  assert.equal([...page.matchAll(/<dd><span class="nn-yhat">a<\/span> = /g)].length, 3);
+  assert.match(page, /and y belong to the whole network, not to one neuron\./);
+});

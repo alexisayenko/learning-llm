@@ -87,6 +87,7 @@
 }
 .nn-explain dt { font-weight: 500; }
 .nn-explain dd { margin: 0; }
+.nn-explain dd.nn-note { grid-column: 1 / -1; }
 .nn-explain dl.nn-stacked { display: block; }
 .nn-stacked dd { margin-bottom: 8px; }
 .nn-explain p { margin: 10px 0 0; }

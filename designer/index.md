@@ -140,7 +140,7 @@ styles: [nn-designer.css]
 </section>
 <section>
   <h2>Linear dependency</h2>
-  <p>This is the simplest dependency after trivial cases such as a constant. When the input changes by a step, the output changes in proportion: equal steps give equal changes.</p>
+  <p>This is the simplest dependency after trivial cases such as a constant. When the input changes by a step, the output changes in proportion: equal steps in x give equal steps in y (not necessarily the same size).</p>
   <p>In general y = kx + b. The case b = 0, y = kx, is called “directly proportional”; with b it is still linear.</p>
   <p>Example: y = 2x + 1. Every step of 1 in x adds 2 to y.</p>
   <table class="nn-values">
@@ -156,6 +156,10 @@ styles: [nn-designer.css]
     <g class="nn-ticks-y"><text x="30" y="154">1</text><text x="30" y="114">3</text><text x="30" y="74">5</text><text x="30" y="34">7</text></g>
     <text x="250" y="174">x</text><text x="30" y="14">y</text>
   </svg>
+</section>
+<section>
+  <h2>Approximation</h2>
+  <p>On a finite interval, any continuous function (curve) can be approximated as closely as you like by a chain of straight segments, a polygonal chain.</p>
 </section>
 </div>
 

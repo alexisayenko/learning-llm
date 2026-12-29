@@ -70,11 +70,12 @@ styles: [nn-designer.css]
     </section>
     <section>
       <h3>Activation functions</h3>
+      <p class="nn-lead">The activation function adds nonlinearity (another name for it): without it the output is always a straight line; with it the line can bend.</p>
       <dl>
-        <dt>None</dt><dd><span class="nn-yhat">a</span> = S. The sum passes through unchanged.</dd>
-        <dt>ReLU</dt><dd><span class="nn-yhat">a</span> = max(0, S). Replace negative with zero.</dd>
-        <dt>Sigmoid</dt><dd><span class="nn-yhat">a</span> = 1 / (1 + e<sup>−S</sup>). Squeezes any S into the range from 0 to 1; S = 0 gives 0.5.</dd>
-        <dt>Step *</dt><dd><span class="nn-yhat">a</span> = 1 if S &gt; 0, else 0. Gives only 0 or 1.</dd>
+        <dt>None<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for None"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M14 40L46 8"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = S. The sum passes through unchanged.</dd>
+        <dt>ReLU<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for ReLU"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24H30L46 8"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = max(0, S). Replace negative with zero.</dd>
+        <dt>Sigmoid<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for Sigmoid"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24L14 23.7L18 23.3L22 22.3L26 20.2L30 17L34 13.8L38 11.7L42 10.7L46 10.3L54 10"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = 1 / (1 + e<sup>−S</sup>). Squeezes any S into the range from 0 to 1; S = 0 gives 0.5.</dd>
+        <dt>Step *<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for Step"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24H30M30 10H54"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = 1 if S &gt; 0, else 0. Gives only 0 or 1.</dd>
       </dl>
       <p>* outdated: this is the perceptron's activation; its slope is zero, so gradient training cannot use it.</p>
       <p>Why have one: without f, any number of layers still adds up to a single weighted sum plus a bias. A non-linear f is what lets a network of layers fit curves. For one neuron alone it only shapes the output.</p>

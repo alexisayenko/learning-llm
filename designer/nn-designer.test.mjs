@@ -251,3 +251,10 @@ test("the drawn body of the reference model is named neuron (unit)", () => {
   assert.match(page, />neuron \(unit\)<\/text>/);
   assert.match(page, /“Neuron” and “unit” are synonyms\./);
 });
+
+test("every listed activation function has a small graph, and the box says it adds nonlinearity", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const graphed = [...page.matchAll(/<dt>([^<]+)<svg class="nn-curve"/g)].map((m) => m[1]);
+  assert.deepEqual(graphed, ["None", "ReLU", "Sigmoid", "Step *"]);
+  assert.match(page, /The activation function adds nonlinearity \(another name for it\)/);
+});

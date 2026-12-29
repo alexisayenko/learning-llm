@@ -245,3 +245,9 @@ test("the step function works for both neurons of a chain", () => {
     "loss = (ŷ − y)² = 0.0² = 0.0",
   ]);
 });
+
+test("the drawn body of the reference model is named neuron (unit)", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.match(page, />neuron \(unit\)<\/text>/);
+  assert.match(page, /“Neuron” and “unit” are synonyms\./);
+});

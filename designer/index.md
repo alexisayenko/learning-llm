@@ -19,6 +19,7 @@ styles: [nn-designer.css]
     <circle class="nn-tail nn-knob nn-w" cx="262" cy="318" r="8"/>
     <circle class="nn-tail nn-knob nn-w" cx="386" cy="318" r="8"/>
     <circle class="nn-tail nn-knob nn-b" cx="478" cy="318" r="8"/>
+    <text class="nn-caption" x="340" y="46">neuron (unit)</text>
     <text class="nn-math" x="174" y="118">S =</text>
     <text class="nn-sigma" x="248" y="130">Σ</text>
     <text class="nn-limit" x="248" y="68">n</text>
@@ -45,6 +46,7 @@ styles: [nn-designer.css]
     <section>
       <h3>Symbols</h3>
       <dl>
+        <dd class="nn-note">“Neuron” and “unit” are synonyms.</dd>
         <dt>x₁ … xₙ</dt><dd>Inputs: the numbers the neuron receives. n is how many there are.</dd>
         <dt class="nn-w">w₁ … wₙ</dt><dd>Weights, one per input: how strongly that input counts. A positive weight raises S, a negative one lowers it, zero ignores the input.</dd>
         <dt class="nn-b">b</dt><dd>Bias: a number added whatever the inputs are. It shifts the point where the neuron starts to respond.</dd>

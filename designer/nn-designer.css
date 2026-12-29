@@ -164,8 +164,20 @@
   accent-color: var(--accent);
   touch-action: none;
 }
-.nn-choice button { flex: 1; color: var(--muted); }
-.nn-choice button[aria-pressed="true"] { color: var(--fg); border-color: var(--fg); }
+.nn-choice label { flex: none; padding-right: 6px; }
+.nn-choice select {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  cursor: pointer;
+}
 
 /* As in the drawing: data is in the text colour, learned parameters are in the accent colour. */
 .nn-data .nn-row button,
@@ -190,6 +202,7 @@
 @media (pointer: coarse) {
   .nn-toolbar button,
   .nn-row button,
-  .nn-row input { min-height: 44px; }
+  .nn-row input,
+  .nn-row select { min-height: 44px; }
   .nn-row button { flex-basis: 44px; }
 }

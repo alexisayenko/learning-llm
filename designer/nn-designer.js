@@ -143,7 +143,7 @@ export function mount({ canvas, result, addButton, removeButton, panel }) {
   const find = (selector) => panel.querySelector(selector);
   const dataRows = find(".nn-data-rows");
   const learnedRows = find(".nn-learned-rows");
-  const choices = [...panel.querySelectorAll("[data-f]")];
+  const activationSelect = find("#nn-f");
   const addInputButton = find("[data-input=add]");
   const removeInputButton = find("[data-input=remove]");
   const groupOf = (node) => canvas.querySelector(`[data-id="${node.id}"]`);
@@ -163,7 +163,7 @@ export function mount({ canvas, result, addButton, removeButton, panel }) {
       find(`#nn-${key}`).value = target[prop];
       find(`output[for="nn-${key}"]`).textContent = format(target[prop]);
     }
-    for (const choice of choices) choice.setAttribute("aria-pressed", String(choice.dataset.f === node.activation));
+    activationSelect.value = node.activation;
     result.replaceChildren(...formula(node).map((line) => {
       const output = document.createElement("output");
       output.append(...line.map(({ text, kind }) => (kind ? Object.assign(document.createElement("span"), { className: `nn-${kind}`, textContent: text }) : text)));
@@ -239,12 +239,10 @@ export function mount({ canvas, result, addButton, removeButton, panel }) {
       render(nodes[0]);
     });
   }
-  for (const choice of choices) {
-    choice.addEventListener("click", () => {
-      nodes[0].activation = choice.dataset.f;
-      render(nodes[0]);
-    });
-  }
+  activationSelect.addEventListener("change", () => {
+    nodes[0].activation = activationSelect.value;
+    render(nodes[0]);
+  });
 
   canvas.addEventListener("pointerdown", (event) => {
     const group = event.target.closest(".nn-node");

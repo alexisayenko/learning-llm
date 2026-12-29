@@ -90,11 +90,13 @@ styles: [nn-designer.css]
     <fieldset class="nn-group nn-hyper">
       <legend>Hyperparameters</legend>
       <p>The activation function f: chosen by you, before training.</p>
-      <div class="nn-row nn-choice" role="group" aria-label="Activation function f">
-        <span class="nn-name">f</span>
-        <button type="button" data-f="none">None</button>
-        <button type="button" data-f="relu">ReLU</button>
-        <button type="button" data-f="sigmoid">Sigmoid</button>
+      <div class="nn-row nn-choice">
+        <label for="nn-f">f</label>
+        <select id="nn-f">
+          <option value="none">None: keep S as it is</option>
+          <option value="relu">ReLU: replace negative with zero</option>
+          <option value="sigmoid">Sigmoid: squash any number into 0…1</option>
+        </select>
       </div>
     </fieldset>
     <fieldset class="nn-group nn-learned">

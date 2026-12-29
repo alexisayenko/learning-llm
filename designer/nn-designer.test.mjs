@@ -78,6 +78,16 @@ test("the controls are grouped as data, hyperparameters and parameters", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const groups = page.split("<fieldset").slice(1);
   assert.deepEqual(groups.map((g) => g.match(/<legend>(.*)<\/legend>/)[1]), ["Data", "Hyperparameters", "Parameters"]);
-  assert.deepEqual(groups.map((g) => ["data-input", "data-f", "nn-learned-rows"].filter((c) => g.includes(c))),
-    [["data-input"], ["data-f"], ["nn-learned-rows"]]);
+  assert.deepEqual(groups.map((g) => ["data-input", "nn-f", "nn-learned-rows"].filter((c) => g.includes(c))),
+    [["data-input"], ["nn-f"], ["nn-learned-rows"]]);
+});
+
+test("f is chosen from a dropdown that says what each choice does", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const options = [...page.matchAll(/<option value="(\w+)">(.*)<\/option>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(options, [
+    ["none", "None: keep S as it is"],
+    ["relu", "ReLU: replace negative with zero"],
+    ["sigmoid", "Sigmoid: squash any number into 0…1"],
+  ]);
 });

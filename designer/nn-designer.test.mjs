@@ -345,3 +345,10 @@ test("the slider redraws the pieces over the sine, from 2 to 32 with 4 at the st
   assert.equal(pieces.attributes.d.split("L").length, 33);
   assert.equal(output.textContent, "32");
 });
+
+test("section 3 ends with the highlighted takeaway and its limits", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const section = page.slice(page.indexOf("<h2>Nonlinear dependencies</h2>"), page.indexOf("<script"));
+  assert.match(section, /<p class="nn-takeaway">On a finite interval, any continuous graph can be approximated as closely as you like by a chain of straight segments\.<\/p>\s*<p>A jump cannot be reproduced exactly, and beyond the ends of the interval the chain just goes straight on\.<\/p>\s*<\/section>/);
+  assert.match(readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8"), /\.nn-takeaway \{[^}]*border-left/);
+});

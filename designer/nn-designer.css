@@ -42,6 +42,12 @@
 .nn-theory section { counter-increment: nn-section; }
 .nn-theory h2 { padding-top: 1.2rem; }
 .nn-theory h2::before { content: counter(nn-section) ". "; }
+.nn-takeaway {
+  margin-top: 1rem;
+  padding: 6px 0 6px 14px;
+  border-left: 3px solid var(--accent);
+  font-weight: 500;
+}
 .nn-values { border-collapse: collapse; margin: 0 0 1rem; font-variant-numeric: tabular-nums; }
 .nn-values th,
 .nn-values td { border: 1px solid var(--rule); padding: 4px 16px; text-align: center; }

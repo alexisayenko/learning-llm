@@ -171,6 +171,8 @@ styles: [nn-designer.css]
     <path class="nn-smooth"/>
     <path class="nn-graph nn-pieces"/>
   </svg>
+  <p class="nn-takeaway">On a finite interval, any continuous graph can be approximated as closely as you like by a chain of straight segments.</p>
+  <p>A jump cannot be reproduced exactly, and beyond the ends of the interval the chain just goes straight on.</p>
 </section>
 </div>
 

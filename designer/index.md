@@ -71,6 +71,8 @@ styles: [nn-designer.css]
     <section>
       <h3>Activation functions</h3>
       <p class="nn-lead">The activation function adds nonlinearity (another name for it): without it the output is always a straight line; with it the line can bend.</p>
+      <p class="nn-lead">Without activation functions a chain of neurons of any length collapses into one straight line.</p>
+      <p class="nn-lead">One neuron is something flat plus one activation: a line with one input, a plane with two, a hyperplane with more. ReLU folds it once, Sigmoid bends it smoothly, Step cuts it into 0 and 1.</p>
       <dl>
         <dt>None<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for None"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M14 40L46 8"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = S. The sum passes through unchanged.</dd>
         <dt>ReLU<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for ReLU"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24H30L46 8"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = max(0, S). Replace negative with zero.</dd>

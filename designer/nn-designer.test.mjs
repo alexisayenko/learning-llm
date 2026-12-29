@@ -258,3 +258,9 @@ test("every listed activation function has a small graph, and the box says it ad
   assert.deepEqual(graphed, ["None", "ReLU", "Sigmoid", "Step *"]);
   assert.match(page, /The activation function adds nonlinearity \(another name for it\)/);
 });
+
+test("the box says what a chain without activations and a single neuron amount to", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.match(page, /collapses into one straight line\./);
+  assert.match(page, /a line with one input, a plane with two, a hyperplane with more\./);
+});

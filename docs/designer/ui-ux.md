@@ -22,6 +22,7 @@ panel to its right.
 - A table of its own: one row per example, columns x₁ … xₙ and one target y.
 - On the canvas the x of the selected row is a column of cells at the left edge. Clicking it opens
   and closes the table over the canvas.
+- The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
 - The table: select a row, edit cells (x ±5, y ±10), **Add row** (a copy of the selected one),
   **Remove row**, **Add input**, **Remove input**, **Close**.
 - The selected row feeds the diagram, and its y is compared with ŷ.
@@ -29,8 +30,11 @@ panel to its right.
 ### Outputs
 
 - A neuron's output is always called a (a₁, a₂ with two).
-- At the right edge are the cells ŷ (orange) and y (purple). The a of the network's last neuron is
-  wired into ŷ; that wire is not editable. Clicking the y cell opens the table.
+- At the right edge are the cells ŷ (orange) and y (purple). No output is wired at first: click an
+  a and then ŷ, or drag from a to ŷ. Clicking the wire removes it; wiring another neuron moves it.
+- With no output wired, ŷ, error and loss show a dash, the network graph is empty and the hint says
+  what to do. Training, when it exists, must not run in that state.
+- Clicking the y cell opens the table.
 - Error and loss stand in the top right corner.
 
 ### Neurons and links
@@ -39,9 +43,10 @@ panel to its right.
   ReLU. The first row is x₁ = 2, x₂ = 1, y = 1.
 - There are 1 to 10 x columns (**Add input**, **Remove input**, for all neurons at once; a new
   column has x = 1, w = 0.5).
-- Every x is linked to its input of every neuron. Clicking a link removes it: it stays faint, its
-  weight counts as zero, and a second click restores it. **Remove input links** and **Connect all**
-  do this to all of them; the link between neurons is not an input link and stays.
+- Nothing is linked at first. Each x has a faint dashed line to its input of every neuron; clicking
+  it makes the link, and a second click removes it. Without a link the weight counts as zero.
+  **Connect all** and **Remove input links** do this to all of them; the link between neurons is not
+  an input link and stays.
 - A neuron has one output.
 - Neurons are dragged with the mouse; clicking one selects it for the side panel.
 - A link from the other neuron takes the place of the x on that input.

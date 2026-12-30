@@ -2,10 +2,30 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  addInput, addNeuron, connect, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
+  addInput as addBareInput, addNeuron as addBareNeuron, connect as connectBare, wireOutput, unwireOutput, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
   MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
 } from "../web/assets/nn-designer.js";
+
+// Nothing is linked by default. Most tests want a working network: every x linked, and ŷ taken from
+// the last neuron added or the last one fed.
+function addNeuron(net) {
+  const node = addBareNeuron(net);
+  if (node) {
+    for (const port of inputs(node)) delete port.cut;
+    wireOutput(net, node);
+  }
+  return node;
+}
+function addInput(net) {
+  addBareInput(net);
+  for (const node of net.nodes) delete inputs(node).at(-1).cut;
+}
+function connect(net, source, port) {
+  const problem = connectBare(net, source, port);
+  if (!problem) wireOutput(net, net.nodes.at(-1));
+  return problem;
+}
 
 test("a new neuron has two inputs on the left edge and one output on the right edge", () => {
   const node = createNode("a", 10, 20);
@@ -486,4 +506,42 @@ test("the page has a Reset button", () => {
 test("the reference box is collapsed by default", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   assert.match(page, /<details class="nn-info">\s*<summary>Model of a neuron<\/summary>/);
+});
+
+test("by default nothing is linked: no input links, no output wire, no prediction", () => {
+  const net = createNetwork();
+  const node = addBareNeuron(net);
+  addBareInput(net);
+  assert.ok(inputs(node).every((p) => p.cut));
+  assert.equal(evaluate(net, node).s, -1);
+  assert.deepEqual(outcome(net), { yHat: null, error: null, loss: null });
+  assert.deepEqual(networkValues(net).map(([, value]) => value), ["—", "1.0", "—", "—"]);
+  assert.deepEqual(lines(net).slice(-3), ["ŷ = —", "error = —", "loss = —"]);
+  assert.deepEqual(networkGraph(net, node).points, []);
+});
+
+test("an output is wired to ŷ by hand, and unwired again", () => {
+  const net = createNetwork();
+  const [first, second] = [addBareNeuron(net), addBareNeuron(net)];
+  wireOutput(net, first);
+  assert.equal(finalNode(net), first);
+  wireOutput(net, second);
+  assert.equal(finalNode(net), second);
+  unwireOutput(net);
+  assert.equal(finalNode(net), undefined);
+  wireOutput(net, first);
+  removeNeuron(net, first);
+  assert.equal(net.output, null);
+});
+
+test("a state saved before the output wire was stored keeps its links", () => {
+  const { net, first, second, port } = pair();
+  connect(net, first, port);
+  const { output, ...old } = serialize(net);
+  const again = restore(JSON.stringify(old));
+  assert.equal(finalNode(again).id, again.nodes[1].id);
+  assert.deepEqual(outcome(again), outcome(net));
+  unwireOutput(net);
+  assert.equal(finalNode(restore(JSON.stringify(serialize(net)))), undefined);
+  assert.equal(restore(JSON.stringify({ ...serialize(net), output: 5 })), null);
 });

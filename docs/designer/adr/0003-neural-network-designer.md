@@ -31,7 +31,7 @@ Step. Step stays on the list, marked outdated.
 ### Names of the outputs
 
 A neuron's output is always **a** (a₁, a₂). The network's outputs are drawn apart from the neurons:
-a ŷ cell, fed by the a wired to the network output (in a series, the last neuron's), and a y cell
+a ŷ cell, fed by the a wired to the network output, and a y cell
 with the target. y and ŷ belong to the network, not to a neuron.
 
 ### Colour says where a number comes from
@@ -46,13 +46,19 @@ A table: one row per example, columns x1…xn for the inputs and y1…ym for the
 independent. It belongs to no neuron. For now m is 1, because the network has one output; several
 outputs need more than one output neuron.
 
+### Nothing is linked by default
+
+The owner's decision: the user makes every link, from x to an input and from an a to ŷ. With no
+output wired there is no prediction, error or loss, and nothing to train on. A state saved before the
+output wire was stored keeps the links it showed.
+
 ### Input k of every neuron takes x_k
 
-Every neuron has one input per x column, linked by default. A removed link holds that weight at zero,
+Every neuron has one input per x column, not linked at first. A removed link holds that weight at zero,
 in the calculation now and in training later; the number is kept and returns with the link. A link
 from another neuron replaces the x on the input it enters. A neuron has one output, which may feed
 several neurons (with two neurons there is only one to feed). Built as proposed, not yet confirmed by
-the owner: linked by default, a click toggles a link, the zero weight, and the selected row feeding
+the owner: a click toggles a link, the zero weight, and the selected row feeding
 the diagram.
 
 ### Saved in the browser only

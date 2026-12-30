@@ -276,7 +276,9 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-data-block:hover .nn-cell { stroke-width: 2.5; }
 .nn-cell.nn-yhat { stroke: var(--nn-yhat); }
 .nn-feed .nn-wire { stroke-width: 1; }
-.nn-feed.is-cut .nn-wire { stroke-dasharray: 2 5; opacity: 0.4; }
+.nn-feed.is-cut .nn-wire { stroke-dasharray: 3 5; opacity: 0.6; }
+.nn-target.is-pending { cursor: pointer; }
+.nn-target.is-pending .nn-cell { stroke-dasharray: 3 3; stroke-width: 2.5; }
 .nn-table {
   position: absolute;
   top: 8px;
@@ -287,6 +289,10 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
   padding: 8px 12px;
   background: var(--bg);
   border: 1px solid var(--fg);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.2);
+}
+@media (prefers-color-scheme: dark) {
+  .nn-table { box-shadow: 0 12px 40px rgb(0 0 0 / 0.85), 0 0 24px rgb(255 255 255 / 0.18); }
 }
 .nn-table[hidden] { display: none; }
 .nn-table p { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }

@@ -39,7 +39,8 @@ function layoutPorts(node) {
 }
 
 // Input number k of every neuron takes column x_k of the data.
-const inputPort = (node, column, weight) => ({ id: `${node.id}-in${column + 1}`, kind: "in", column, weight });
+// A new input has no link to the data: the user makes it.
+const inputPort = (node, column, weight) => ({ id: `${node.id}-in${column + 1}`, kind: "in", column, weight, cut: true });
 
 // A node is one neuron. Each weight belongs to its input port, the bias to the neuron itself.
 // An input takes its x from the data, or, once connected, the result of the neuron named in `from`.
@@ -51,7 +52,8 @@ export function createNode(id, x, y, count = 2) {
   return node;
 }
 
-export const createNetwork = () => ({ nodes: [], data: createData(), lastId: 0 });
+// `output` is the neuron whose a is wired to ŷ; none at first.
+export const createNetwork = () => ({ nodes: [], data: createData(), output: null, lastId: 0 });
 
 export function addNeuron(net) {
   if (net.nodes.length >= MAX_NEURONS) return null;
@@ -62,6 +64,7 @@ export function addNeuron(net) {
 
 export function removeNeuron(net, node) {
   net.nodes = net.nodes.filter((n) => n !== node);
+  if (net.output === node.id) net.output = null;
   for (const port of net.nodes.flatMap(inputs)) if (port.from === node.id) delete port.from;
 }
 
@@ -80,8 +83,12 @@ export function connect(net, source, port) {
 
 export const disconnect = (port) => void delete port.from;
 
-// The neuron that gives the network's answer: the one that is fed, or else the last added.
-export const finalNode = (net) => net.nodes.find((n) => inputs(n).some((p) => p.from)) ?? net.nodes.at(-1);
+// The neuron that gives the network's answer: the one wired to ŷ, if any.
+export const finalNode = (net) => net.nodes.find((n) => n.id === net.output);
+// There is one such wire: wiring another neuron moves it.
+export const wireOutput = (net, node) => void (net.output = node.id);
+export const unwireOutput = (net) => void (net.output = null);
+const isFed = (node) => inputs(node).some((p) => p.from);
 
 // A new or removed input is a column of the data, so every neuron gets or loses it.
 export function addInput(net) {
@@ -135,8 +142,11 @@ export function evaluate(net, node, probe) {
   return { s, yHat: activations[node.activation](s) };
 }
 
+// With no output wired there is no prediction, and so no error and no loss.
 export function outcome(net) {
-  const { yHat } = evaluate(net, finalNode(net));
+  const final = finalNode(net);
+  if (!final) return { yHat: null, error: null, loss: null };
+  const { yHat } = evaluate(net, final);
   const error = yHat - currentRow(net).y;
   return { yHat, error, loss: error ** 2 };
 }
@@ -163,7 +173,7 @@ export function formula(net) {
   const piece = (text, kind) => ({ text, kind });
   const factor = (n, digits = 2) => (n < 0 ? `(${format(n, digits)})` : format(n, digits));
   const final = finalNode(net);
-  const chain = [...net.nodes].sort((a, b) => (a === final) - (b === final));
+  const chain = [...net.nodes].sort((a, b) => isFed(a) - isFed(b));
   const steps = chain.flatMap((node) => {
     const terms = inputs(node).flatMap((p, i) => {
       const source = sourceOf(net, p);
@@ -180,6 +190,7 @@ export function formula(net) {
   });
   const { yHat, error, loss } = outcome(net);
   const hat = piece("ŷ", "yhat");
+  if (!final) return [...steps, [hat, piece(" = —")], [piece("error = —")], [piece("loss = —")]];
   const shown = resultText(final, error);
   const squared = shown.startsWith("−") ? `(${shown})` : shown;
   return [
@@ -196,6 +207,7 @@ export const STORAGE_KEY = "nnDesigner";
 export const serialize = (net) => ({
   version: 1,
   data: net.data,
+  output: finalNode(net) ? net.nodes.indexOf(finalNode(net)) : null,
   nodes: net.nodes.map((node) => ({
     x: node.x,
     y: node.y,
@@ -211,13 +223,13 @@ export function restore(text) {
     if (!sound) throw new Error("not a saved network");
   };
   try {
-    const { version, data, nodes } = JSON.parse(text);
+    const { version, data, output, nodes } = JSON.parse(text);
     check(version === 1 && Array.isArray(data.rows) && data.rows.length && Array.isArray(nodes) && nodes.length <= MAX_NEURONS);
     check(Number.isInteger(data.row) && data.row >= 0 && data.row < data.rows.length);
     const count = data.rows[0].x.length;
     check(count >= 1 && count <= MAX_INPUTS);
     for (const { x, y } of data.rows) check(Array.isArray(x) && x.length === count && [...x, y].every(Number.isFinite));
-    const net = { nodes: [], data: { rows: data.rows.map(({ x, y }) => ({ x: [...x], y })), row: data.row }, lastId: nodes.length };
+    const net = { nodes: [], data: { rows: data.rows.map(({ x, y }) => ({ x: [...x], y })), row: data.row }, output: null, lastId: nodes.length };
     net.nodes = nodes.map((saved, i) => {
       check(saved.inputs.length === count && [saved.x, saved.y, saved.bias].every(Number.isFinite));
       check(Object.hasOwn(activations, saved.activation));
@@ -225,7 +237,7 @@ export function restore(text) {
       inputs(node).forEach((port, k) => {
         check(Number.isFinite(saved.inputs[k].weight));
         port.weight = saved.inputs[k].weight;
-        if (saved.inputs[k].cut) port.cut = true;
+        if (!saved.inputs[k].cut) delete port.cut;
       });
       return node;
     });
@@ -236,6 +248,10 @@ export function restore(text) {
       check(Number.isInteger(from) && from !== i && net.nodes[from] && ++links === 1);
       inputs(net.nodes[i])[k].from = net.nodes[from].id;
     }));
+    // A state saved without `output` showed the fed neuron, or else the last one, wired to ŷ.
+    const wired = output === undefined ? (net.nodes.find(isFed) ?? net.nodes.at(-1)) : net.nodes[output];
+    check(output === undefined || output === null || (Number.isInteger(output) && wired));
+    net.output = wired?.id ?? null;
     return net;
   } catch {
     return null;
@@ -291,6 +307,9 @@ export function neuronGraph(net, node) {
 // jump or midpoint, where its sum S crosses zero.
 export function networkGraph(net, selected) {
   const final = finalNode(net);
+  if (!final) {
+    return { xName: "x₁", yName: "ŷ", points: [], dot: null, held: false, active: [], marks: [], note: "No output is wired to ŷ." };
+  }
   const fed = inputs(final).find((p) => p.from);
   const first = fed ? sourceOf(net, fed) : final;
   const chain = [...new Set([first, final])];
@@ -344,8 +363,8 @@ function plot({ xName, yName, points, dot, active = [], marks = [] }) {
   const line = (className, list) => svgElement("polyline", { class: className, points: list.map((p) => at(p).join()).join(" ") });
   const grid = Array.from({ length: 2 * GRAPH_LIMIT + 1 }, (_, i) => 10 + i * scale).map((g) => `M${g} 10V170M10 ${g}H170`).join("");
   const diamond = (p) => svgElement("path", { class: "nn-mark", d: `M${at(p).join(" ")}m0 -5l5 5l-5 5l-5 -5z` });
-  const [dotX, dotY] = at(dot);
-  const inside = dot.every((v) => Math.abs(v) <= GRAPH_LIMIT);
+  const [dotX, dotY] = dot ? at(dot) : [];
+  const inside = dot?.every((v) => Math.abs(v) <= GRAPH_LIMIT);
   return [
     svgElement("path", { class: "nn-grid", d: grid }),
     svgElement("path", { class: "nn-axis", d: "M10 90H170M90 10V170" }),
@@ -397,10 +416,10 @@ function drawing(net, node, pending, connecting) {
     );
   });
   // Areas to connect with: the output of a neuron and each free input.
-  if (net.nodes.length > 1) {
+  {
     const out = `nn-hit${pending === node ? " is-pending" : ""}`;
     parts.push(svgElement("rect", { class: out, "data-out": node.id, x: width, y: middle - 22, width: WIRE_LENGTH, height: 29 }));
-    for (const port of connecting ? list.filter((p) => !p.from) : []) {
+    for (const port of connecting && net.nodes.length > 1 ? list.filter((p) => !p.from) : []) {
       parts.push(svgElement("rect", { class: "nn-hit", "data-in": port.id, x: -WIRE_LENGTH, y: port.y - 16, width: WIRE_LENGTH, height: 20 }));
     }
   }
@@ -458,7 +477,7 @@ const outputLeft = (width) => width - DATA_X - 2 * OUTPUT_WIDTH;
 const outputTop = (height) => Math.max(72, (height - CELL_HEIGHT) / 2);
 
 // The network's output: the wire from the last neuron's a into ŷ, and the target y beside it.
-function outputBlock(net, width, height) {
+function outputBlock(net, width, height, pending) {
   const left = outputLeft(width);
   const top = outputTop(height);
   const final = finalNode(net);
@@ -469,14 +488,16 @@ function outputBlock(net, width, height) {
   const wire = [];
   if (final) {
     const end = { x: left, y: top + CELL_HEIGHT / 2 };
-    wire.push(
-      svgElement("path", { class: "nn-wire nn-yhat", d: curve(outputTip(final), end) }),
-      svgElement("path", { class: "nn-wire nn-yhat", d: `M${end.x} ${end.y}${HEAD}` }),
-    );
+    const d = curve(outputTip(final), end);
+    wire.push(svgElement("g", { class: "nn-link", "data-unwire": "" },
+      svgElement("path", { class: "nn-hit", d }),
+      svgElement("path", { class: "nn-wire nn-yhat", d }),
+      svgElement("path", { class: "nn-wire nn-yhat", d: `M${end.x} ${end.y}${HEAD}` })));
   }
   return [
     ...wire,
-    ...cell(left, "ŷ", final ? resultText(final, outcome(net).yHat) : "?", "yhat"),
+    svgElement("g", { class: `nn-target${pending ? " is-pending" : ""}`, "data-yhat": "" },
+      ...cell(left, "ŷ", final ? resultText(final, outcome(net).yHat) : "—", "yhat")),
     svgElement("g", { class: "nn-data-block", role: "button", "aria-label": "Open the data table" },
       ...cell(left + OUTPUT_WIDTH, "y", format(currentRow(net).y), "xy")),
   ];
@@ -487,10 +508,10 @@ export function networkValues(net) {
   const final = finalNode(net);
   const { yHat, error, loss } = outcome(net);
   return [
-    ["ŷ (prediction)", resultText(final, yHat), "yhat"],
+    ["ŷ (prediction)", final ? resultText(final, yHat) : "—", "yhat"],
     ["y (target)", format(currentRow(net).y), "xy"],
-    ["error", resultText(final, error), ""],
-    ["loss", format(loss, 4), ""],
+    ["error", final ? resultText(final, error) : "—", ""],
+    ["loss", final ? format(loss, 4) : "—", ""],
   ];
 }
 
@@ -507,7 +528,8 @@ function summary(net, width) {
 // One line, like the other hints, so the canvas does not jump between the two clicks of a connection.
 const HELP = "Click a link to remove or restore it. Click the x cells to open the data table.";
 // With two neurons; kept short so the hint stays on one line.
-const HELP_TWO = "Connect: output, then input. Click a link to remove it. Click x for the table.";
+const HELP_TWO = "Connect: a, then an input or ŷ. Click a link to add or remove it.";
+const UNWIRED = "No ŷ yet: click a, then ŷ (or drag). Click a dashed link to connect x.";
 
 export function mount({ canvas, result, hint, addButton, removeButton, linkButton, unlinkButton, resetButton, table, panel }) {
   // Storage may be blocked or full; the page then works without keeping anything.
@@ -555,7 +577,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       ? [svgElement("path", { class: "nn-wire nn-yhat nn-loose", d: curve(outputTip(gesture.node), gesture.at) })]
       : [];
     const top = net.nodes.length ? [summary(net, width)] : [];
-    canvas.replaceChildren(...top, dataBlock(net, height), ...outputBlock(net, width, height), ...dataLinks(net, height), ...links(net), ...groups, ...loose);
+    canvas.replaceChildren(...top, dataBlock(net, height), ...outputBlock(net, width, height, pending), ...dataLinks(net, height), ...links(net), ...groups, ...loose);
   }
 
   function renderResult() {
@@ -704,7 +726,9 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     linkButton.disabled = !dataPorts(net).some((p) => p.cut);
     unlinkButton.disabled = !dataPorts(net).some((p) => !p.cut);
     hint.hidden = !any;
-    hint.textContent = problem || (pending ? "Now click an input of the other neuron." : net.nodes.length > 1 ? HELP_TWO : HELP);
+    const two = net.nodes.length > 1;
+    const next = two ? "Now click ŷ, or an input of the other neuron." : "Now click ŷ.";
+    hint.textContent = problem || (pending ? next : !finalNode(net) ? UNWIRED : two ? HELP_TWO : HELP);
     // A box grows with its inputs, so make room for it.
     canvas.style.minHeight = `${Math.max(300, columns(net) * CELL_HEIGHT + 44, ...net.nodes.map((n) => nodeSize(n).height + TAIL_LENGTH + 16))}px`;
     draw();
@@ -723,6 +747,12 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     const target = net.nodes.find((n) => n.ports.includes(port));
     if (!problem && source.x > target.x) [source.x, source.y, target.x, target.y] = [target.x, target.y, source.x, source.y];
     render(problem);
+  }
+
+  function wire(source) {
+    pending = null;
+    wireOutput(net, source);
+    render();
   }
 
   addButton.addEventListener("click", () => {
@@ -798,6 +828,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     if (event.target.closest(".nn-data-block")) {
       table.hidden = !table.hidden;
       render();
+    } else if (link && "unwire" in link.dataset) {
+      unwireOutput(net);
+      render();
+    } else if (pending && event.target.closest("[data-yhat]")) {
+      wire(pending);
     } else if (link?.dataset.toggle) {
       toggleLink(portById(link.dataset.toggle));
       render();
@@ -846,7 +881,9 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       pending = pending === node ? null : node;
       return render();
     }
-    const input = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-in]");
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    if (under?.closest("[data-yhat]")) return wire(node);
+    const input = under?.closest("[data-in]");
     if (input) return join(node, portById(input.dataset.in));
     pending = null;
     render();

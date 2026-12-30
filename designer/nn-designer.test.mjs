@@ -5,7 +5,7 @@ import {
   addInput as addBareInput, addNeuron as addBareNeuron, connect as connectBare, wireOutput, unwireOutput, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
   MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
-  arrange, fit, layoutWidth, overlapping, settle,
+  nextCell, parseCell, arrange, fit, layoutWidth, overlapping, settle,
 } from "../web/assets/nn-designer.js";
 
 // Nothing is linked by default. Most tests want a working network: every x linked, and ŷ taken from
@@ -587,4 +587,45 @@ test("places that do not overlap are kept, and a linked pair stands in the order
 test("the data table is closed by an X labelled Close", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   assert.match(page, /data-table="close" aria-label="Close" title="Close">×<\/button>/);
+});
+
+test("Tab, Enter and the arrows move between cells as in a spreadsheet", () => {
+  const move = (key, at, shift = false) => nextCell(key, shift, at, 3, 3);
+  assert.deepEqual([move("Tab", [0, 2]), move("Tab", [1, 0], true)], [[1, 0], [0, 2]]);
+  assert.deepEqual([move("Tab", [2, 2]), move("Tab", [0, 0], true)], [null, null]);
+  assert.deepEqual([move("Enter", [0, 1]), move("Enter", [2, 1]), move("Enter", [1, 1], true)], [[1, 1], [2, 1], [0, 1]]);
+  assert.deepEqual([move("ArrowUp", [0, 1]), move("ArrowLeft", [1, 0]), move("ArrowDown", [1, 1]), move("ArrowRight", [1, 1])],
+    [[-1, 1], [1, -1], [2, 1], [1, 2]]);
+  assert.equal(move("a", [0, 0]), null);
+});
+
+test("a cell takes a comma or a minus sign, keeps the limit and waits for a whole number", () => {
+  assert.deepEqual(["1,5", "−2", "9", "-9", "", "-", "a"].map((text) => parseCell(text, 5)), [1.5, -2, 5, -5, null, null, null]);
+});
+
+test("any input column can be removed; the others keep their weights and links", () => {
+  const net = createNetwork();
+  const node = addNeuron(net);
+  addInput(net);
+  currentRow(net).x[2] = 3;
+  inputs(node)[2].weight = 2;
+  toggleLink(inputs(node)[1]);
+  removeInput(net, 0);
+  assert.deepEqual(currentRow(net).x, [1, 3]);
+  assert.deepEqual(inputs(node).map((p) => [p.column, p.id, p.weight, Boolean(p.cut)]), [[0, "node1-in1", -0.5, true], [1, "node1-in2", 2, false]]);
+});
+
+test("removing a row above the selected one keeps the same example selected", () => {
+  const net = createNetwork();
+  net.data.row = 2;
+  const selected = currentRow(net);
+  removeRow(net, 0);
+  assert.equal(currentRow(net), selected);
+  removeRow(net, 1);
+  assert.deepEqual([net.data.rows.length, net.data.row], [1, 0]);
+});
+
+test("the data window has no row or column buttons of its own in the page", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.deepEqual([...page.matchAll(/data-table="([\w-]+)"/g)].map((m) => m[1]), ["close"]);
 });

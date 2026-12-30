@@ -105,12 +105,6 @@ styles: [nn-designer.css]
       <div id="nn-table" class="nn-table" hidden>
         <button type="button" class="nn-close" data-table="close" aria-label="Close" title="Close">×</button>
         <p>Training data: one row per example. The selected row feeds the diagram.</p>
-        <div class="nn-toolbar">
-          <button type="button" data-table="add-row">Add row</button>
-          <button type="button" data-table="remove-row">Remove row</button>
-          <button type="button" data-table="add-column">Add input</button>
-          <button type="button" data-table="remove-column">Remove input</button>
-        </div>
         <div class="nn-table-body"></div>
       </div>
     </div>

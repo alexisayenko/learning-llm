@@ -313,12 +313,36 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 }
 .nn-close:hover { color: var(--accent); }
 .nn-table p { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
-.nn-table .nn-toolbar { margin-bottom: 8px; }
 .nn-table table { border-collapse: collapse; font-size: 0.85rem; }
 .nn-table th,
-.nn-table td { padding: 2px 6px; border: 1px solid var(--rule); text-align: left; white-space: nowrap; }
-.nn-table input[type="number"] { width: 4.5em; font: inherit; background: transparent; border: 0; }
+.nn-table td { padding: 0; border: 1px solid var(--rule); text-align: center; font-weight: 500; white-space: nowrap; }
+.nn-table th { padding: 0 4px; }
+.nn-table input { width: 4em; height: 30px; padding: 0 6px; font: inherit; text-align: right; background: transparent; border: 0; }
+.nn-table input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nn-table .nn-gap { border-top: 0; border-bottom: 0; }
+/* A rule sets the targets apart from the inputs. */
+.nn-table .nn-y { border-left: 3px solid var(--fg); }
 .nn-table tr.is-selected { background: var(--rule-soft); }
+.nn-table button.nn-pick,
+.nn-table button.nn-remove-one,
+.nn-table button.nn-add-one { font: inherit; background: transparent; border: 0; cursor: pointer; min-width: 26px; min-height: 30px; padding: 0 4px; color: var(--fg); }
+.nn-table tr.is-selected .nn-pick { color: var(--accent); font-weight: 700; }
+.nn-table button.nn-remove-one { color: var(--muted); min-width: 20px; opacity: 0; }
+.nn-table th:hover > .nn-remove-one,
+.nn-table tbody tr:hover .nn-remove-one,
+.nn-table button.nn-remove-one:focus { opacity: 1; }
+.nn-table button.nn-remove-one:hover { color: var(--accent); }
+.nn-table button.nn-remove-one:disabled { visibility: hidden; }
+.nn-table button.nn-add-one { color: var(--accent); border: 1px dashed var(--rule); }
+.nn-table button.nn-add-one:disabled { opacity: 0.35; cursor: default; }
+.nn-table button.nn-add-row { display: block; width: 100%; margin-top: 4px; }
+@media (hover: none) {
+  .nn-table button.nn-remove-one { opacity: 1; }
+  .nn-table input { height: 44px; }
+  .nn-table button.nn-pick,
+  .nn-table button.nn-remove-one,
+  .nn-table button.nn-add-one { min-width: 44px; min-height: 44px; }
+}
 
 .nn-w { color: var(--nn-w); }
 .nn-b { color: var(--nn-b); }

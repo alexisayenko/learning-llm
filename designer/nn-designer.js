@@ -101,12 +101,13 @@ export function addInput(net) {
   }
 }
 
-export function removeInput(net) {
-  const count = columns(net);
-  if (count <= 1) return;
-  for (const row of net.data.rows) row.x.pop();
+// Any column can go; the later ones move up, with their weights and links.
+export function removeInput(net, column = columns(net) - 1) {
+  if (columns(net) <= 1) return;
+  for (const row of net.data.rows) row.x.splice(column, 1);
   for (const node of net.nodes) {
-    node.ports.splice(count - 1, 1);
+    node.ports.splice(column, 1);
+    inputs(node).forEach((port, i) => Object.assign(port, { column: i, id: `${node.id}-in${i + 1}` }));
     layoutPorts(node);
   }
 }
@@ -116,10 +117,30 @@ export function addRow(net) {
   net.data.rows.splice(++net.data.row, 0, { x: [...x], y });
 }
 
-export function removeRow(net) {
+export function removeRow(net, index = net.data.row) {
   if (net.data.rows.length <= 1) return;
-  net.data.rows.splice(net.data.row, 1);
+  net.data.rows.splice(index, 1);
+  if (index < net.data.row) net.data.row--;
   net.data.row = Math.min(net.data.row, net.data.rows.length - 1);
+}
+
+// Where a key takes the cursor from cell [r, c] of the data table, as in a spreadsheet. Row −1 is the
+// column headers, column −1 the row numbers; null leaves the key to the browser.
+export function nextCell(key, shift, [r, c], rows, cols) {
+  if (key === "Enter") return [Math.max(0, Math.min(rows - 1, r + (shift ? -1 : 1))), c];
+  if (key === "ArrowUp") return [r - 1, c];
+  if (key === "ArrowDown") return [r + 1, c];
+  if (key === "ArrowLeft") return [r, c - 1];
+  if (key === "ArrowRight") return [r, c + 1];
+  if (key !== "Tab") return null;
+  const at = r * cols + c + (shift ? -1 : 1);
+  return at >= 0 && at < rows * cols ? [Math.floor(at / cols), at % cols] : null;
+}
+
+// A typed number, with a comma or a real minus sign allowed; null while it is not one yet.
+export function parseCell(text, limit) {
+  const number = Number(text.trim().replace(",", ".").replace("−", "-"));
+  return text.trim() && Number.isFinite(number) ? Math.max(-limit, Math.min(limit, number)) : null;
 }
 
 const dataPorts = (net) => net.nodes.flatMap(inputs).filter((p) => !p.from);
@@ -710,40 +731,107 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     removeInputButton.disabled = columns(net) <= 1;
   }
 
-  // One row per example. It is rebuilt only when its shape changes, so typing keeps the focus.
+  const element = (name, properties, ...children) => {
+    const made = Object.assign(document.createElement(name), properties);
+    made.append(...children);
+    return made;
+  };
+  // The control at [row, column] of the table: a cell, a row number, or a column's remove button.
+  const tableAt = (r, c) => tableBody.querySelector(`[data-at="${r},${c}"]`);
+
+  // A change of shape replaces the table, so the cursor is then put back by hand.
+  function reshape(change, focus) {
+    change();
+    tableFor = "";
+    render();
+    const [r, c] = focus();
+    (tableAt(r, c) ?? tableBody.querySelector(".nn-add-row")).focus();
+  }
+
+  function onKey(event, at) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const control = event.target;
+    const typing = control.type === "text";
+    // Left and right move within the text first; with all of it selected they move between cells.
+    if (typing && event.key === "ArrowLeft" && control.selectionStart > 0) return;
+    if (typing && event.key === "ArrowRight" && control.selectionEnd < control.value.length) return;
+    // Buttons keep their own Enter and Tab.
+    if (!typing && !event.key.startsWith("Arrow")) return;
+    const next = nextCell(event.key, event.shiftKey, at, net.data.rows.length, columns(net) + 1);
+    if (!next) return;
+    const target = tableAt(...next) ?? (next[0] === net.data.rows.length ? tableBody.querySelector(".nn-add-row") : null);
+    if (!target || target.disabled) {
+      if (event.key !== "Tab") event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    target.focus();
+  }
+
+  const placed = (control, r, c) => {
+    control.dataset.at = `${r},${c}`;
+    control.addEventListener("keydown", (event) => onKey(event, [r, c]));
+    return control;
+  };
+  const button = (className, label, content, action) => {
+    const made = element("button", { type: "button", className, title: label, ariaLabel: label }, content);
+    made.addEventListener("click", action);
+    return made;
+  };
+  const selectRow = (r) => {
+    if (net.data.row === r) return;
+    net.data.row = r;
+    render();
+  };
+
+  // One row per example. It is rebuilt only when its shape changes, so typing keeps the cursor.
   function buildTable() {
     const count = columns(net);
-    const element = (name, properties, ...children) => {
-      const made = Object.assign(document.createElement(name), properties);
-      made.append(...children);
-      return made;
-    };
     const names = [...Array.from({ length: count }, (_, i) => `x${subscript(i + 1)}`), "y"];
-    const head = element("tr", {}, element("th", { textContent: "row" }), ...names.map((name) => element("th", { className: "nn-xy", textContent: name })));
+    const heads = names.map((name, c) => {
+      const head = element("th", { scope: "col", className: c < count ? "" : "nn-y" }, element("span", { className: "nn-xy", textContent: name }));
+      if (c < count) {
+        const remove = button("nn-remove-one", `Remove ${name}`, "×", () => reshape(() => removeInput(net, c), () => [-1, Math.min(c, columns(net) - 1)]));
+        remove.disabled = count <= 1;
+        head.append(placed(remove, -1, c));
+      }
+      return head;
+    });
+    const addColumn = button("nn-add-one nn-add-column", "Add input", "+", () => reshape(() => addInput(net), () => [net.data.row, count]));
+    addColumn.disabled = count >= MAX_INPUTS;
+    // The "+" stands where the inputs end, before y.
+    heads.splice(count, 0, element("th", {}, addColumn));
     const rows = net.data.rows.map((row, r) => {
-      const pick = element("input", { type: "radio", name: "nn-row", ariaLabel: `Use row ${r + 1}` });
-      const cells = names.map((name, i) => {
-        const [target, prop, limit] = i < count ? [row.x, i, 5] : [row, "y", 10];
-        const field = element("input", { type: "number", className: "nn-xy", min: -limit, max: limit, step: 0.1, value: target[prop], ariaLabel: `${name} of row ${r + 1}` });
+      const pick = button("nn-pick", `Use row ${r + 1}`, String(r + 1), () => selectRow(r));
+      const remove = button("nn-remove-one", `Remove row ${r + 1}`, "×", () => reshape(() => removeRow(net, r), () => [Math.min(r, net.data.rows.length - 1), -1]));
+      remove.disabled = net.data.rows.length <= 1;
+      const cells = names.map((name, c) => {
+        const [target, prop, limit] = c < count ? [row.x, c, 5] : [row, "y", 10];
+        const field = element("input", { type: "text", inputMode: "decimal", autocomplete: "off", className: "nn-xy", value: target[prop], ariaLabel: `${name} of row ${r + 1}` });
+        field.addEventListener("focus", () => {
+          field.select();
+          selectRow(r);
+        });
+        // A click selects the whole number, so that typing replaces it.
+        field.addEventListener("click", () => field.select());
         field.addEventListener("input", () => {
-          if (field.value === "") return;
-          target[prop] = Math.max(-limit, Math.min(limit, Number(field.value)));
+          const value = parseCell(field.value, limit);
+          if (value === null) return;
+          target[prop] = value;
           render();
         });
-        field.addEventListener("change", () => (field.value = target[prop]));
-        return element("td", {}, field);
+        field.addEventListener("blur", () => (field.value = target[prop]));
+        return element("td", { className: c < count ? "" : "nn-y" }, placed(field, r, c));
       });
-      const line = element("tr", {}, element("td", {}, element("label", {}, pick, ` ${r + 1}`)), ...cells);
-      const select = () => {
-        if (net.data.row === r) return;
-        net.data.row = r;
-        render();
-      };
-      line.addEventListener("click", select);
-      line.addEventListener("focusin", select);
-      return line;
+      // The empty cell under the "+" of the header.
+      cells.splice(count, 0, element("td", { className: "nn-gap" }));
+      return element("tr", {}, element("th", { scope: "row" }, placed(pick, r, -1), remove), ...cells);
     });
-    tableBody.replaceChildren(element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows)));
+    const addOne = button("nn-add-one nn-add-row", "Add row", "+", () => reshape(() => addRow(net), () => [net.data.row, 0]));
+    tableBody.replaceChildren(
+      element("table", {}, element("thead", {}, element("tr", {}, element("th", { textContent: "row" }), ...heads)), element("tbody", {}, ...rows)),
+      addOne,
+    );
   }
 
   function renderTable() {
@@ -756,13 +844,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     tableBody.querySelectorAll("tbody tr").forEach((line, r) => {
       const row = net.data.rows[r];
       line.classList.toggle("is-selected", r === net.data.row);
-      line.querySelector("[type=radio]").checked = r === net.data.row;
-      line.querySelectorAll("[type=number]").forEach((field, i) => {
-        if (field !== document.activeElement) field.value = i < row.x.length ? row.x[i] : row.y;
+      line.querySelector(".nn-pick").setAttribute("aria-pressed", String(r === net.data.row));
+      line.querySelectorAll("input").forEach((field, c) => {
+        if (field !== document.activeElement) field.value = c < row.x.length ? row.x[c] : row.y;
       });
     });
-    const disabled = { "remove-row": net.data.rows.length <= 1, "add-column": columns(net) >= MAX_INPUTS, "remove-column": columns(net) <= 1 };
-    for (const [name, off] of Object.entries(disabled)) table.querySelector(`[data-table=${name}]`).disabled = off;
   }
 
   function renderGraphs() {
@@ -849,21 +935,10 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     render();
     stored((storage) => storage.removeItem(STORAGE_KEY));
   });
-  const tableActions = {
-    "add-row": addRow,
-    "remove-row": removeRow,
-    "add-column": addInput,
-    "remove-column": removeInput,
-    close: () => (table.hidden = true),
-  };
-  for (const button of table.querySelectorAll("[data-table]")) {
-    button.addEventListener("click", () => {
-      tableActions[button.dataset.table](net);
-      // The rows are new objects or in new places, so the cells are bound again.
-      tableFor = "";
-      render();
-    });
-  }
+  table.querySelector("[data-table=close]").addEventListener("click", () => {
+    table.hidden = true;
+    render();
+  });
   activationSelect.addEventListener("change", () => {
     selected.activation = activationSelect.value;
     render();

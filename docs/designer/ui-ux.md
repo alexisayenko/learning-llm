@@ -23,8 +23,13 @@ panel to its right.
 - On the canvas the x of the selected row is a column of cells at the left edge. Clicking it opens
   and closes the table over the canvas.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
-- The table: select a row, edit cells (x ±5, y ±10), **Add row** (a copy of the selected one),
-  **Remove row**, **Add input**, **Remove input**; the × in the top right corner closes it.
+- The table edits like a spreadsheet: click a cell and type (x ±5, y ±10; a comma works too).
+  **Tab**, **Enter** (down, with Shift up) and the arrows move between cells. No pasting of blocks.
+- A vertical rule sets y apart from the x columns.
+- Click a row number to select that row; editing a cell selects its row too.
+- **+** before y adds an input column, **+** under the table adds a row (a copy of the selected one).
+  **×** on a column header or beside a row number removes it; it shows on hover or keyboard focus,
+  and always on touch screens. The × in the top right corner closes the window.
 - The selected row feeds the diagram, and its y is compared with ŷ.
 
 ### Outputs

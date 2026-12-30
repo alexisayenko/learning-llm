@@ -22,8 +22,8 @@ canvas with the formulas under it and the side panel to its right.
 
 - A table of its own: one row per example, columns x₁ … xₙ and one target y.
 - On the canvas the x of the selected row is a column of cells at the left edge, the gear above it
-  and the row count ("row 3 of 12") under it. A click on it opens
-  and closes the table over the canvas; a drag from a cell makes a link.
+  and the row count ("row 3 of 12") under it. A drag from a cell makes
+  a link; a click on a cell does nothing.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
 - The table edits like a spreadsheet: click a cell and type (x ±5, y ±10; a comma works too).
   **Tab**, **Enter** (down, with Shift up) and the arrows move between cells. No pasting of blocks.
@@ -32,7 +32,7 @@ canvas with the formulas under it and the side panel to its right.
   plate directly above its column, which widens or wraps it; the header stays x₁ … y. Click a plate,
   or a faint **+ label**, to type; Enter or leaving keeps it, Escape does not, empty removes it. Kept
   with the data; **Reset** clears it, and removing a column drops its label.
-- **Data table** in the toolbar, the gear above the x cells or above y, or a click on an x or y cell, opens and closes it. It is the only
+- **Data table** in the toolbar, or the gear above the x cells or above y (also Enter or Space on it), opens and closes it. It is the only
   place where values, labels and the number of inputs are changed.
 - Row numbers stand in a muted gutter without a header, a gap away from the data. A click on one
   selects the whole row, which also feeds the diagram, and only then is its red trash can shown; a
@@ -83,7 +83,8 @@ canvas with the formulas under it and the side panel to its right.
 - Each neuron's name stands above its box: **neuron 1**, **neuron 2** unless renamed.
 - The selected neuron shows a gear (a thin outline, in the SVG itself) in its top right corner, with a larger hit area on touch
   screens. A click on the gear, a double click on the neuron, or Enter (or Space) on the focused
-  neuron opens a popup beside it: on top the gear mark, the name (up to 20 characters, only a label)
+  neuron opens a popup beside it: on top the gear mark, the name (up to 20 characters, only a label; read-only until the
+  pencil beside it is pressed, then Enter or leaving keeps it and Escape does not)
   and ×; below, **Hyperparameters** (a[·]) and **Parameters** (weights ±3 and bias ±5; sliders step by
   0.1 and have − and + buttons) with the neuron's graph to their right, under them where
   narrow. The weight of an unconnected input is disabled. Changes show at once; it scrolls inside
@@ -109,6 +110,11 @@ under the graph, and a dot marks the current input.
   shift nothing. What its first input takes in every row (x₁, or the h of the neuron feeding it) is a purple dot
   on the x axis, where within ±5; the selected row's is larger, with its value and a thin guide up to the line. A click (or
   Enter) on a dot selects that row.
+- The popup's name field and dropdown have a bottom line only, no box.
+- The popup's graph is moved by dragging and zoomed by the wheel or a pinch about the pointer: half
+  of the range in sight stays between 1 and 50, its centre within ±50. A double click or **Reset
+  view** goes back to ±5, as does opening the popup again. The grid, end numbers, lines and row marks
+  follow the range and are cut off at its edges; the wheel over the graph scrolls nothing.
 - **Network**, the side panel: ŷ against the first x of the chain, filling the column, with a legend:
   ŷ; dashed, the selected neuron's own output h; and its share of ŷ, which is ŷ less ŷ with that h
   at 0. For the output neuron h is ŷ (the dashes run along it) and no share is drawn. A neuron that

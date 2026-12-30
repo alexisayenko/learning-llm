@@ -38,6 +38,12 @@ The table is the only place for values, the number of inputs and the columns' la
 panel's Data sliders were removed, so there is one way to change a number. Inputs are inserted
 between columns and removed from a selected column, so there is no permanent button column.
 
+### Only a gear opens a window
+
+The x and y cells do not open the data table: the x cells are dragged and clicked to make links, and
+a window over the canvas on a miss was in the way (the owner's choice). Their gears are the buttons,
+also from the keyboard.
+
 ### What belongs to one neuron is in its popup
 
 Name, a[·], its graph, weights and bias, opened from the neuron itself, so it is plain whose they are.
@@ -50,6 +56,9 @@ parameters. The side panel keeps the network's graph.
 
 Fixed axes from −5 to 5, so that a change of a weight or the bias visibly moves the line. The network
 graph adds the selected neuron's own output and its share of ŷ (ŷ less ŷ with that output at 0).
+The neuron's graph can be moved and zoomed, within limits and not kept across openings (the owner's
+choice); the network's graph stays fixed.
+
 There is no switch to turn a neuron off: removing it and disconnecting it cover that.
 
 ### A drag redraws only what moves

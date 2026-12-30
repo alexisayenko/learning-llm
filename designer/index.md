@@ -109,7 +109,8 @@ styles: [nn-designer.css]
           <fieldset class="nn-meta">
             <legend class="nn-hidden">Metadata</legend>
             <label class="nn-hidden" for="nn-name">Name</label>
-            <input type="text" id="nn-name" maxlength="20" autocomplete="off" title="A name to tell the neuron by; the calculation does not use it.">
+            <input type="text" id="nn-name" maxlength="20" autocomplete="off" readonly title="A name to tell the neuron by; the calculation does not use it.">
+            <button type="button" class="nn-rename" data-neuron="rename" aria-label="Edit name" title="Edit name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
           </fieldset>
           <button type="button" class="nn-close" data-neuron="close" aria-label="Close" title="Close">×</button>
         </div>
@@ -136,7 +137,8 @@ styles: [nn-designer.css]
           </div>
           <div class="nn-graphs">
             <figure data-graph="neuron">
-              <svg viewBox="0 0 180 180" role="group" aria-label="Output of the selected neuron against its first input"></svg>
+              <svg viewBox="0 0 180 180" role="group" aria-label="Output of the selected neuron against its first input. Drag to move, wheel or pinch to zoom, double click to reset."></svg>
+              <button type="button" class="nn-home" data-neuron="home" hidden>Reset view</button>
               <ul class="nn-legend"></ul>
               <p></p>
             </figure>

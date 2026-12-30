@@ -7,6 +7,7 @@ import {
   MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
   patch,
   dataBlock,
+  clampView, zoomView, HOME_VIEW, MIN_HALF, MAX_HALF, MAX_PAN,
   nextCell, parseCell, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
 } from "../web/assets/nn-designer.js";
 
@@ -682,6 +683,7 @@ test("the neuron's settings are in its popup, not in the side panel", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const popup = page.slice(page.indexOf('<div id="nn-neuron"'), page.indexOf('<div id="nn-table"'));
   assert.match(popup, /data-neuron="close" aria-label="Close"/);
+  assert.match(popup, /id="nn-name"[^>]* readonly[\s\S]*data-neuron="rename" aria-label="Edit name"/);
   assert.match(popup, /id="nn-name"[\s\S]*The activation function a\[·\][\s\S]*id="nn-f"[\s\S]*class="nn-learned-rows"/);
   assert.doesNotMatch(page.slice(page.indexOf('<div id="nn-panel"')), /id="nn-f"|nn-learned-rows/);
 });
@@ -793,7 +795,26 @@ test("the row count stands under the x cells, clear of the gear", () => {
     const bottom = Math.max(...cells.map((cell) => cell.y + cell.height));
     assert.ok(label.attributes.y - 13 >= bottom);
     assert.ok(gear.children.find((child) => child.name === "circle").attributes.cy < cells[0].y);
+    // Only the gear is a button: the cells are there to link from.
+    assert.equal(block.attributes.role, undefined);
+    assert.deepEqual([gear.attributes.role, gear.attributes.tabindex], ["button", 0]);
   } finally {
     delete globalThis.document;
   }
+});
+
+test("the neuron's graph zooms about a point and stays within its limits", () => {
+  const near = zoomView(HOME_VIEW, 0.5, [4, 2]);
+  assert.deepEqual(near, { x: 2, y: 1, half: 2.5 });
+  assert.equal(zoomView(HOME_VIEW, 0.001, [0, 0]).half, MIN_HALF);
+  assert.equal(zoomView(HOME_VIEW, 1000, [0, 0]).half, MAX_HALF);
+  assert.deepEqual(clampView({ x: 900, y: -900, half: 5 }), { x: MAX_PAN, y: -MAX_PAN, half: 5 });
+});
+
+test("the neuron's graph is worked out for the range in sight", () => {
+  const net = createNetwork();
+  const node = addNeuron(net);
+  const graph = neuronGraph(net, node, 1, { x: 20, y: 0, half: 10 });
+  assert.deepEqual([graph.points[0][0], graph.points.at(-1)[0]], [10, 30]);
+  assert.deepEqual(graph.rows ?? [], []);
 });

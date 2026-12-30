@@ -216,8 +216,14 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.nn-graphs svg { display: block; width: 100%; height: auto; }
-.nn-graphs text { fill: var(--muted); font-size: 11px; }
+/* Only the outer svg: the one inside it, which cuts the lines off, keeps its own size. */
+.nn-graphs figure > svg { display: block; width: 100%; height: auto; }
+.nn-neuron .nn-graphs figure { position: relative; }
+.nn-neuron .nn-graphs figure > svg { cursor: grab; touch-action: none; user-select: none; }
+.nn-neuron .nn-graphs figure > svg:active { cursor: grabbing; }
+.nn-home { display: block; margin: 2px 0 0 auto; padding: 2px 8px; font: inherit; font-size: 0.72rem; color: var(--muted); background: var(--bg); border: 1px solid var(--rule); cursor: pointer; }
+.nn-home[hidden] { display: none; }
+.nn-graphs text { fill: var(--muted); font-size: 11px; pointer-events: none; }
 .nn-graphs text.nn-start { text-anchor: start; }
 .nn-graphs text.nn-end { text-anchor: end; }
 .nn-graphs p { margin: 2px 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
@@ -302,14 +308,12 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-row input:disabled { opacity: 0.4; cursor: default; }
 
 .nn-stage { position: relative; }
-.nn-data-block { cursor: pointer; }
 .nn-cell { fill: var(--bg); stroke: var(--nn-xy); stroke-width: 1.5; }
-.nn-data-block:hover .nn-cell { stroke-width: 2.5; }
 .nn-cell.nn-yhat { stroke: var(--nn-yhat); }
 .nn-feed .nn-wire { stroke-width: 1; }
 .nn-stub .nn-wire { stroke-width: 2; }
 .nn-stub path.nn-hit { stroke-width: 18; }
-.nn-data-block [data-column] { cursor: pointer; touch-action: none; }
+.nn-data-block [data-column] { cursor: grab; touch-action: none; }
 .nn-target.is-pending { cursor: pointer; }
 .nn-target.is-pending .nn-cell { stroke-dasharray: 3 3; stroke-width: 2.5; }
 /* A neuron's popup: its name on top, f and the numbers beside its graph, one column where narrow. */
@@ -329,7 +333,12 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-neuron-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .nn-neuron-mark { flex: none; width: 20px; height: 20px; }
 .nn-neuron .nn-meta { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
-.nn-neuron input[type="text"] { width: 100%; max-width: 18em; box-sizing: border-box; min-height: 30px; padding: 0 8px; font: inherit; font-size: 0.95rem; font-weight: 500; color: var(--fg); background: var(--bg); border: 1px solid var(--rule); }
+.nn-neuron input[type="text"] { width: 100%; max-width: 18em; box-sizing: border-box; min-height: 30px; padding: 0 8px; font: inherit; font-size: 0.95rem; font-weight: 500; color: var(--fg); background: transparent; border: 0; border-bottom: 1px solid var(--rule); }
+.nn-neuron .nn-meta { display: flex; align-items: center; gap: 4px; }
+.nn-neuron input[type="text"]:read-only { border-bottom-color: var(--rule-soft); cursor: default; }
+.nn-rename { flex: none; width: 30px; height: 30px; padding: 6px; background: none; border: 0; cursor: pointer; }
+.nn-rename svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linejoin: round; }
+.nn-rename:hover svg { stroke: var(--accent); }
 .nn-neuron .nn-close { float: none; position: static; margin: 0 -6px 0 0; }
 .nn-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nn-neuron-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
@@ -347,12 +356,13 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-neuron .nn-name { flex: 0 0 5.8em; }
 .nn-neuron .nn-row button { flex: 0 0 28px; min-height: 26px; }
 .nn-neuron .nn-row input[type="range"] { height: 26px; }
-.nn-neuron .nn-choice select { min-height: 30px; }
+.nn-neuron .nn-choice select { min-height: 30px; background-color: transparent; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; }
 @media (hover: none) {
   .nn-neuron .nn-row button { flex-basis: 44px; min-height: 44px; }
   .nn-neuron .nn-row input[type="range"],
   .nn-neuron .nn-choice select,
   .nn-neuron input[type="text"] { min-height: 44px; }
+  .nn-rename { width: 44px; height: 44px; padding: 13px; }
 }
 .nn-table {
   position: absolute;

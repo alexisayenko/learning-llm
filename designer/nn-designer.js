@@ -381,29 +381,43 @@ export function parameters(net, node) {
 
 // Both graphs run from −GRAPH_LIMIT to GRAPH_LIMIT on each axis, so that a change of w or b shows.
 export const GRAPH_LIMIT = 5;
+// The neuron's graph can be moved and zoomed: its centre and the half of the range it shows.
+export const HOME_VIEW = Object.freeze({ x: 0, y: 0, half: GRAPH_LIMIT });
+export const MIN_HALF = 1;
+export const MAX_HALF = 50;
+export const MAX_PAN = 50;
+const within = (value, low, high) => Math.max(low, Math.min(high, value));
+export const clampView = ({ x, y, half }) => ({ x: within(x, -MAX_PAN, MAX_PAN), y: within(y, -MAX_PAN, MAX_PAN), half: within(half, MIN_HALF, MAX_HALF) });
+// A factor above 1 shows more; the point (px, py) of the data keeps its place.
+export function zoomView(view, factor, [px, py]) {
+  const half = within(view.half * factor, MIN_HALF, MAX_HALF);
+  const k = half / view.half;
+  return clampView({ x: px + (view.x - px) * k, y: py + (view.y - py) * k, half });
+}
+const SAMPLES = 100;
 
 // The answer of a neuron against one input, the other inputs held at their values.
-function response(net, node, port, probe = (value) => ({ port, value })) {
+function response(net, node, port, probe = (value) => ({ port, value }), view = HOME_VIEW) {
   const point = (x) => [x, evaluate(net, node, probe(x)).yHat];
   const owner = net.nodes.find((n) => n.ports.includes(port));
   const xName = port.from ? outputName(net, sourceOf(net, port)) : `x${subscript(inputs(owner).indexOf(port) + 1)}`;
-  const points = Array.from({ length: GRAPH_LIMIT * 40 + 1 }, (_, i) => point(i / 20 - GRAPH_LIMIT));
+  const points = Array.from({ length: 2 * SAMPLES + 1 }, (_, i) => point(view.x + ((i - SAMPLES) * view.half) / SAMPLES));
   return { xName, yName: outputName(net, node), points, dot: point(inputValue(net, port)), point };
 }
 
 // The neuron against its first input. With more inputs, input `k` (the second, unless another is
 // asked for) is also shown by what it does: `zero` is the curve with that input at 0, and `shift` the
 // step from there to the current point.
-export function neuronGraph(net, node, k = 1) {
+export function neuronGraph(net, node, k = 1, view = HOME_VIEW) {
   const list = inputs(node);
   const [axis] = list;
-  const graph = { ...response(net, node, axis), held: list.length > 1 };
+  const graph = { ...response(net, node, axis, undefined, view), held: list.length > 1 };
   // What the axis input takes in each data row, from the column or from the neuron feeding it, has its
   // place on the axis; values beyond the graph have none.
   if (axis.from || !axis.cut) {
     graph.rows = net.data.rows
       .map((_, i) => ({ row: i, x: inputValue({ ...net, data: { ...net.data, row: i } }, axis), selected: i === net.data.row }))
-      .filter(({ x }) => Math.abs(x) <= GRAPH_LIMIT);
+      .filter(({ x }) => Math.abs(x - view.x) <= view.half);
   }
   const port = list[k] ?? list[1];
   if (!port) return graph;
@@ -501,22 +515,35 @@ const replace = (parent, ...children) => parent.replaceChildren(...children);
 const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
 
 // A square of 180 units: the axes cross in the middle, 16 units to one.
-function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = [], part = [], marks = [] }) {
-  const scale = 80 / GRAPH_LIMIT;
-  const at = ([x, y]) => [90 + x * scale, 90 - y * scale];
+function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = [], part = [], marks = [] }, view = HOME_VIEW) {
+  const scale = 80 / view.half;
+  const at = ([x, y]) => [90 + (x - view.x) * scale, 90 - (y - view.y) * scale];
+  const [left, right, bottom, top] = [view.x - view.half, view.x + view.half, view.y - view.half, view.y + view.half];
+  const onPlot = (v) => v >= 10 && v <= 170;
+  // Where the axes are, or the edge they have left by.
+  const [zeroX, zeroY] = at([0, 0]);
+  const [axisX, axisY] = [within(zeroX, 10, 170), within(zeroY, 10, 170)];
   const line = (className, list) => svgElement("polyline", { class: className, points: list.map((p) => at(p).join()).join(" ") });
-  const grid = Array.from({ length: 2 * GRAPH_LIMIT + 1 }, (_, i) => 10 + i * scale).map((g) => `M${g} 10V170M10 ${g}H170`).join("");
+  const end = (value) => format(value).replace(/\.0$/, "");
+  // At most a dozen grid lines each way.
+  const unit = [0.2, 0.5, 1, 2, 5, 10].find((u) => (2 * view.half) / u <= 12) ?? 20;
+  const ticks = (low, high) => Array.from({ length: Math.floor(high / unit) - Math.ceil(low / unit) + 1 }, (_, i) => (Math.ceil(low / unit) + i) * unit);
+  const grid = [...ticks(left, right).map((x) => `M${at([x, 0])[0]} 10V170`), ...ticks(bottom, top).map((y) => `M10 ${at([0, y])[1]}H170`)].join("");
+  const axis = `${onPlot(zeroY) ? `M10 ${zeroY}H170` : ""}${onPlot(zeroX) ? `M${zeroX} 10V170` : ""}`;
   const diamond = (p) => svgElement("path", { class: "nn-mark", d: `M${at(p).join(" ")}m0 -5l5 5l-5 5l-5 -5z` });
   const [dotX, dotY] = dot ? at(dot) : [];
-  const inside = dot?.every((v) => Math.abs(v) <= GRAPH_LIMIT);
+  const inside = dot && onPlot(dotX) && onPlot(dotY);
   const step = [];
   if (shift) {
     const [x, y0] = at(shift.from);
     const [, y1] = at(shift.to);
-    const left = x > 90;
+    const before = x > 90;
     step.push(
       svgElement("path", { class: "nn-shift", d: `M${x} ${y0}V${y1}` }),
-      text(x + (left ? -5 : 5), Math.max(30, Math.min(164, (y0 + y1) / 2 + 3)), shift.label, `nn-shift-label ${left ? "nn-end" : "nn-start"}`),
+      // Its label only while some of the step is in sight.
+      ...(onPlot(x) && Math.max(y0, y1) >= 10 && Math.min(y0, y1) <= 170
+        ? [text(x + (before ? -5 : 5), within((y0 + y1) / 2 + 3, 30, 164), shift.label, `nn-shift-label ${before ? "nn-end" : "nn-start"}`)]
+        : []),
     );
   }
   // The data on the x axis, the selected row last so that it lies on top, with a guide up to the line.
@@ -525,21 +552,21 @@ function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = []
     const name = `Row ${row + 1}: ${xName} = ${format(x)}`;
     const mark = svgElement("g", { class: `nn-datum${selected ? " is-selected" : ""}`, "data-row": row, tabindex: 0, role: "button", "aria-label": name, "aria-pressed": selected },
       svgElement("title", {}, name),
-      svgElement("circle", { class: "nn-datum-hit", cx: px, cy: 90, r: 6 }),
-      svgElement("circle", { class: "nn-datum-dot", cx: px, cy: 90, r: selected ? 3.5 : 2 }));
+      svgElement("circle", { class: "nn-datum-hit", cx: px, cy: axisY, r: 6 }),
+      svgElement("circle", { class: "nn-datum-dot", cx: px, cy: axisY, r: selected ? 3.5 : 2 }));
     if (!selected) return [mark];
-    const [, py] = at([x, Math.max(-GRAPH_LIMIT, Math.min(GRAPH_LIMIT, dot[1]))]);
-    return [svgElement("path", { class: "nn-guide", d: `M${px} 90V${py}` }), mark, text(px, py > 90 ? 84 : 101, format(x), "nn-datum-value")];
+    const py = within(at([x, dot[1]])[1], 10, 170);
+    return [svgElement("path", { class: "nn-guide", d: `M${px} ${axisY}V${py}` }), mark, text(within(px, 18, 162), (py > axisY && axisY > 24) || axisY > 156 ? axisY - 6 : axisY + 11, format(x), "nn-datum-value")];
   });
   return [
     svgElement("path", { class: "nn-grid", d: grid }),
-    svgElement("path", { class: "nn-axis", d: "M10 90H170M90 10V170" }),
-    text(10, 101, `−${GRAPH_LIMIT}`, "nn-start"),
-    text(170, 101, `${GRAPH_LIMIT}`, "nn-end"),
-    text(86, 18, `${GRAPH_LIMIT}`, "nn-end"),
-    text(86, 169, `−${GRAPH_LIMIT}`, "nn-end"),
-    text(170, 84, xName, "nn-end"),
-    text(95, 18, yName, "nn-start"),
+    svgElement("path", { class: "nn-axis", d: axis }),
+    text(10, axisY > 160 ? axisY - 4 : axisY + 11, end(left), "nn-start"),
+    text(170, axisY > 160 ? axisY - 4 : axisY + 11, end(right), "nn-end"),
+    text(axisX < 30 ? axisX + 4 : axisX - 4, 18, end(top), axisX < 30 ? "nn-start" : "nn-end"),
+    text(axisX < 30 ? axisX + 4 : axisX - 4, 169, end(bottom), axisX < 30 ? "nn-start" : "nn-end"),
+    text(170, axisY < 24 ? axisY + 22 : axisY - 6, xName, "nn-end"),
+    text(axisX < 30 ? axisX + 24 : axisX + 5, 18, yName, "nn-start"),
     // A nested svg cuts off whatever leaves the square.
     svgElement("svg", { x: 10, y: 10, width: 160, height: 160, viewBox: "10 10 160 160" },
       line("nn-graph", points), line("nn-zero", zero), line("nn-part", part), line("nn-own", own), ...step.slice(0, 1), ...marks.map(diamond)),
@@ -562,13 +589,16 @@ const DOUBLE_PRESS = 500;
 const GEAR = "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z";
 
 // Settings, at (x, y): the selected neuron's popup, or the data table. The circle is what a finger hits.
-const gear = (x, y, name, r = 16) => svgElement("g", { class: "nn-gear" },
+// `button` makes it reachable by keyboard; a neuron is already a button of its own.
+const gear = (x, y, name, r = 16, button = {}) => svgElement("g", { class: "nn-gear", ...button },
   svgElement("title", {}, name),
   svgElement("circle", { cx: x, cy: y, r }),
   svgElement("svg", { x: x - 8, y: y - 8, width: 16, height: 16, viewBox: "0 0 24 24" },
     svgElement("path", { d: GEAR }), svgElement("circle", { cx: 12, cy: 12, r: 3 })));
 // The length of a line that leads nowhere.
 const STUB = 24;
+// The data table has no other control on the canvas than its gears.
+const dataGear = (x, y, side) => gear(x, y, "Data table", 11, { "data-gear": side, tabindex: 0, role: "button", "aria-label": "Data table" });
 
 function drawing(net, node, pending, connecting) {
   const { yHat } = evaluate(net, node);
@@ -663,10 +693,10 @@ export function dataBlock(net, height) {
   const cells = currentRow(net).x.map((value, i) => svgElement("g", { "data-column": i },
     svgElement("rect", { class: "nn-cell", x: DATA_X, y: top + i * CELL_HEIGHT, width: DATA_WIDTH, height: CELL_HEIGHT }),
     text(DATA_X + DATA_WIDTH / 2, top + i * CELL_HEIGHT + 20, `x${subscript(i + 1)} = ${format(value)}`, "nn-label nn-xy")));
-  return svgElement("g", { class: "nn-data-block", role: "button", "aria-label": "Open the data table" },
+  return svgElement("g", { class: "nn-data-block" },
     // The row count stands under the cells: beside the gear, two-digit numbers ran into it.
     text(DATA_X, top + cells.length * CELL_HEIGHT + 16, `row ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label nn-start"),
-    gear(DATA_X + DATA_WIDTH - 8, top - 11, "Data table", 11), ...cells);
+    dataGear(DATA_X + DATA_WIDTH - 8, top - 11, "x"), ...cells);
 }
 
 const outputLeft = (width) => width - DATA_X - 2 * OUTPUT_WIDTH;
@@ -697,9 +727,9 @@ function outputBlock(net, width, height, pending) {
   return [
     svgElement("g", { class: `nn-target${pending ? " is-pending" : ""}`, "data-yhat": "" },
       ...outputCell(left, top, "ŷ", final ? resultText(final, outcome(net).yHat) : "—", "yhat")),
-    svgElement("g", { class: "nn-data-block", role: "button", "aria-label": "Open the data table" },
+    svgElement("g", { class: "nn-data-block" },
       ...outputCell(left + OUTPUT_WIDTH, top, "y", format(currentRow(net).y), "xy"),
-      gear(left + 2 * OUTPUT_WIDTH - 8, top - 11, "Data table", 11)),
+      dataGear(left + 2 * OUTPUT_WIDTH - 8, top - 11, "y")),
   ];
 }
 
@@ -754,6 +784,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   let rowsFor = "";
   // The input whose influence the neuron's graph shows; the first one is its x axis.
   let shownInput = 1;
+  let view = HOME_VIEW;
   let tableFor = "";
   const tableBody = table.querySelector(".nn-table-body");
 
@@ -890,7 +921,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     }
     activationSelect.value = selected.activation;
     nameField.placeholder = `neuron ${net.nodes.indexOf(selected) + 1}`;
-    if (document.activeElement !== nameField) nameField.value = selected.name ?? "";
+    if (nameField.readOnly) nameField.value = selected.name ?? "";
   }
 
   const element = (name, properties, ...children) => {
@@ -1083,11 +1114,14 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     });
   }
 
-  function renderGraphs(put = replace) {
-    for (const [name, graph] of [["neuron", neuronGraph(net, selected, shownInput)], ["network", networkGraph(net, selected)]]) {
+  function renderGraphs(put = replace, only) {
+    for (const [name, make] of [["neuron", () => neuronGraph(net, selected, shownInput, view)], ["network", () => networkGraph(net, selected)]]) {
+      if (only && name !== only) continue;
+      const graph = make();
       // The selected neuron's graph is in its popup, the network's in the side panel.
       const figure = (name === "neuron" ? popup : panel).querySelector(`[data-graph=${name}]`);
-      put(figure.querySelector("svg"), ...plot(graph));
+      put(figure.querySelector("svg"), ...plot(graph, name === "neuron" ? view : HOME_VIEW));
+      if (name === "neuron") homeButton.hidden = view === HOME_VIEW;
       put(figure.querySelector("ul"), ...(graph.legend ?? []).map(([key, label]) => element("li", { className: `nn-key-${key}`, textContent: label })));
       put(figure.querySelector("p"), [graph.held && "Other inputs held at their values.", graph.note].filter(Boolean).join(" "));
     }
@@ -1132,6 +1166,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     table.hidden = true;
     popup.hidden = false;
     shownInput = 1;
+    view = HOME_VIEW;
     render();
     popup.scrollTop = 0;
     const { box, scale } = space();
@@ -1144,7 +1179,10 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       top: `${Math.max(4, Math.min(node.y * scale, box.height - popup.offsetHeight - 4))}px`,
     });
   }
-  const closeSettings = () => void (popup.hidden = true);
+  function closeSettings() {
+    endRename(true);
+    popup.hidden = true;
+  }
   // A mark on the graph's axis selects its row.
   function pickRow(target, keyed) {
     const mark = target.closest("[data-row]");
@@ -1154,6 +1192,63 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     if (keyed) popup.querySelector(`[data-row="${net.data.row}"]`).focus();
     return true;
   }
+  // The neuron's graph: drag to move it, wheel or pinch to zoom, double click or the button to go back.
+  const graphArea = popup.querySelector("[data-graph=neuron] svg");
+  const homeButton = popup.querySelector("[data-neuron=home]");
+  const look = (next) => {
+    view = next;
+    renderGraphs(patch, "neuron");
+  };
+  // A point of the screen in the units of the 180 square, and the size of one unit on screen.
+  const onSquare = ({ x, y }) => {
+    const box = graphArea.getBoundingClientRect();
+    const unit = box.width / 180;
+    return { ux: (x - box.left) / unit, uy: (y - box.top) / unit, unit };
+  };
+  const dataAt = (point) => {
+    const { ux, uy } = onSquare(point);
+    return [view.x + ((ux - 90) * view.half) / 80, view.y - ((uy - 90) * view.half) / 80];
+  };
+  const zoomAt = (point, factor) => look(zoomView(view, factor, dataAt(point)));
+  const pointers = new Map();
+  const middle = () => {
+    const [a, b = a] = [...pointers.values()];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) };
+  };
+  let panning = false;
+  graphArea.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || pointers.size > 1) return;
+    event.preventDefault();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  });
+  graphArea.addEventListener("pointermove", (event) => {
+    const last = pointers.get(event.pointerId);
+    if (!last) return;
+    // A small shake is still a click on a mark.
+    if (!panning && pointers.size === 1 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 4) return;
+    panning = true;
+    if (!graphArea.hasPointerCapture(event.pointerId)) graphArea.setPointerCapture(event.pointerId);
+    const before = middle();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const after = middle();
+    if (before.apart && after.apart) zoomAt(before, before.apart / after.apart);
+    const scale = view.half / (80 * onSquare(after).unit);
+    look(clampView({ x: view.x - (after.x - before.x) * scale, y: view.y + (after.y - before.y) * scale, half: view.half }));
+  });
+  for (const type of ["pointerup", "pointercancel"]) {
+    graphArea.addEventListener(type, (event) => {
+      pointers.delete(event.pointerId);
+      if (!pointers.size) panning = false;
+    });
+  }
+  // The wheel over the graph zooms it and scrolls nothing.
+  graphArea.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+    zoomAt({ x: event.clientX, y: event.clientY }, Math.exp(within(pixels, -300, 300) * 0.0015));
+  }, { passive: false });
+  graphArea.addEventListener("dblclick", () => look(HOME_VIEW));
+  homeButton.addEventListener("click", () => look(HOME_VIEW));
   popup.addEventListener("click", (event) => pickRow(event.target));
   popup.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && pickRow(event.target, true)) event.preventDefault();
@@ -1166,9 +1261,29 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeSettings();
   });
-  nameField.addEventListener("input", () => {
-    selected.name = nameField.value.trim().slice(0, MAX_NAME) || undefined;
+  // The name is only shown until the pencil is pressed; Enter or leaving keeps it, Escape does not.
+  const rename = popup.querySelector("[data-neuron=rename]");
+  function endRename(keep) {
+    if (nameField.readOnly) return;
+    nameField.readOnly = true;
+    if (keep) selected.name = nameField.value.trim().slice(0, MAX_NAME) || undefined;
     render();
+  }
+  // Pressing the pencil again must not take the focus from the field.
+  rename.addEventListener("mousedown", (event) => event.preventDefault());
+  rename.addEventListener("click", () => {
+    nameField.readOnly = false;
+    nameField.focus();
+    nameField.select();
+  });
+  nameField.addEventListener("blur", () => endRename(true));
+  nameField.addEventListener("keydown", (event) => {
+    if (nameField.readOnly || (event.key !== "Enter" && event.key !== "Escape")) return;
+    event.preventDefault();
+    // Escape ends the typing, not the popup.
+    event.stopPropagation();
+    endRename(event.key === "Enter");
+    rename.focus();
   });
   const nodeOf = (group) => net.nodes.find((n) => n.id === group.dataset.id);
   canvas.addEventListener("click", (event) => {
@@ -1179,11 +1294,19 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     render();
   });
   canvas.addEventListener("keydown", (event) => {
+    const side = event.target.closest("[data-gear]")?.dataset.gear;
+    if (side && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      table.hidden = !table.hidden;
+      render();
+      // The drawing is rebuilt: give the focus back.
+      return canvas.querySelector(`[data-gear="${side}"]`)?.focus();
+    }
     const group = event.target.closest(".nn-node");
     if (!group || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
     openSettings(nodeOf(group));
-    nameField.focus();
+    rename.focus();
   });
 
   function join(source, port) {
@@ -1204,8 +1327,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   // The end of a press on an x cell or on a stub. Input k takes x_k only.
   function drop({ type, moved, column, port }, under) {
     if (!moved) {
-      if (type === "feed") table.hidden = !table.hidden;
-      else delete port.cut;
+      if (type !== "feed") delete port.cut;
       return render();
     }
     const onStub = under?.closest(".nn-stub");
@@ -1286,12 +1408,9 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       canvas.setPointerCapture(event.pointerId);
     };
     if (cell) {
-      // A click opens the table, a drag makes a link.
+      // A drag makes a link; a click does nothing.
       const box = cell.querySelector("rect");
       drag("feed", { x: DATA_X + DATA_WIDTH, y: Number(box.getAttribute("y")) + CELL_HEIGHT / 2 }, { column: Number(cell.dataset.column) });
-    } else if (event.target.closest(".nn-data-block")) {
-      table.hidden = !table.hidden;
-      render();
     } else if (stub && !pending) {
       const port = portById(stub.dataset.toggle);
       const node = net.nodes.find((n) => n.ports.includes(port));

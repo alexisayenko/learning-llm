@@ -1,8 +1,8 @@
-/* Only what training produces is coloured: weights dark green, the bias blue, the prediction ŷ yellow.
-   Data (x and the target y) stays in the text colour. Lighter tones on the dark theme. */
-:root { --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; }
+/* Colour says where a number comes from: data (x and the target y) dark purple, weights dark green,
+   the bias blue, the prediction ŷ yellow. Lighter tones on the dark theme. */
+:root { --nn-xy: #4b1d7a; --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; }
 @media (prefers-color-scheme: dark) {
-  :root { --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; }
+  :root { --nn-xy: #b99be8; --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; }
 }
 
 @media (max-width: 760px) {
@@ -95,7 +95,7 @@
 .nn-info text.nn-sigma,
 .nn-info text.nn-limit { font-family: "Spectral", Georgia, serif; }
 .nn-info text.nn-caption { fill: var(--muted); font-size: 16px; }
-.nn-info text.nn-caption.nn-data-caption { fill: var(--fg); }
+.nn-info text.nn-caption.nn-data-caption { fill: var(--nn-xy); }
 
 .nn-explain {
   display: grid;
@@ -258,10 +258,44 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
   cursor: pointer;
 }
 
-/* As in the drawing: data is in the text colour, learned parameters are in the accent colour. */
+/* As in the drawing: data is purple, learned parameters have their own colours. */
 .nn-data .nn-row button,
-.nn-data .nn-toolbar button:not(:disabled) { color: var(--fg); }
-.nn-data .nn-row input { accent-color: var(--fg); }
+.nn-data .nn-toolbar button:not(:disabled) { color: var(--nn-xy); }
+.nn-data .nn-row input { accent-color: var(--nn-xy); }
+.nn-data .nn-name { color: var(--nn-xy); }
+.nn-xy { color: var(--nn-xy); }
+.nn-canvas text.nn-xy,
+.nn-info text.nn-xy { fill: var(--nn-xy); }
+.nn-canvas text.is-cut { opacity: 0.45; }
+.nn-row button:disabled,
+.nn-row input:disabled { opacity: 0.4; cursor: default; }
+
+.nn-stage { position: relative; }
+.nn-data-block { cursor: pointer; }
+.nn-cell { fill: var(--bg); stroke: var(--nn-xy); stroke-width: 1.5; }
+.nn-data-block:hover .nn-cell { stroke-width: 2.5; }
+.nn-cell.nn-yhat { stroke: var(--nn-yhat); }
+.nn-feed .nn-wire { stroke-width: 1; }
+.nn-feed.is-cut .nn-wire { stroke-dasharray: 2 5; opacity: 0.4; }
+.nn-table {
+  position: absolute;
+  top: 8px;
+  left: 108px;
+  max-width: calc(100% - 116px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--fg);
+}
+.nn-table[hidden] { display: none; }
+.nn-table p { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
+.nn-table .nn-toolbar { margin-bottom: 8px; }
+.nn-table table { border-collapse: collapse; font-size: 0.85rem; }
+.nn-table th,
+.nn-table td { padding: 2px 6px; border: 1px solid var(--rule); text-align: left; white-space: nowrap; }
+.nn-table input[type="number"] { width: 4.5em; font: inherit; background: transparent; border: 0; }
+.nn-table tr.is-selected { background: var(--rule-soft); }
 
 .nn-w { color: var(--nn-w); }
 .nn-b { color: var(--nn-b); }

@@ -5,20 +5,46 @@ and watching what each number does. Decisions: [ADR 0003](../adr/0003-neural-net
 Sources: [page](../../web/lab/neural-network-designer.md),
 [script](../../web/assets/nn-designer.js), [styles](../../web/assets/nn-designer.css).
 
-Two tabs: **Designer** (default) and **Theory**. Nothing is saved: a reload starts empty.
+Two tabs: **Designer** (default) and **Theory**. The designer is kept in the browser
+(`localStorage`, key `nnDesigner`) across reloads: the rows and the selected one, the inputs, the
+neurons with their weights, biases, links, activation and place. **Reset** clears it: no neurons and
+the three example rows. Stored data that cannot be read is ignored.
 
 ## Designer
 
-Top to bottom: the box **Model of a neuron** (open at first: a general diagram, the symbols, the
+Top to bottom: the box **Model of a neuron** (collapsed at first: a general diagram, the symbols, the
 three kinds of numbers, the activation functions), the buttons **Add neuron** and **Remove neuron**,
-then the canvas with the formulas under it and the side panel to its right.
+**Connect all** and **Remove input links**, then the canvas with the formulas under it and the side
+panel to its right.
+
+### Training data
+
+- A table of its own: one row per example, columns x₁ … xₙ and one target y.
+- On the canvas the x of the selected row is a column of cells at the left edge. Clicking it opens
+  and closes the table over the canvas.
+- The table: select a row, edit cells (x ±5, y ±10), **Add row** (a copy of the selected one),
+  **Remove row**, **Add input**, **Remove input**, **Close**.
+- The selected row feeds the diagram, and its y is compared with ŷ.
+
+### Outputs
+
+- A neuron's output is always called a (a₁, a₂ with two).
+- At the right edge are the cells ŷ (orange) and y (purple). The a of the network's last neuron is
+  wired into ŷ; that wire is not editable. Clicking the y cell opens the table.
+- Error and loss stand in the top right corner.
 
 ### Neurons and links
 
-- A new neuron has inputs x₁ = 2 and x₂ = 1, weights 1.5 and −0.5, bias −1 and ReLU. The target y
-  starts at 1.
-- A neuron has 1 to 10 inputs (**Add input**, **Remove input**; an added one has x = 1, w = 0.5).
+- A new neuron has one input per x column, weights 1.5 and −0.5 (further ones 0.5), bias −1 and
+  ReLU. The first row is x₁ = 2, x₂ = 1, y = 1.
+- There are 1 to 10 x columns (**Add input**, **Remove input**, for all neurons at once; a new
+  column has x = 1, w = 0.5).
+- Every x is linked to its input of every neuron. Clicking a link removes it: it stays faint, its
+  weight counts as zero, and a second click restores it. **Remove input links** and **Connect all**
+  do this to all of them; the link between neurons is not an input link and stays.
+- A neuron has one output.
 - Neurons are dragged with the mouse; clicking one selects it for the side panel.
+- A link from the other neuron takes the place of the x on that input.
 - Connect by clicking an output and then an input of the other neuron, or by dragging. There is one
   link at most; connecting again moves it. Self-links and loops are refused. The feeding neuron is
   placed on the left.
@@ -27,10 +53,11 @@ then the canvas with the formulas under it and the side panel to its right.
 
 ### Canvas and formulas
 
-Each neuron shows its activation function, its inputs, its output, and its weights and bias as
-lines ending in a knob under the box. The top right corner has ŷ, y, error = ŷ − y and
-loss = (ŷ − y)². Under the canvas the same numbers are worked out: S and the activation of each
-neuron in chain order, then error and loss. Sigmoid results have 3 decimals, loss 4, the rest 2.
+x and y are dark purple (lighter on the dark theme). The weight and bias lines alternate between two
+lengths, which keeps a box with many inputs narrow. Each neuron shows its activation function, its
+inputs, its output, and its weights and bias as
+lines ending in a knob under the box. error = ŷ − y and loss = (ŷ − y)². Under the canvas the same numbers are worked out: S and the activation of each
+neuron in chain order, then ŷ = a, error and loss. Sigmoid results have 3 decimals, loss 4, the rest 2.
 
 ### Side panel
 
@@ -41,7 +68,8 @@ neuron in chain order, then error and loss. Sigmoid results have 3 decimals, los
    - On the network graph the selected neuron's piece: a thick stretch where its ReLU is above 0 or
      its Step gives 1, and a diamond at its bend or jump (Sigmoid: its midpoint, no stretch; None:
      nothing). A neuron outside the network is said to be not connected.
-2. **Data**: x (±5) and y (±10). An input fed by the other neuron shows its source and no slider.
+2. **Data**: x (±5) and y (±10) of the selected row. An input fed by the other neuron shows its
+   source and no slider.
 3. **Hyperparameters**: the activation function f.
 4. **Parameters**: weights (±3) and bias (±5).
 
@@ -55,7 +83,7 @@ Russian originals and candidate points are in [`../content/labs.md`](../content/
 
 ## Not there yet
 
-No training, no more than two neurons, no neurons side by side feeding an output neuron, no saving,
+No training, no more than one output or y column, no more than two neurons, no neurons side by side feeding an output neuron,
 no phone layout.
 
 ## Next steps

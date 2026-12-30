@@ -13,9 +13,9 @@ styles: [nn-designer.css]
 </div>
 
 <div id="nn-designer" role="tabpanel" aria-labelledby="nn-tab-designer">
-<details class="nn-info" open>
+<details class="nn-info">
   <summary>Model of a neuron</summary>
-  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output a on the right; the prediction ŷ and the target y of the network in the top right corner">
+  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output a on the right; the prediction ŷ and the target y of the network">
     <path class="nn-wire" d="M28 70H140m-11 -5l11 5l-11 5M28 122H140m-11 -5l11 5l-11 5M28 218H140m-11 -5l11 5l-11 5"/>
     <path class="nn-wire nn-yhat" d="M540 140h112m-11 -5l11 5l-11 5"/>
     <rect class="nn-body" x="140" y="20" width="400" height="244" rx="26"/>
@@ -33,13 +33,13 @@ styles: [nn-designer.css]
     <text class="nn-math" x="284" y="118">(<tspan class="nn-w">wᵢ</tspan> · xᵢ) + <tspan class="nn-b">b</tspan></text>
     <text class="nn-math" x="174" y="224"><tspan class="nn-yhat">a</tspan> = f(S)</text>
     <text class="nn-caption nn-data-caption" x="80" y="36">inputs</text>
-    <text x="80" y="60">x₁</text>
-    <text x="80" y="112">x₂</text>
-    <text x="80" y="174">⋮</text>
-    <text x="80" y="208">xₙ</text>
+    <text x="80" y="60" class="nn-xy">x₁</text>
+    <text x="80" y="112" class="nn-xy">x₂</text>
+    <text x="80" y="174" class="nn-xy">⋮</text>
+    <text x="80" y="208" class="nn-xy">xₙ</text>
     <text class="nn-yhat" x="596" y="130">a</text>
     <text class="nn-yhat nn-end" x="668" y="36">ŷ (prediction)</text>
-    <text class="nn-end" x="668" y="64">y (target)</text>
+    <text class="nn-end nn-xy" x="668" y="64">y (target)</text>
     <text class="nn-w" x="200" y="348">w₁</text>
     <text class="nn-w" x="262" y="348">w₂</text>
     <text class="nn-w" x="324" y="348">…</text>
@@ -53,14 +53,14 @@ styles: [nn-designer.css]
       <h3>Symbols</h3>
       <dl>
         <dd class="nn-note">“Neuron” and “unit” are synonyms.</dd>
-        <dt>x₁ … xₙ</dt><dd>Inputs: the numbers the neuron receives. n is how many there are.</dd>
+        <dt class="nn-xy">x₁ … xₙ</dt><dd>Inputs: the numbers the neuron receives. n is how many there are.</dd>
         <dt class="nn-w">w₁ … wₙ</dt><dd>Weights, one per input: how strongly that input counts. A positive weight raises S, a negative one lowers it, zero ignores the input.</dd>
         <dt class="nn-b">b</dt><dd>Bias: a number added whatever the inputs are. It shifts the point where the neuron starts to respond.</dd>
         <dt>S</dt><dd>Weighted sum: each input times its weight (i runs from 1 to n), all added up, plus <span class="nn-b">b</span>.</dd>
         <dt>f</dt><dd>Activation function: turns S into <span class="nn-yhat">a</span>.</dd>
         <dt class="nn-yhat">a</dt><dd>Activation, the output of a neuron; the last neuron's <span class="nn-yhat">a</span> is called <span class="nn-yhat">ŷ</span> (prediction).</dd>
         <dt class="nn-yhat">ŷ</dt><dd>Prediction, read y-hat.</dd>
-        <dt>y</dt><dd>Target, or label: the expected answer.</dd>
+        <dt class="nn-xy">y</dt><dd>Target, or label: the expected answer.</dd>
         <dd class="nn-note"><span class="nn-yhat">ŷ</span> and y belong to the whole network, not to one neuron.</dd>
         <dt>error</dt><dd><span class="nn-yhat">ŷ</span> − y: how far off, and which way.</dd>
         <dt>loss</dt><dd>(<span class="nn-yhat">ŷ</span> − y)²: the error squared.</dd>
@@ -93,11 +93,27 @@ styles: [nn-designer.css]
 <div class="nn-toolbar">
   <button type="button" id="nn-add" disabled>Add neuron</button>
   <button type="button" id="nn-remove" disabled>Remove neuron</button>
+  <button type="button" id="nn-link-all" disabled>Connect all</button>
+  <button type="button" id="nn-unlink-all" disabled>Remove input links</button>
+  <button type="button" id="nn-reset">Reset</button>
 </div>
 <p id="nn-hint" class="nn-hint" hidden></p>
 <div class="nn-work">
   <div>
-    <svg id="nn-canvas" class="nn-canvas" role="img" aria-label="Network canvas"></svg>
+    <div class="nn-stage">
+      <svg id="nn-canvas" class="nn-canvas" role="group" aria-label="Network canvas"></svg>
+      <div id="nn-table" class="nn-table" hidden>
+        <p>Training data: one row per example. The selected row feeds the diagram.</p>
+        <div class="nn-toolbar">
+          <button type="button" data-table="add-row">Add row</button>
+          <button type="button" data-table="remove-row">Remove row</button>
+          <button type="button" data-table="add-column">Add input</button>
+          <button type="button" data-table="remove-column">Remove input</button>
+          <button type="button" data-table="close">Close</button>
+        </div>
+        <div class="nn-table-body"></div>
+      </div>
+    </div>
     <p id="nn-result" class="nn-result"></p>
   </div>
   <div id="nn-panel" class="nn-panel" hidden>
@@ -115,7 +131,7 @@ styles: [nn-designer.css]
     </div>
     <fieldset class="nn-group nn-data">
       <legend>Data<span class="nn-which"></span></legend>
-      <p>x₁ … xₙ and the target y: an example and its expected answer.</p>
+      <p><span class="nn-xy">x₁ … xₙ</span> and the target <span class="nn-xy">y</span> of the selected row of the data table.</p>
       <div class="nn-toolbar">
         <button type="button" data-input="add">Add input</button>
         <button type="button" data-input="remove">Remove input</button>

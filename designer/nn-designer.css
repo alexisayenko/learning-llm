@@ -1,0 +1,721 @@
+/* Colour says where a number comes from: data (x and the target y) dark purple, weights dark green,
+   the bias blue, the prediction ŷ yellow. Lighter tones on the dark theme. */
+:root { --nn-xy: #4b1d7a; --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; --nn-yhat-text: #946200; }
+@media (prefers-color-scheme: dark) {
+  :root { --nn-xy: #b99be8; --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; --nn-yhat-text: #fab215; }
+}
+
+@media (max-width: 760px) {
+  main > h1 { font-size: 1.5rem; margin: 0 0 12px; }
+}
+
+.nn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 12px;
+}
+.nn-tabs { display: flex; gap: 24px; }
+.nn-theme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.nn-theme select,
+.nn-lang button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--nn-radius, 0);
+  min-height: 28px;
+  cursor: pointer;
+}
+.nn-lang { display: flex; font-size: 0.78rem; }
+.nn-lang button { min-width: 40px; }
+.nn-lang button + button { border-left: 0; }
+.nn-lang button[aria-pressed="true"] { color: var(--bg); background: var(--fg); border-color: var(--fg); }
+/* One ring for everything reached by keyboard. */
+.nn-bar :focus-visible,
+.nn-toolbar button:focus-visible,
+.nn-lang button:focus-visible,
+.nn-info summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nn-tabs button {
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: var(--nn-tracking, 0.08em);
+  text-transform: var(--nn-caps, uppercase);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  min-height: 34px;
+  cursor: pointer;
+}
+.nn-tabs button[aria-selected="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.nn-theory {
+  counter-reset: nn-section;
+  max-width: 640px;
+  margin-bottom: 16px;
+}
+.nn-theory section { counter-increment: nn-section; }
+.nn-theory h2 { padding-top: 1.2rem; }
+.nn-theory h2::before { content: counter(nn-section) ". "; }
+
+.nn-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.nn-toolbar button,
+.nn-row button {
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: var(--nn-tracking, 0.08em);
+  text-transform: var(--nn-caps, uppercase);
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: var(--nn-radius, 0);
+  min-height: 34px;
+  padding: 0 18px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Reset throws the work away: it stands a step apart. */
+#nn-reset { margin-left: 18px; }
+@media (max-width: 600px) {
+  .nn-toolbar { gap: 6px; }
+  .nn-toolbar button { padding: 0 10px; letter-spacing: 0.04em; }
+  #nn-reset { margin-left: 0; }
+}
+.nn-toolbar button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.nn-info {
+  border: 1px solid var(--rule);
+  padding: 6px 18px 10px;
+  margin-bottom: 16px;
+}
+.nn-info summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.78rem;
+  letter-spacing: var(--nn-tracking, 0.08em);
+  text-transform: var(--nn-caps, uppercase);
+}
+.nn-info svg { display: block; width: 100%; max-width: 760px; height: auto; margin: 8px auto 12px; }
+.nn-info text { fill: var(--fg); font-size: 20px; text-anchor: middle; }
+.nn-info .nn-wire { stroke-width: 2; }
+.nn-info .nn-body,
+.nn-info .nn-tail { stroke-width: 2; }
+.nn-info text.nn-math { font-size: 32px; text-anchor: start; }
+.nn-info text.nn-sigma { font-size: 68px; }
+.nn-info text.nn-math,
+.nn-info text.nn-sigma,
+.nn-info text.nn-limit { font-family: "Spectral", Georgia, serif; }
+.nn-info text.nn-caption { fill: var(--muted); font-size: 16px; }
+.nn-info text.nn-caption.nn-data-caption { fill: var(--nn-xy); }
+
+.nn-explain {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 8px 32px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.nn-explain h3 {
+  margin: 10px 0 6px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: var(--nn-tracking, 0.08em);
+  text-transform: var(--nn-caps, uppercase);
+}
+.nn-explain dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+}
+.nn-explain dt { font-weight: 500; }
+.nn-explain dd { margin: 0; }
+.nn-explain dd.nn-note { grid-column: 1 / -1; }
+.nn-explain dl.nn-stacked { display: block; }
+.nn-stacked dd { margin-bottom: 8px; }
+.nn-explain p { margin: 10px 0 0; }
+.nn-explain p.nn-lead { margin: 0 0 8px; }
+.nn-info > p.nn-lead { max-width: 78ch; }
+.nn-info svg.nn-curve { width: 60px; height: 44px; margin: 2px 0 0; }
+.nn-info svg.nn-curve text { font-size: 9px; fill: var(--muted); }
+.nn-axis { fill: none; stroke: var(--muted); stroke-width: 0.75; }
+.nn-graph { fill: none; stroke: var(--nn-yhat); stroke-width: 2; }
+
+/* The designer takes the whole window, without the site's text column or wide gutters. */
+body:has(#nn-canvas) { max-width: none; padding-left: 16px; padding-right: 16px; }
+.nn-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 28px;
+  margin-bottom: 16px;
+}
+@media (min-width: 981px) {
+  .nn-work { grid-template-columns: minmax(0, 1fr) var(--nn-panel, 420px); align-items: start; }
+  .nn-work.is-wide { grid-template-columns: minmax(0, 1fr); }
+}
+
+.nn-canvas {
+  display: block;
+  width: 100%;
+  height: 78vh;
+  height: 78dvh;
+  min-height: 420px;
+  border: 1px solid var(--rule);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.nn-node { cursor: grab; outline: none; }
+.nn-node:focus-visible .nn-body { stroke: var(--accent); stroke-width: 3; }
+.nn-canvas text.nn-title { font-weight: 500; }
+.nn-node.is-dragged { cursor: grabbing; }
+.nn-gear { cursor: pointer; }
+.nn-gear > circle { fill: transparent; }
+.nn-gear svg,
+.nn-neuron-mark { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.nn-gear:hover svg { stroke: var(--accent); }
+@media (hover: none) {
+  .nn-gear > circle { r: 22px; }
+}
+.nn-canvas.is-dragging { will-change: transform; }
+.nn-body { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+.nn-node.is-dragged .nn-body { stroke: var(--accent); }
+.nn-wire { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.nn-summary { pointer-events: none; }
+.nn-canvas text.nn-end,
+.nn-info text.nn-end { text-anchor: end; }
+.nn-canvas text.nn-start { text-anchor: start; }
+.nn-node.is-selected .nn-body { stroke: var(--accent); stroke-width: 2.5; }
+.nn-hit { fill: transparent; stroke: none; cursor: pointer; }
+rect.nn-hit:hover,
+rect.nn-hit.is-pending { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+.nn-link { cursor: pointer; }
+.nn-link:hover .nn-wire { stroke: var(--accent); }
+.nn-loose { stroke-dasharray: 4 4; pointer-events: none; }
+.nn-hint { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
+.nn-tail { stroke-width: 1.5; }
+.nn-knob { fill: var(--bg); }
+/* Weights and the bias are dragged sideways on the drawing itself. */
+.nn-canvas .nn-tune { cursor: ew-resize; outline: none; }
+.nn-canvas .nn-tune.is-off { cursor: default; }
+/* No dashed box round a knob: that marks a place to connect to. The keyboard's one is filled and larger. */
+.nn-canvas .nn-tune rect.nn-hit:hover { stroke: none; }
+.nn-canvas:not(.is-pointed) .nn-tune:focus-visible .nn-knob { r: 6.5px; }
+.nn-canvas:not(.is-pointed) .nn-tune:focus-visible .nn-knob.nn-w { fill: var(--nn-w); }
+.nn-canvas:not(.is-pointed) .nn-tune:focus-visible .nn-knob.nn-b { fill: var(--nn-b); }
+.nn-canvas.is-tuning,
+.nn-canvas.is-tuning * { cursor: ew-resize; }
+.nn-canvas text { fill: var(--fg); font-variant-numeric: tabular-nums; }
+.nn-label { font-size: 13px; text-anchor: middle; }
+
+.nn-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 36px;
+  min-height: 3.2em;
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+/* One group to a neuron, one to the outputs; the lines of a group meet at the "=". */
+.nn-eq { display: grid; grid-template-columns: max-content minmax(0, max-content); column-gap: 0.4em; max-width: 100%; padding: 2px 10px; border: 2px solid transparent; border-left-color: var(--rule); }
+/* The outputs with the error and loss take a row of their own, under the neurons'. */
+.nn-eq-out { flex-basis: 100%; }
+.nn-eq[data-node] { cursor: pointer; }
+.nn-eq.is-selected { border-color: var(--accent); }
+.nn-eq output { display: contents; }
+.nn-eq .nn-lhs { text-align: right; white-space: nowrap; }
+
+.nn-panel { font-variant-numeric: tabular-nums; }
+.nn-graphs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.nn-graphs figure { margin: 0; position: relative; }
+/* The network's graph takes the whole side column; lines and lettering are scaled back to match. */
+.nn-panel .nn-graphs { grid-template-columns: minmax(0, 1fr); }
+.nn-panel .nn-graphs text { font-size: 5px; }
+/* The graph is large: its lines are given in screen pixels, so they do not swell with it. */
+.nn-panel .nn-graphs :is(path, polyline, circle) { vector-effect: non-scaling-stroke; }
+.nn-scale { margin: 4px 0 0; color: var(--muted); font-size: 0.78rem; text-align: center; }
+/* Under the canvas the small graph stands in the middle. */
+.nn-work.is-wide .nn-panel { justify-self: center; width: min(100%, var(--nn-panel, 240px)); }
+@media (max-width: 980px) { .nn-panel { justify-self: center; width: min(100%, var(--nn-panel, 240px)); } }
+/* Small, its lettering is larger in the drawing's units, so that it can still be read. */
+.nn-panel { position: relative; }
+.nn-panel figure:not(.is-expanded) text { font-size: 8px; }
+.nn-panel figure.is-expanded { position: absolute; z-index: 6; top: 0; right: 0; width: var(--nn-big, 420px); box-sizing: border-box; padding: 10px 14px; background: var(--bg); border: 1px solid var(--rule); box-shadow: 0 6px 28px rgb(0 0 0 / 0.25); }
+.nn-work.is-wide .nn-panel figure.is-expanded { right: auto; left: 50%; transform: translateX(-50%); max-width: 94vw; }
+@media (max-width: 980px) { .nn-panel figure.is-expanded { right: auto; left: 50%; transform: translateX(-50%); max-width: 94vw; } }
+.nn-enlarge { position: absolute; top: 0; right: 0; width: 28px; height: 28px; padding: 5px; background: var(--bg); border: 1px solid var(--rule); cursor: pointer; }
+.nn-enlarge svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nn-panel figure.is-expanded .nn-enlarge { top: 6px; right: 8px; }
+@media (hover: none) { .nn-enlarge { width: 44px; height: 44px; padding: 12px; } }
+.nn-panel figure > svg { cursor: grab; touch-action: none; user-select: none; }
+.nn-panel figure > svg:active { cursor: grabbing; }
+.nn-graphs figcaption {
+  font-size: 0.78rem;
+  letter-spacing: var(--nn-tracking, 0.08em);
+  text-transform: var(--nn-caps, uppercase);
+}
+/* Only the outer svg: the one inside it, which cuts the lines off, keeps its own size. */
+.nn-graphs figure > svg { display: block; width: 100%; height: auto; }
+.nn-neuron .nn-graphs figure { position: relative; }
+.nn-neuron .nn-graphs figure > svg { cursor: grab; touch-action: none; user-select: none; }
+.nn-neuron .nn-graphs figure > svg:active { cursor: grabbing; }
+.nn-home { display: block; margin: 2px 0 0 auto; padding: 2px 8px; font: inherit; font-size: 0.72rem; color: var(--muted); background: var(--bg); border: 1px solid var(--rule); cursor: pointer; }
+.nn-home[hidden] { display: none; }
+.nn-graphs text { fill: var(--muted); font-size: 11px; pointer-events: none; }
+.nn-graphs text.nn-start { text-anchor: start; }
+.nn-graphs text.nn-end { text-anchor: end; }
+.nn-graphs p { margin: 2px 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
+.nn-grid { fill: none; stroke: var(--rule-soft); stroke-width: 0.5; }
+/* One input's influence: the curve without it, and the step it makes at the current point. */
+.nn-zero { fill: none; stroke: var(--nn-xy); stroke-width: 1.2; stroke-dasharray: 5 3; }
+.nn-shift { fill: none; stroke: var(--nn-xy); stroke-width: 1.8; }
+.nn-graphs text.nn-shift-label { fill: var(--nn-xy); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 2.5px; }
+.nn-legend .nn-key-zero::before { border-top: 3px dashed var(--nn-xy); }
+/* The data rows on the x axis. */
+.nn-datum { cursor: pointer; outline: none; }
+.nn-datum-hit { fill: transparent; }
+.nn-datum-dot { fill: var(--nn-xy); }
+.nn-datum:hover .nn-datum-dot,
+.nn-datum:focus-visible .nn-datum-dot { stroke: var(--accent); stroke-width: 1.5; }
+.nn-guide { fill: none; stroke: var(--nn-xy); stroke-width: 0.7; stroke-dasharray: 2 2; }
+.nn-graphs text.nn-datum-value { fill: var(--nn-xy); font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 2.5px; }
+.nn-legend { margin: 4px 0 2px; padding: 0; list-style: none; font-size: 0.78rem; }
+.nn-legend li::before { content: ""; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--nn-yhat); }
+.nn-dot { fill: var(--nn-yhat); stroke: var(--fg); stroke-width: 1.5; }
+.nn-group {
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 4px 12px 8px;
+  border: 1px solid var(--rule);
+}
+.nn-group legend {
+  padding: 0 6px;
+  font-size: 0.78rem;
+  letter-spacing: var(--nn-tracking, 0.08em);
+  text-transform: var(--nn-caps, uppercase);
+}
+.nn-group p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.nn-group .nn-toolbar { margin-bottom: 8px; }
+.nn-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.nn-name { flex: 0 0 5.2em; white-space: nowrap; }
+.nn-row button { flex: 0 0 34px; padding: 0; }
+.nn-row input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  accent-color: var(--accent);
+  touch-action: none;
+}
+.nn-choice label { flex: none; padding-right: 6px; }
+.nn-choice select {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--nn-radius, 0);
+  cursor: pointer;
+}
+
+/* As in the drawing: data is purple, learned parameters have their own colours. */
+.nn-xy { color: var(--nn-xy); }
+.nn-canvas text.nn-xy,
+.nn-info text.nn-xy { fill: var(--nn-xy); }
+.nn-row button:disabled,
+.nn-row input:disabled { opacity: 0.4; cursor: default; }
+
+.nn-stage { position: relative; }
+.nn-cell { fill: var(--bg); stroke: var(--nn-xy); stroke-width: 1.5; }
+.nn-cell.nn-yhat { stroke: var(--nn-yhat); }
+.nn-feed .nn-wire { stroke-width: 1; }
+.nn-stub .nn-wire { stroke-width: 2; }
+.nn-stub path.nn-hit { stroke-width: 18; }
+/* Unseen until its column is selected or it has the keyboard's focus; it keeps its place. */
+.nn-data-block { cursor: pointer; }
+.nn-data-block .nn-gear { opacity: 0; pointer-events: none; }
+.nn-data-block.is-selected .nn-gear,
+.nn-data-block .nn-gear:focus-visible { opacity: 1; pointer-events: auto; }
+.nn-data-block.is-selected .nn-cell { stroke-width: 2; }
+.nn-data-block [data-column] { cursor: grab; touch-action: none; }
+.nn-target.is-pending { cursor: pointer; }
+.nn-data-block .is-pending .nn-cell,
+.nn-target.is-pending .nn-cell { stroke-dasharray: 3 3; stroke-width: 2.5; }
+/* A neuron's popup: its name on top, f and the numbers beside its graph, one column where narrow. */
+.nn-neuron {
+  position: absolute;
+  z-index: 1;
+  width: 710px;
+  max-width: calc(100% - 8px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: 8px 12px 10px;
+}
+.nn-neuron[hidden] { display: none; }
+.nn-neuron-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.nn-neuron-mark { flex: none; width: 20px; height: 20px; }
+.nn-neuron .nn-meta { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.nn-neuron input[type="text"] { width: 100%; max-width: 18em; box-sizing: border-box; min-height: 30px; padding: 0 8px; font: inherit; font-size: 0.95rem; font-weight: 500; color: var(--fg); background: transparent; border: 0; border-bottom: 1px solid var(--rule); }
+.nn-neuron .nn-meta { display: flex; align-items: center; gap: 4px; }
+.nn-neuron input[type="text"]:read-only { border-bottom-color: var(--rule-soft); cursor: default; }
+.nn-rename { flex: none; width: 30px; height: 30px; padding: 6px; background: none; border: 0; cursor: pointer; }
+.nn-rename svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linejoin: round; }
+.nn-rename:hover svg { stroke: var(--accent); }
+.nn-neuron .nn-close { float: none; position: static; margin: 0 -6px 0 0; }
+.nn-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nn-neuron-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.nn-neuron-values { flex: 1 1 280px; min-width: 0; }
+.nn-neuron .nn-graphs { flex: 0 1 345px; grid-template-columns: minmax(0, 1fr); margin: 0 auto; }
+/* The larger graph keeps its lines and lettering in proportion. */
+.nn-neuron .nn-graphs text { font-size: 7.5px; }
+.nn-neuron .nn-graph { stroke-width: 1.4; }
+.nn-neuron .nn-dot { stroke-width: 1; }
+.nn-neuron .nn-group { margin: 0 0 6px; padding: 2px 0 0; border: 0; border-top: 1px solid var(--rule); }
+.nn-neuron .nn-group legend { padding: 0 6px 0 0; }
+.nn-neuron .nn-group p { margin: 0 0 4px; font-size: 0.72rem; }
+.nn-neuron .nn-row { margin-bottom: 2px; font-size: 0.88rem; }
+.nn-neuron .nn-row > label:first-child { flex: 0 0 auto; min-width: 1.2em; }
+.nn-neuron .nn-name { flex: 0 0 5.8em; }
+.nn-neuron .nn-row button { flex: 0 0 28px; min-height: 26px; }
+.nn-neuron .nn-row input[type="range"] { height: 26px; }
+.nn-neuron .nn-choice select { min-height: 30px; background-color: transparent; border: 0; border-bottom: 1px solid var(--rule); border-radius: var(--nn-radius, 0); }
+@media (hover: none) {
+  .nn-neuron .nn-row button { flex-basis: 44px; min-height: 44px; }
+  .nn-neuron .nn-row input[type="range"],
+  .nn-neuron .nn-choice select,
+  .nn-neuron input[type="text"] { min-height: 44px; }
+  .nn-rename { width: 44px; height: 44px; padding: 13px; }
+}
+.nn-table {
+  position: absolute;
+  top: 8px;
+  left: 108px;
+  max-width: calc(100% - 116px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  padding: 8px 12px;
+}
+/* Both popups stand out from the page in the same way. */
+.nn-table,
+.nn-neuron {
+  background: var(--bg);
+  border: 1px solid var(--fg);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.2);
+}
+@media (prefers-color-scheme: dark) {
+  .nn-table,
+  .nn-neuron { box-shadow: 0 12px 40px rgb(0 0 0 / 0.85), 0 0 24px rgb(255 255 255 / 0.18); }
+}
+.nn-table[hidden] { display: none; }
+.nn-close {
+  float: right;
+  position: sticky;
+  top: 0;
+  margin: -4px -6px 0 8px;
+  width: 32px;
+  height: 32px;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--muted);
+  background: var(--bg);
+  border: 0;
+  cursor: pointer;
+}
+.nn-close:hover { color: var(--accent); }
+.nn-table p { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
+.nn-table table { border-collapse: collapse; font-size: 0.85rem; }
+/* The labels stand outside the table, each right above its column, which widens or wraps to fit. */
+.nn-table .nn-labels td { border: 0; padding: 0 1px 4px; vertical-align: bottom; white-space: normal; }
+.nn-table .nn-plate {
+  display: block;
+  width: 100%;
+  min-width: 5.5em;
+  min-height: 22px;
+  max-width: 9em;
+  margin: 0 auto;
+  padding: 1px 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  cursor: text;
+}
+.nn-table .nn-plate.is-empty { color: var(--muted); border-style: dashed; white-space: nowrap; opacity: 0.8; }
+.nn-table .nn-plate.is-empty:hover,
+.nn-table .nn-plate.is-empty:focus { opacity: 1; }
+.nn-table .nn-plate[hidden],
+.nn-table td input.nn-plate-field[hidden] { display: none; }
+.nn-table td input.nn-plate-field { min-width: 8em; height: 24px; font-size: 0.75rem; text-align: left; border: 1px solid var(--rule); }
+.nn-table th,
+.nn-table td { padding: 0; border: 1px solid var(--rule); text-align: center; font-weight: 500; white-space: nowrap; }
+.nn-table th { padding: 0 4px; }
+.nn-table td input { width: 100%; min-width: 4em; box-sizing: border-box; height: 30px; padding: 0 6px; font: inherit; text-align: right; background: transparent; border: 0; }
+.nn-table td input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* A rule sets the targets apart from the inputs. */
+.nn-table .nn-y { border-left: 3px solid var(--fg); }
+.nn-table tr.is-selected { background: var(--rule-soft); }
+.nn-table button.nn-pick,
+.nn-table button.nn-remove-one,
+.nn-table button.nn-add-one { font: inherit; background: transparent; border: 0; cursor: pointer; min-width: 26px; min-height: 30px; padding: 0 4px; color: var(--fg); }
+.nn-table tbody tr.is-selected th .nn-pick { color: var(--accent); font-weight: 700; }
+.nn-table button.nn-remove-one { color: var(--accent); min-width: 20px; }
+.nn-trash { width: 14px; height: 14px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.nn-table button.nn-remove-one:disabled { visibility: hidden; }
+.nn-table button.nn-add-one { color: var(--accent); border: 1px dashed var(--rule); }
+.nn-table button.nn-add-one:disabled { opacity: 0.35; cursor: default; }
+/* A trash can shows only on the selected column or row, and keeps its room, so nothing moves. */
+.nn-table th:not(.is-col) .nn-remove-column,
+.nn-table tbody tr:not(.is-row) .nn-remove-one { visibility: hidden; }
+.nn-table tr.is-row td,
+.nn-table tbody tr.is-row th { background: var(--rule-soft); box-shadow: inset 0 0 0 100px rgb(128 128 128 / 0.08); }
+.nn-table th.is-col,
+.nn-table td.is-col { background: var(--rule-soft); box-shadow: inset 0 0 0 100px rgb(128 128 128 / 0.08); }
+.nn-table button.nn-col { font: inherit; color: inherit; min-width: 30px; min-height: 30px; padding: 0 4px; background: transparent; border: 0; cursor: pointer; }
+/* Row numbers stand in a quiet gutter of their own, a gap away from the data. */
+.nn-table tbody th,
+.nn-table tfoot th,
+.nn-table .nn-corner { border: 0; padding: 0 10px 0 0; background: var(--bg); }
+.nn-table tbody th .nn-pick { color: var(--muted); font-size: 0.75rem; }
+.nn-table thead th { position: relative; }
+.nn-table button.nn-insert {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  opacity: 0;
+}
+.nn-table button.nn-insert:hover,
+.nn-table button.nn-insert:focus-visible,
+.nn-table button.nn-insert.is-near { opacity: 1; }
+/* Text is not selected by dragging over a popup; the field being edited keeps its own selection. */
+.nn-table,
+.nn-neuron { -webkit-user-select: none; user-select: none; }
+.nn-table input,
+.nn-neuron input[type="text"]:not(:read-only) { -webkit-user-select: text; user-select: text; }
+.nn-table button.nn-add-row { display: block; margin-top: 2px; }
+@media (hover: none) {
+  .nn-table td input { height: 44px; }
+  .nn-table button.nn-pick,
+  .nn-table button.nn-remove-one,
+  .nn-table button.nn-col,
+  .nn-table button.nn-add-one { min-width: 44px; min-height: 44px; }
+  /* With no hover, the "+" comes with the selected column. */
+  .nn-table th:not(.is-col) .nn-insert { pointer-events: none; }
+  .nn-table th.is-col button.nn-insert { opacity: 1; width: 32px; height: 32px; right: -16px; }
+}
+
+.nn-w { color: var(--nn-w); }
+.nn-b { color: var(--nn-b); }
+.nn-canvas text.nn-w,
+.nn-info text.nn-w,
+.nn-info tspan.nn-w { fill: var(--nn-w); }
+.nn-canvas text.nn-b,
+.nn-info text.nn-b,
+.nn-info tspan.nn-b { fill: var(--nn-b); }
+.nn-yhat { color: var(--nn-yhat-text); }
+.nn-canvas text.nn-yhat,
+.nn-info text.nn-yhat,
+.nn-info tspan.nn-yhat { fill: var(--nn-yhat-text); }
+.nn-wire.nn-yhat { stroke: var(--nn-yhat); }
+.nn-tail.nn-w { stroke: var(--nn-w); }
+.nn-tail.nn-b { stroke: var(--nn-b); }
+.nn-row.nn-w button { color: var(--nn-w); }
+.nn-row.nn-b button { color: var(--nn-b); }
+.nn-row.nn-w input { accent-color: var(--nn-w); }
+.nn-row.nn-b input { accent-color: var(--nn-b); }
+
+@media (pointer: coarse) {
+  .nn-toolbar button,
+  .nn-row button,
+  .nn-row input,
+  .nn-row select { min-height: 44px; }
+  .nn-row button { flex-basis: 44px; }
+}
+
+/* Where the data come in and the answers come out, and what the two colours say. */
+.nn-zone { fill: none; stroke-width: 1; stroke-dasharray: 3 5; opacity: 0.6; pointer-events: none; }
+.nn-zone-in { stroke: var(--nn-xy); }
+.nn-zone-out { stroke: var(--nn-yhat); }
+.nn-canvas text.nn-zone-label { font-size: 11px; pointer-events: none; fill: var(--muted); }
+.nn-canvas .nn-zone-label tspan.nn-xy { fill: var(--nn-xy); }
+.nn-canvas .nn-zone-label tspan.nn-yhat { fill: var(--nn-yhat-text); }
+.nn-colours { margin: 4px 0 0; font-size: 0.75rem; color: var(--muted); }
+.nn-canvas text.nn-data-title { font-size: 11px; }
+
+/* Themes. Original is the page as above; the others change colours, type and line weight only, on the
+   same layout. Violet stays given data and yellow (amber) computed in all of them. Each has its own
+   fixed palette, checked for AA on its own background. */
+:root[data-nn-theme="academic"] {
+  color-scheme: light;
+  --bg: #fff; --fg: #111; --muted: #4a4a4a; --accent: #1a1a1a; --rule: #222; --rule-soft: #dedede;
+  --nn-xy: #43237a; --nn-w: #215c36; --nn-b: #175a8c; --nn-yhat: #a36a00; --nn-yhat-text: #855500;
+  --nn-font: "STIX Two Text", "Times New Roman", serif;
+  --nn-caps: none; --nn-tracking: 0;
+}
+:root[data-nn-theme="friendly"] {
+  color-scheme: light;
+  --bg: #fff7ee; --fg: #38271d; --muted: #6d5548; --accent: #a8431c; --rule: #e6c9b2; --rule-soft: #f0ddcd;
+  --nn-xy: #5b2d9a; --nn-w: #1d6b45; --nn-b: #1565a0; --nn-yhat: #c07500; --nn-yhat-text: #8c5300;
+  --nn-font: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --nn-caps: none; --nn-tracking: 0.01em; --nn-radius: 14px;
+}
+:root[data-nn-theme="professional"] {
+  color-scheme: dark;
+  --bg: #0f1f3d; --fg: #e6edf8; --muted: #a9b9d4; --accent: #5cc8ff; --rule: #34507e; --rule-soft: #1f335a;
+  --nn-xy: #c6a8ff; --nn-w: #74dc94; --nn-b: #6cc4ff; --nn-yhat: #ffc247; --nn-yhat-text: #ffc247;
+  --nn-font: "Inter", "Segoe UI", system-ui, sans-serif;
+  --nn-mono: "JetBrains Mono", Consolas, monospace;
+  --nn-caps: none; --nn-tracking: 0; --nn-radius: 4px;
+}
+:root[data-nn-theme] body,
+:root[data-nn-theme] main > h1,
+:root[data-nn-theme] .nn-theory h2,
+:root[data-nn-theme] .nn-info text { font-family: var(--nn-font); }
+:root[data-nn-theme] .nn-bar button,
+:root[data-nn-theme] .nn-toolbar button { font-size: 0.88rem; }
+
+/* Academic: a page of a textbook. Text buttons, hairline black rules, italic variables, numbered figures. */
+[data-nn-theme="academic"] .nn-var,
+[data-nn-theme="academic"] .nn-info text.nn-xy { font-style: italic; }
+[data-nn-theme="academic"] .nn-toolbar { gap: 0; }
+[data-nn-theme="academic"] .nn-toolbar button { border: 0; padding: 0 14px; font-variant-caps: small-caps; font-size: 1rem; }
+[data-nn-theme="academic"] .nn-toolbar button + button { border-left: 1px solid var(--rule-soft); }
+[data-nn-theme="academic"] .nn-toolbar button:first-child { padding-left: 0; }
+[data-nn-theme="academic"] .nn-toolbar button:not(:disabled):hover { text-decoration: underline; }
+[data-nn-theme="academic"] .nn-info { border-width: 1px 0; }
+[data-nn-theme="academic"] .nn-canvas { border-width: 1px 0; }
+[data-nn-theme="academic"] .nn-body,
+[data-nn-theme="academic"] .nn-cell { rx: 2px; }
+[data-nn-theme="academic"] .nn-body,
+[data-nn-theme="academic"] .nn-cell { stroke-width: 1; }
+[data-nn-theme="academic"] .nn-canvas .nn-label { font-size: 14px; }
+[data-nn-theme="academic"] .nn-canvas .nn-data-title,
+[data-nn-theme="academic"] .nn-canvas .nn-zone-label { font-size: 12px; font-style: italic; }
+[data-nn-theme="academic"] .nn-table,
+[data-nn-theme="academic"] .nn-neuron { box-shadow: 0 6px 22px rgb(0 0 0 / 0.22); }
+[data-nn-theme="academic"] .nn-colours { font-size: 0.85rem; color: var(--fg); }
+/* Numbered in the order they stand on the page: the model, the network, its plane, the popup's graph. */
+[data-nn-theme="academic"] .nn-explain::before,
+[data-nn-theme="academic"] .nn-colours::before,
+[data-nn-theme="academic"] .nn-panel figure::after,
+[data-nn-theme="academic"] .nn-neuron figure::after { font-weight: 600; white-space: pre-wrap; }
+[data-nn-theme="academic"] .nn-explain::before { content: "Figure 1.  Model of a neuron."; grid-column: 1 / -1; margin-top: 8px; text-align: center; }
+[data-nn-theme="academic"] .nn-colours::before { content: "Figure 2.  The network. "; }
+[data-nn-theme="academic"] .nn-panel figure::after { content: "Figure 3.  The plane of ŷ against x₁."; }
+[data-nn-theme="academic"] .nn-neuron figure::after { content: "Figure 4.  The output of the neuron."; }
+[data-nn-theme="academic"] .nn-panel figure::after,
+[data-nn-theme="academic"] .nn-neuron figure::after { display: block; margin-top: 4px; font-size: 0.8rem; font-weight: 400; text-align: center; }
+
+/* Friendly: round, larger, warm. */
+[data-nn-theme="friendly"] body { font-size: 118%; }
+[data-nn-theme="friendly"] .nn-toolbar button { border-width: 2px; border-radius: 999px; font-weight: 700; min-height: 40px; }
+[data-nn-theme="friendly"] .nn-toolbar button:not(:disabled):hover { background: var(--rule-soft); }
+[data-nn-theme="friendly"] .nn-info,
+[data-nn-theme="friendly"] .nn-canvas,
+[data-nn-theme="friendly"] .nn-table,
+[data-nn-theme="friendly"] .nn-neuron { border-radius: 18px; }
+[data-nn-theme="friendly"] .nn-body { rx: 26px; stroke-width: 2.5; }
+[data-nn-theme="friendly"] .nn-cell { rx: 9px; stroke-width: 2; }
+[data-nn-theme="friendly"] .nn-wire,
+[data-nn-theme="friendly"] .nn-tail { stroke-width: 2; stroke-linecap: round; }
+[data-nn-theme="friendly"] .nn-canvas .nn-label { font-size: 14px; font-weight: 600; }
+[data-nn-theme="friendly"] .nn-canvas .nn-data-title,
+[data-nn-theme="friendly"] .nn-canvas .nn-zone-label { font-size: 12px; }
+[data-nn-theme="friendly"] .nn-table,
+[data-nn-theme="friendly"] .nn-neuron { box-shadow: 0 12px 32px rgb(110 60 20 / 0.28); }
+
+/* Professional: a developer's tool. Monospaced values and formulas, compact filled buttons, a dotted grid. */
+[data-nn-theme="professional"] .nn-canvas text,
+[data-nn-theme="professional"] .nn-graphs text,
+[data-nn-theme="professional"] .nn-result,
+[data-nn-theme="professional"] .nn-scale,
+[data-nn-theme="professional"] .nn-row,
+[data-nn-theme="professional"] .nn-choice select,
+[data-nn-theme="professional"] .nn-table table,
+[data-nn-theme="professional"] .nn-table input { font-family: var(--nn-mono); }
+[data-nn-theme="professional"] .nn-canvas .nn-label { font-size: 12px; }
+[data-nn-theme="professional"] .nn-canvas .nn-data-title,
+[data-nn-theme="professional"] .nn-canvas .nn-zone-label { font-size: 10px; }
+[data-nn-theme="professional"] .nn-result { font-size: 0.8rem; }
+[data-nn-theme="professional"] .nn-neuron .nn-choice select { font-size: 0.7rem; padding: 0; }
+[data-nn-theme="professional"] .nn-toolbar { gap: 4px; }
+[data-nn-theme="professional"] .nn-toolbar button { min-height: 28px; padding: 0 10px; color: var(--fg); background: #1a2e55; font-size: 0.8rem; }
+[data-nn-theme="professional"] .nn-toolbar button:not(:disabled):hover { border-color: var(--accent); }
+[data-nn-theme="professional"] .nn-toolbar button:disabled { color: var(--muted); }
+[data-nn-theme="professional"] .nn-canvas { background: radial-gradient(#2e4772 1px, transparent 1.5px) 0 0 / 20px 20px; border-radius: 6px; }
+[data-nn-theme="professional"] .nn-body { rx: 6px; fill: #16294c; stroke: #8ca3c8; stroke-width: 1.2; }
+[data-nn-theme="professional"] .nn-node.is-selected .nn-body { stroke: var(--accent); stroke-width: 2; }
+[data-nn-theme="professional"] .nn-cell { rx: 3px; stroke-width: 1.2; }
+[data-nn-theme="professional"] .nn-table,
+[data-nn-theme="professional"] .nn-neuron { border-color: #6f89b5; border-radius: 6px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.85), 0 0 24px rgb(255 255 255 / 0.14); }

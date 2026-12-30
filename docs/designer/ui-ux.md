@@ -88,7 +88,9 @@ canvas with the formulas under it and the side panel to its right.
   and ×; below, **Hyperparameters** (a[·]) and **Parameters** (weights ±3 and bias ±5; sliders step by
   0.1 and have − and + buttons) with the neuron's graph to their right, under them where
   narrow. The weight of an unconnected input is disabled. Changes show at once; it scrolls inside
-  only when the window is too low. The ×, Escape or a press outside closes it.
+  only when the window is too low. The ×, Escape or a press outside closes it. Escape closes the data table too,
+  wherever the focus is; while a name or a column label is being typed, the first Escape only drops it.
+  Text in either popup is not selected by dragging, except in the field being typed in.
 
 ### Canvas and formulas
 

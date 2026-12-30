@@ -480,9 +480,11 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-table button.nn-insert:hover,
 .nn-table button.nn-insert:focus-visible,
 .nn-table button.nn-insert.is-near { opacity: 1; }
-/* Text is not selected by dragging over the table; the field being edited keeps its own selection. */
-.nn-table { -webkit-user-select: none; user-select: none; }
-.nn-table input { -webkit-user-select: text; user-select: text; }
+/* Text is not selected by dragging over a popup; the field being edited keeps its own selection. */
+.nn-table,
+.nn-neuron { -webkit-user-select: none; user-select: none; }
+.nn-table input,
+.nn-neuron input[type="text"]:not(:read-only) { -webkit-user-select: text; user-select: text; }
 .nn-table button.nn-add-row { display: block; margin-top: 2px; }
 @media (hover: none) {
   .nn-table td input { height: 44px; }

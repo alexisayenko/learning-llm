@@ -1259,7 +1259,12 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     if (!popup.contains(event.target)) closeSettings();
   }, true);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeSettings();
+    // A field that took the Escape to drop its edit has prevented it.
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    closeSettings();
+    if (table.hidden) return;
+    table.hidden = true;
+    render();
   });
   // The name is only shown until the pencil is pressed; Enter or leaving keeps it, Escape does not.
   const rename = popup.querySelector("[data-neuron=rename]");

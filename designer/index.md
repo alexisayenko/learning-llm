@@ -160,11 +160,10 @@ styles: [nn-designer.css]
     <div class="nn-graphs">
       <figure data-graph="network">
         <figcaption>Network</figcaption>
-        <svg viewBox="0 0 180 180" role="group" aria-label="Prediction of the network against its first input, with the piece of the selected neuron. Drag to move, wheel or pinch to zoom, double click to reset."></svg>
+        <svg viewBox="0 0 180 180" role="group" aria-label="Plane of the prediction ŷ against the first input. Drag to move, wheel or pinch to zoom, double click to reset."></svg>
+        <p class="nn-scale"></p>
         <button type="button" class="nn-home" hidden>Reset view</button>
         <button type="button" class="nn-enlarge" aria-expanded="false" aria-label="Enlarge graph" title="Enlarge graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
-        <ul class="nn-legend"></ul>
-        <p></p>
       </figure>
     </div>
   </div>

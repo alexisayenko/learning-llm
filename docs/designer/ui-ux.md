@@ -21,7 +21,7 @@ canvas with the formulas under it and the side panel to its right.
 ### Training data
 
 - A table of its own: one row per example, columns x₁ … xₙ and one target y.
-- On the canvas the x of the selected row is a column of cells at the left edge, the gear above it
+- On the canvas the x of the selected row is a column of cells at the left edge, the gear and "training data" above it (over the y cells the gear and "target", over the ŷ cells, a gap apart, "prediction")
   and the row count ("row 3 of 12") under it. A drag from a cell makes
   a link; a click on a cell does nothing.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
@@ -58,7 +58,7 @@ canvas with the formulas under it and the side panel to its right.
   the error only when there is one output.
 - At the right edge are the cells ŷ (orange) and y (purple). No output is wired at first: click an
   h and then ŷ, or drag from h to ŷ. Clicking the wire removes it; wiring another neuron moves it.
-- With no output wired, ŷ, error and loss show a dash, the network graph is empty and the hint says
+- With no output wired, ŷ, error and loss show a dash, and the hint says
   what to do. Training, when it exists, must not run in that state.
 - Error and loss stand in the top right corner.
 
@@ -99,7 +99,8 @@ canvas with the formulas under it and the side panel to its right.
 ### Neuron popup
 
 - Each neuron's name stands above its box: **neuron 1**, **neuron 2** unless renamed.
-- The selected neuron shows a gear (a thin outline, in the SVG itself) in its top right corner, with a larger hit area on touch
+- Above its box, on the left, the selected neuron shows a gear (a thin outline, in the SVG itself)
+  before its name, with a larger hit area on touch
   screens. A click on the gear, a double click on the neuron, or Enter (or Space) on the focused
   neuron opens a popup beside it: on top the gear mark, the name (up to 20 characters, only a label; read-only until the
   pencil beside it is pressed, then Enter or leaving keeps it and Escape does not)
@@ -140,20 +141,19 @@ under the graph, and a dot marks the current input.
   of the range in sight stays between 1 and 50, its centre within ±50. A double click or **Reset
   view** goes back to ±5, as does opening the popup again. The grid, end numbers, lines and row marks
   follow the range and are cut off at its edges; the wheel over the graph scrolls nothing.
-- **Network**, the side panel: ŷ against the first x that it depends on, filling the column. It is
-  moved, zoomed and reset like the popup's graph, within the same limits. With a
-  legend: ŷ; a purple point at the current x for the target y, joined to ŷ by a segment, the error;
-  and for the selected neuron, dashed, its own output h; dotted, ŷ without it (its h at 0); and its
-  share, ŷ less that, so the last two add up to ŷ. For the output neuron h is ŷ (the dashes run
-  along it) and neither of the other two is drawn. A neuron that does not feed ŷ has its curve only,
-  and is said so. A diamond on ŷ marks where the selected neuron's S crosses zero. With no neuron
-  selected only ŷ and the target are drawn.
+- **Network**, the side panel: for now a bare plane, x₁ across and ŷ up: grid, axes and end numbers,
+  no curve, point, legend or note; to be built up again step by step (owner). It is moved, zoomed and
+  reset like the popup's graph, within the same limits.
+  Under it stands the scale and the range shown ("×1.0, −5 … 5"; x and y apart once moved). Zoom and
+  place are kept across reloads with the rest; **Reset view** and **Reset** return to ±5.
+  In the working under the canvas, the outputs with error and loss stand on their own row, under the
+  neurons' groups.
 
 ### Fitting the window
 
 - The designer takes the whole window width. The canvas is 78% of the window's height; the network
   graph beside it is small: 18% of the row, at least 200px, at most 34% of the window's height, the
-  note under it left out. A click on it, or the button in its corner, enlarges it to twice that over
+  A click on it, or the button in its corner, enlarges it to twice that over
   the page, nothing moving; a press anywhere else, Escape or the button shrinks it back. Dragging and
   zooming work in both sizes.
 - Neurons never stay on top of each other: dropped or restored so, they are placed side by side.

@@ -67,6 +67,11 @@ canvas, selects none, and the network's graph then shows only ŷ and the target.
 target y of the current row with its error, and for a neuron before the output draws ŷ without it
 beside its share.
 
+### The network's graph is a bare plane for now
+
+The owner's choice (2026-12-30): its curves, target point, shares, legend and note were taken off, to
+be rebuilt step by step; what is said of them here is history (git has the code).
+
 ### Each neuron and the network have a graph
 
 Fixed axes from −5 to 5, so that a change of a weight or the bias visibly moves the line. The network

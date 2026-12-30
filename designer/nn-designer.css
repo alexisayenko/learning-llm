@@ -1,8 +1,8 @@
 /* Colour says where a number comes from: data (x and the target y) dark purple, weights dark green,
    the bias blue, the prediction ŷ yellow. Lighter tones on the dark theme. */
-:root { --nn-xy: #4b1d7a; --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; --nn-part: #0b7d80; }
+:root { --nn-xy: #4b1d7a; --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; }
 @media (prefers-color-scheme: dark) {
-  :root { --nn-xy: #b99be8; --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; --nn-part: #5cc9cc; }
+  :root { --nn-xy: #b99be8; --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; }
 }
 
 @media (max-width: 760px) {
@@ -214,6 +214,8 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 }
 /* One group to a neuron, one to the outputs; the lines of a group meet at the "=". */
 .nn-eq { display: grid; grid-template-columns: max-content minmax(0, max-content); column-gap: 0.4em; max-width: 100%; padding: 2px 10px; border: 2px solid transparent; border-left-color: var(--rule); }
+/* The outputs with the error and loss take a row of their own, under the neurons'. */
+.nn-eq-out { flex-basis: 100%; }
 .nn-eq[data-node] { cursor: pointer; }
 .nn-eq.is-selected { border-color: var(--accent); }
 .nn-eq output { display: contents; }
@@ -232,21 +234,14 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-panel .nn-graphs text { font-size: 5px; }
 /* The graph is large: its lines are given in screen pixels, so they do not swell with it. */
 .nn-panel .nn-graphs :is(path, polyline, circle) { vector-effect: non-scaling-stroke; }
-.nn-panel .nn-graph { stroke-width: 4; }
-.nn-panel :is(.nn-own, .nn-part, .nn-rest, .nn-mark, .nn-dot) { stroke-width: 2.5; }
-.nn-panel .nn-error { stroke-width: 2; }
-.nn-panel circle.nn-dot { r: 2.4px; }
-.nn-panel circle.nn-target-dot { r: 2px; }
+.nn-scale { margin: 4px 0 0; color: var(--muted); font-size: 0.78rem; text-align: center; }
 /* Under the canvas the small graph stands in the middle. */
 .nn-work.is-wide .nn-panel { justify-self: center; width: min(100%, var(--nn-panel, 240px)); }
 @media (max-width: 980px) { .nn-panel { justify-self: center; width: min(100%, var(--nn-panel, 240px)); } }
 /* Small, its lettering is larger in the drawing's units, so that it can still be read. */
 .nn-panel { position: relative; }
 .nn-panel figure:not(.is-expanded) text { font-size: 8px; }
-.nn-panel figure:not(.is-expanded) p { display: none; }
-.nn-panel .nn-legend { font-size: 0.75rem; }
 .nn-panel figure.is-expanded { position: absolute; z-index: 6; top: 0; right: 0; width: var(--nn-big, 420px); box-sizing: border-box; padding: 10px 14px; background: var(--bg); border: 1px solid var(--rule); box-shadow: 0 6px 28px rgb(0 0 0 / 0.25); }
-.nn-panel figure.is-expanded .nn-legend { font-size: 0.9rem; }
 .nn-work.is-wide .nn-panel figure.is-expanded { right: auto; left: 50%; transform: translateX(-50%); max-width: 94vw; }
 @media (max-width: 980px) { .nn-panel figure.is-expanded { right: auto; left: 50%; transform: translateX(-50%); max-width: 94vw; } }
 .nn-enlarge { position: absolute; top: 0; right: 0; width: 28px; height: 28px; padding: 5px; background: var(--bg); border: 1px solid var(--rule); cursor: pointer; }
@@ -255,7 +250,6 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 @media (hover: none) { .nn-enlarge { width: 44px; height: 44px; padding: 12px; } }
 .nn-panel figure > svg { cursor: grab; touch-action: none; user-select: none; }
 .nn-panel figure > svg:active { cursor: grabbing; }
-.nn-panel .nn-graphs p { font-size: 0.78rem; }
 .nn-graphs figcaption {
   font-size: 0.78rem;
   letter-spacing: 0.08em;
@@ -273,8 +267,6 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-graphs text.nn-end { text-anchor: end; }
 .nn-graphs p { margin: 2px 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
 .nn-grid { fill: none; stroke: var(--rule-soft); stroke-width: 0.5; }
-/* The selected neuron on the network's graph: its own output dashed, its share of ŷ solid. */
-.nn-own { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 6 4; }
 /* One input's influence: the curve without it, and the step it makes at the current point. */
 .nn-zero { fill: none; stroke: var(--nn-xy); stroke-width: 1.2; stroke-dasharray: 5 3; }
 .nn-shift { fill: none; stroke: var(--nn-xy); stroke-width: 1.8; }
@@ -288,18 +280,9 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-datum:focus-visible .nn-datum-dot { stroke: var(--accent); stroke-width: 1.5; }
 .nn-guide { fill: none; stroke: var(--nn-xy); stroke-width: 0.7; stroke-dasharray: 2 2; }
 .nn-graphs text.nn-datum-value { fill: var(--nn-xy); font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 2.5px; }
-.nn-part { fill: none; stroke: var(--nn-part); stroke-width: 1.6; }
-.nn-rest { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 2 3; }
 .nn-legend { margin: 4px 0 2px; padding: 0; list-style: none; font-size: 0.78rem; }
 .nn-legend li::before { content: ""; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--nn-yhat); }
-.nn-legend .nn-key-own::before { border-top: 3px dashed var(--accent); }
-.nn-legend .nn-key-part::before { border-top-color: var(--nn-part); }
-.nn-legend .nn-key-rest::before { border-top: 3px dotted var(--muted); }
-.nn-mark { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
 .nn-dot { fill: var(--nn-yhat); stroke: var(--fg); stroke-width: 1.5; }
-.nn-target-dot { fill: var(--nn-xy); }
-.nn-error { fill: none; stroke: var(--nn-xy); stroke-width: 1; }
-.nn-legend .nn-key-target::before { width: 8px; height: 8px; margin: 0 13px 0 7px; border: 0; border-radius: 50%; background: var(--nn-xy); }
 .nn-group {
   min-width: 0;
   margin: 0 0 10px;
@@ -584,3 +567,4 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-canvas .nn-zone-label tspan.nn-xy { fill: var(--nn-xy); }
 .nn-canvas .nn-zone-label tspan.nn-yhat { fill: var(--nn-yhat); }
 .nn-colours { margin: 4px 0 0; font-size: 0.75rem; color: var(--muted); }
+.nn-canvas text.nn-data-title { font-size: 11px; }

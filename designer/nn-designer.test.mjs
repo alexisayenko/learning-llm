@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 import {
   addInput as addBareInput, addNeuron as addBareNeuron, connect as connectBare, wireOutput, unwireOutput, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, formulaGroups, sides, inputs,
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
-  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
+  MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, GRAPH_LIMIT,
   patch,
   feed,
   outputPath,
   addOutput, removeOutput, outputs, outputOutcome, MAX_OUTPUTS,
   dataBlock,
   clampView, zoomView, HOME_VIEW, MIN_HALF, MAX_HALF, MAX_PAN,
-  nextCell, parseCell, DATA_LIMIT, tuned, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
+  nextCell, parseCell, DATA_LIMIT, tuned, scaleLabel, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
 } from "../web/assets/nn-designer.js";
 
 // Nothing is linked by default. Most tests want a working network: every x linked, and ŷ taken from
@@ -374,42 +374,18 @@ function series() {
 }
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
 
-test("the graph of a neuron is its output against its input, the network's is ŷ against x", () => {
+test("the graph of a neuron is its output against its input", () => {
   const { net, first, second } = series();
   const one = neuronGraph(net, first);
   const two = neuronGraph(net, second);
-  const whole = networkGraph(net, first);
-  assert.deepEqual([one.xName, one.yName, two.xName, two.yName, whole.xName, whole.yName], ["x₁", "h₁", "h₁", "h₂", "x₁", "ŷ"]);
+  assert.deepEqual([one.xName, one.yName, two.xName, two.yName], ["x₁", "h₁", "h₁", "h₂"]);
   assert.deepEqual([one.points[0][0], one.points.at(-1)[0]], [-GRAPH_LIMIT, GRAPH_LIMIT]);
   for (const [x, y] of one.points) near(y, Math.max(0, x));
   for (const [x, y] of two.points) near(y, Math.max(0, 2 - x));
-  for (const [x, y] of whole.points) near(y, Math.max(0, 2 - Math.max(0, x)));
-  assert.deepEqual([one.dot, two.dot, whole.dot], [[1, 1], [1, 1], [1, 1]]);
+  assert.deepEqual([one.dot, two.dot], [[1, 1], [1, 1]]);
   // Probing changes nothing.
   assert.equal(currentRow(net).x[0], 1);
   assert.equal(evaluate(net, second).yHat, 1);
-  second.bias = 3;
-  near(networkGraph(net, first).points[0][1], 3);
-});
-
-test("the network graph has the selected neuron's own curve and its share of ŷ", () => {
-  const { net, first, second } = series();
-  const ofFirst = networkGraph(net, first);
-  assert.deepEqual(ofFirst.own, neuronGraph(net, first).points);
-  // ŷ less what ŷ would be with h₁ at 0.
-  const without = evaluate(net, second, { column: 0, value: 5, off: first.id }).yHat;
-  near(ofFirst.part.at(-1)[1], ofFirst.points.at(-1)[1] - without);
-  assert.deepEqual(ofFirst.legend.map(([key]) => key), ["yhat", "target", "own", "rest", "part"]);
-  assert.equal(ofFirst.marks.length, 1);
-  near(ofFirst.marks[0][0], 0);
-  const ofSecond = networkGraph(net, second);
-  assert.deepEqual(ofSecond.own, ofSecond.points);
-  assert.deepEqual(ofSecond.part, []);
-  assert.match(ofSecond.legend[2][1], /h₂ = ŷ/);
-  near(ofSecond.marks[0][0], 2);
-  assert.match(ofSecond.note, /prediction.*bend/);
-  second.activation = "none";
-  assert.deepEqual(networkGraph(net, second).marks, []);
 });
 
 test("with several inputs the graph runs against the first and holds the others", () => {
@@ -419,16 +395,9 @@ test("with several inputs the graph runs against the first and holds the others"
   assert.equal(graph.held, true);
   // 1.5·x − 0.5·1 − 1, through ReLU.
   for (const [x, y] of graph.points) near(y, Math.max(0, 1.5 * x - 1.5));
-  assert.deepEqual(networkGraph(net, node).points, graph.points);
   removeInput(net);
   assert.equal(neuronGraph(net, node).held, false);
-  const other = addNeuron(net);
-  const apart = networkGraph(net, node);
-  assert.match(apart.note, /does not feed/);
-  assert.deepEqual([apart.part, apart.own.length > 0], [[], true]);
-  assert.equal(networkGraph(net, other).held, false);
-  addInput(net);
-  assert.equal(networkGraph(net, other).held, true);
+
 });
 
 test("the popup has the neuron's graph, named for screen readers only, and the side panel the network's", () => {
@@ -531,7 +500,6 @@ test("by default nothing is linked: no input links, no output wire, no predictio
   assert.deepEqual(networkValues(net).map(([, value]) => value), ["—", "1.0", "—", "—"]);
   assert.equal(lines(net).length, 2);
   assert.doesNotMatch(lines(net).join(), /—|ŷ|loss/);
-  assert.deepEqual(networkGraph(net, node).points, []);
 });
 
 test("an output is wired to ŷ by hand, and unwired again", () => {
@@ -789,14 +757,17 @@ test("patching an element writes only what differs", () => {
   assert.equal(shown.data, "2");
 });
 
-test("the row count stands under the x cells, clear of the gear", () => {
+test("over the x cells stand the gear and \"Training data\", under them the row count", () => {
   const node = (name, attributes = {}) => ({ name, attributes, children: [], setAttribute(key, value) { attributes[key] = value; }, append(...list) { this.children.push(...list); } });
   globalThis.document = { createElementNS: (_, name) => node(name) };
   try {
     const net = createNetwork();
     const block = dataBlock(net, 300);
-    const [label, gear] = block.children;
-    const cells = block.children.slice(2).map((cell) => cell.children[0].attributes);
+    const [label, gear, title] = block.children;
+    // The gear, then the words, over the cells.
+    assert.deepEqual(title.children, ["training data"]);
+    assert.ok(gear.children.find((child) => child.name === "circle").attributes.cx < title.attributes.x);
+    const cells = block.children.slice(3).map((cell) => cell.children[0].attributes);
     const bottom = Math.max(...cells.map((cell) => cell.y + cell.height));
     assert.ok(label.attributes.y - 13 >= bottom);
     assert.ok(gear.children.find((child) => child.name === "circle").attributes.cy < cells[0].y);
@@ -890,15 +861,6 @@ test("the loss changes with a weight as the chain rule over both outputs says", 
   const w = port.weight;
   const measured = (at(w + 1e-6) - at(w - 1e-6)) / 2e-6;
   assert.ok(Math.abs(measured - expected) < 1e-6, `${measured} ${expected}`);
-});
-
-test("the network graph shows the output the selected neuron gives, else the first wired", () => {
-  const { net, first, second } = two();
-  wireOutput(net, second, 1);
-  assert.equal(networkGraph(net, second).yName, "ŷ₂");
-  assert.equal(networkGraph(net, first).yName, "ŷ₂");
-  wireOutput(net, first, 0);
-  assert.deepEqual([networkGraph(net, first).yName, networkGraph(net, second).yName], ["ŷ₁", "ŷ₂"]);
 });
 
 test("several outputs survive a reload, and a state saved with one y still loads", () => {
@@ -1011,25 +973,6 @@ test("two neurons fan in to a third; a saved loop is refused", () => {
   assert.equal(restore(JSON.stringify(saved)), null);
 });
 
-test("with no neuron selected the network graph shows only ŷ", () => {
-  const { net } = three();
-  const graph = networkGraph(net, null);
-  assert.deepEqual([graph.own, graph.part, graph.rest, graph.marks, graph.legend.map(([key]) => key)], [[], [], [], [], ["yhat", "target"]]);
-  assert.ok(graph.points.length);
-});
-
-test("for a neuron before the output, ŷ without it and its share add up to ŷ", () => {
-  const { net, nodes: [a, b, c] } = three();
-  connect(net, a, inputs(b)[0]);
-  connect(net, b, inputs(c)[0]);
-  wireOutput(net, c);
-  const graph = networkGraph(net, a);
-  assert.deepEqual(graph.legend.map(([key]) => key), ["yhat", "target", "own", "rest", "part"]);
-  assert.match(graph.legend[3][1], /ŷ without neuron 1/);
-  graph.points.forEach(([, y], i) => assert.ok(Math.abs(graph.rest[i][1] + graph.part[i][1] - y) < 1e-9));
-  assert.deepEqual(networkGraph(net, c).rest, []);
-});
-
 test("three neurons are set out without overlapping at any canvas width", () => {
   const { net } = three();
   for (let i = 0; i < 8; i++) addInput(net);
@@ -1039,13 +982,6 @@ test("three neurons are set out without overlapping at any canvas width", () => 
     settle(net, world, 800);
     net.nodes.forEach((a, i) => net.nodes.slice(i + 1).forEach((b) => assert.ok(!overlapping(a, b), `at ${width}`)));
   }
-});
-
-test("the network graph marks the row's target at the x of ŷ", () => {
-  const { net } = three();
-  currentRow(net).y = [-2];
-  const graph = networkGraph(net, null);
-  assert.deepEqual(graph.target, [graph.dot[0], -2]);
 });
 
 test("a wire bends round a neuron only when it would run behind it", () => {
@@ -1059,10 +995,7 @@ test("a wire bends round a neuron only when it would run behind it", () => {
   assert.match(outputPath(net, first, end), /H/);
 });
 
-test("the network graph follows the range in sight", () => {
-  const { net } = three();
-  const graph = networkGraph(net, null, { x: 10, y: 0, half: 2 });
-  assert.deepEqual([graph.points[0][0], graph.points.at(-1)[0]], [8, 12]);
+test("the network's plane can be moved back", () => {
   assert.match(readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8"), /data-graph="network">[\s\S]*?class="nn-home"/);
 });
 
@@ -1108,4 +1041,21 @@ test("a weight knob gets no dashed box, unlike a place to connect to", () => {
 test("the page says what violet and yellow mean", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   assert.match(page, /class="nn-colours"><span class="nn-xy">Violet<\/span>: given data \(x, y\)\. <span class="nn-yhat">Yellow<\/span>: computed by the network \(h, ŷ\)\./);
+});
+
+test("the scale under the network graph follows zoom and pan", () => {
+  assert.equal(scaleLabel(HOME_VIEW), "×1.0, −5 … 5");
+  assert.equal(scaleLabel({ x: 0, y: 0, half: 10 }), "×0.5, −10 … 10");
+  assert.equal(scaleLabel({ x: 2, y: 0, half: 2.5 }), "×2.0, x −0.5 … 4.5, y −2.5 … 2.5");
+});
+
+test("the network graph's zoom and place are saved; older states and bad ones load without", () => {
+  const net = createNetwork();
+  addNeuron(net);
+  assert.equal("view" in JSON.parse(JSON.stringify(serialize(net))), false);
+  net.view = { x: 2, y: -1, half: 8 };
+  const text = JSON.stringify(serialize(net));
+  assert.deepEqual(restore(text).view, net.view);
+  assert.equal(restore(JSON.stringify({ ...JSON.parse(text), view: { x: "a" } })).view, undefined);
+  assert.equal(restore(JSON.stringify({ ...JSON.parse(text), view: { x: 0, y: 0, half: 999 } })).view.half, 50);
 });

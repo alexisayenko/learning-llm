@@ -225,8 +225,6 @@ export function inputValue(net, port, probe) {
   if (port.cut && !port.from) return 0;
   // `probe.zero` is one input to take as 0.
   if (probe?.zero === port) return 0;
-  // `probe.off` is the id of a neuron to take as giving nothing.
-  if (port.from && port.from === probe?.off) return 0;
   if (probe && (probe.port === port || probe.ports?.includes(port) || (!port.from && probe.column === port.column))) return probe.value;
   const source = sourceOf(net, port);
   return source ? evaluate(net, source, probe).yHat : currentRow(net).x[port.column];
@@ -340,6 +338,8 @@ export const STORAGE_KEY = "nnDesigner";
 export const serialize = (net) => ({
   version: 1,
   data: net.data,
+  // Only once moved or zoomed.
+  view: net.view,
   output: net.wired.map((_, k) => (finalNode(net, k) ? net.nodes.indexOf(finalNode(net, k)) : null)),
   nodes: net.nodes.map((node) => ({
     x: node.x,
@@ -365,7 +365,7 @@ export function restore(text) {
     if (!sound) throw new Error("not a saved network");
   };
   try {
-    const { version, data, output, nodes } = JSON.parse(text);
+    const { version, data, output, nodes, view } = JSON.parse(text);
     check(version === 1 && Array.isArray(data.rows) && data.rows.length && Array.isArray(nodes) && nodes.length <= MAX_NEURONS);
     check(Number.isInteger(data.row) && data.row >= 0 && data.row < data.rows.length);
     const count = data.rows[0].x.length;
@@ -402,6 +402,8 @@ export function restore(text) {
     const used = saved.filter((i) => i !== null);
     check(new Set(used).size === used.length);
     net.wired = saved.map((i) => net.nodes[i]?.id ?? null);
+    // Added later and only a matter of looks: what cannot be read is left out.
+    if (view && [view.x, view.y, view.half].every(Number.isFinite)) net.view = clampView(view);
     return net;
   } catch {
     return null;
@@ -410,13 +412,15 @@ export function restore(text) {
 
 // The column of x cells stands at the left edge of the canvas; neurons stay to the right of it.
 export const DATA_WIDTH = 84;
-export const NAME_ROOM = 22;
+export const NAME_ROOM = 24;
 const DATA_X = 8;
 const CELL_HEIGHT = 30;
 export const NODE_LEFT = DATA_X + DATA_WIDTH + 68;
 // The ŷ and y cells stand at the right edge, with room for the wire and label of an output before them.
 const OUTPUT_WIDTH = 76;
-export const OUTPUT_ROOM = DATA_X + 2 * OUTPUT_WIDTH + WIRE_LENGTH + 36;
+// The computed ŷ cells stand apart from the given y.
+const OUTPUT_GAP = 16;
+export const OUTPUT_ROOM = DATA_X + 2 * OUTPUT_WIDTH + OUTPUT_GAP + WIRE_LENGTH + 36;
 
 // Keeps the whole drawing, lines included, inside a canvas of the given size.
 export function moveNode(node, x, y, width, height) {
@@ -567,52 +571,13 @@ export function neuronGraph(net, node, k = 1, view = HOME_VIEW) {
   };
 }
 
-// The network against the first x of its chain, with what the selected neuron has in that curve:
-// `own` is its output h, `part` what it adds to ŷ (ŷ less ŷ with its h at 0), `marks` its bend, jump or
-// midpoint, where its sum S crosses zero. The output neuron's h is ŷ itself, so it has no `part`.
-export function networkGraph(net, selected, view = HOME_VIEW) {
-  // The ŷ that the selected neuron gives, itself or through those it feeds; else the first wired.
-  const gives = (node) => node && selected && (node === selected || dependsOn(net, node, selected));
-  const at = [net.wired.indexOf(selected?.id), net.wired.findIndex((_, k) => gives(finalNode(net, k))), net.wired.findIndex((id) => id !== null)].find((k) => k >= 0);
-  const final = at === undefined ? undefined : finalNode(net, at);
-  if (!final) {
-    return { xName: "x₁", yName: "ŷ", points: [], dot: null, held: false, own: [], part: [], rest: [], marks: [], legend: [], note: "No output is wired to ŷ." };
-  }
-  const yName = hatName(net, at);
-  // The final neuron and all that feed it.
-  const chain = inOrder(net).filter((node) => node === final || dependsOn(net, final, node));
-  const data = chain.flatMap(inputs).filter((p) => !p.from && !p.cut);
-  const port = data[0] ?? inputs(chain[0])[0];
-  // The first x of the chain is a data column: every input that takes it moves with it.
-  const probe = (value) => ({ column: port.column, value });
-  const { point, ...curveOf } = response(net, final, port, probe, view);
-  const held = data.some((p) => p.column !== port.column);
-  // The current row's target at the same x, joined to ŷ by the error.
-  const target = curveOf.dot && [curveOf.dot[0], currentRow(net).y[at]];
-  const name = targetName(net, at);
-  const graph = { ...curveOf, yName, held, own: [], part: [], rest: [], marks: [], target, legend: [["yhat", `${yName}, the network`], ["target", `${name}, the target; the line to ${yName} is the error`]] };
-  if (!selected) return { ...graph, note: "Select a neuron to see its part." };
-  const h = outputName(net, selected);
-  graph.own = graph.points.map(([x]) => [x, evaluate(net, selected, probe(x)).yHat]);
-  graph.legend.push(["own", `${h}${selected === final ? ` = ${yName}` : ""}, ${nameOf(net, selected)}`]);
-  if (!chain.includes(selected)) return { ...graph, note: `The selected neuron does not feed ${yName}.` };
-  if (selected !== final) {
-    graph.rest = graph.points.map(([x]) => [x, evaluate(net, final, { ...probe(x), off: selected.id }).yHat]);
-    graph.part = graph.points.map(([x, y], i) => [x, y - graph.rest[i][1]]);
-    graph.legend.push(["rest", `${yName} without ${nameOf(net, selected)} (${h} = 0)`], ["part", `its share: ${yName} − (${yName} without it)`]);
-  }
-  const sum = (x) => evaluate(net, selected, probe(x)).s;
-  let previous = null;
-  for (const [x] of graph.points) {
-    const s = sum(x);
-    if (previous && previous.s > 0 !== s > 0 && selected.activation !== "none") {
-      graph.marks.push(point(previous.x + ((x - previous.x) * previous.s) / (previous.s - s)));
-    }
-    previous = { x, s };
-  }
-  const shape = { relu: "its bend", step: "its jump", sigmoid: "its midpoint" }[selected.activation];
-  graph.note = [selected === final && "The output neuron: its curve is the prediction.", shape && `◆ on ${yName}: ${shape}.`].filter(Boolean).join(" ");
-  return graph;
+// How far the graph is zoomed, against its first view, and what it shows; one range while both axes
+// show the same.
+export function scaleLabel({ x, y, half }) {
+  const end = (value) => format(value, 1).replace(/\.0$/, "");
+  const range = (at) => `${end(at - half)} … ${end(at + half)}`;
+  const shown = range(x) === range(y) ? range(x) : `x ${range(x)}, y ${range(y)}`;
+  return `×${(GRAPH_LIMIT / half).toFixed(1)}, ${shown}`;
 }
 
 function svgElement(name, attributes, ...children) {
@@ -648,7 +613,7 @@ const replace = (parent, ...children) => parent.replaceChildren(...children);
 const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
 
 // A square of 180 units: the axes cross in the middle, 16 units to one.
-function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = [], part = [], rest = [], marks = [], target }, view = HOME_VIEW) {
+function plot({ xName, yName, points, dot, rows = [], zero = [], shift, }, view = HOME_VIEW) {
   const scale = 80 / view.half;
   const at = ([x, y]) => [90 + (x - view.x) * scale, 90 - (y - view.y) * scale];
   const [left, right, bottom, top] = [view.x - view.half, view.x + view.half, view.y - view.half, view.y + view.half];
@@ -663,7 +628,6 @@ function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = []
   const ticks = (low, high) => Array.from({ length: Math.floor(high / unit) - Math.ceil(low / unit) + 1 }, (_, i) => (Math.ceil(low / unit) + i) * unit);
   const grid = [...ticks(left, right).map((x) => `M${at([x, 0])[0]} 10V170`), ...ticks(bottom, top).map((y) => `M10 ${at([0, y])[1]}H170`)].join("");
   const axis = `${onPlot(zeroY) ? `M10 ${zeroY}H170` : ""}${onPlot(zeroX) ? `M${zeroX} 10V170` : ""}`;
-  const diamond = (p) => svgElement("path", { class: "nn-mark", d: `M${at(p).join(" ")}m0 -5l5 5l-5 5l-5 -5z` });
   const [dotX, dotY] = dot ? at(dot) : [];
   const inside = dot && onPlot(dotX) && onPlot(dotY);
   const step = [];
@@ -702,9 +666,8 @@ function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = []
     text(axisX < 30 ? axisX + 24 : axisX + 5, 18, yName, "nn-start"),
     // A nested svg cuts off whatever leaves the square.
     svgElement("svg", { x: 10, y: 10, width: 160, height: 160, viewBox: "10 10 160 160" },
-      line("nn-graph", points), line("nn-zero", zero), line("nn-rest", rest), line("nn-part", part), line("nn-own", own), ...(target ? [line("nn-error", [dot, target])] : []), ...step.slice(0, 1), ...marks.map(diamond)),
+      line("nn-graph", points), line("nn-zero", zero), ...step.slice(0, 1)),
     ...(inside ? [svgElement("circle", { class: "nn-dot", cx: dotX, cy: dotY, r: 4 })] : []),
-    ...(target && at(target).every(onPlot) ? [svgElement("circle", { class: "nn-target-dot", cx: at(target)[0], cy: at(target)[1], r: 3.5 })] : []),
     ...data,
     ...step.slice(1),
   ];
@@ -744,7 +707,7 @@ function drawing(net, node, pending, connecting, feeding) {
   const parts = [
     svgElement("path", { class: "nn-wire nn-yhat", d: `M${width} ${middle}h${linked ? WIRE_LENGTH : STUB}` }),
     svgElement("rect", { class: "nn-body", width, height, rx: 14 }),
-    text(width / 2, -8, nameOf(net, node), "nn-label nn-title"),
+    text(22, -8, nameOf(net, node), "nn-label nn-title nn-start"),
     text(width / 2, middle + 5, `a[·]: ${activationNames[node.activation]}`),
     text(linked ? width + WIRE_LENGTH / 2 : width + 4, middle - 7, `${outputName(net, node)} = ${resultText(node, yHat)}`, `nn-label nn-yhat${linked ? "" : " nn-start"}`),
   ];
@@ -842,10 +805,11 @@ export function dataBlock(net, height, picked = null) {
   return svgElement("g", { class: "nn-data-block" },
     // The row count stands under the cells: beside the gear, two-digit numbers ran into it.
     text(DATA_X, top + cells.length * CELL_HEIGHT + 16, `row ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label nn-start"),
-    dataGear(DATA_X + DATA_WIDTH - 8, top - 11, "x"), ...cells);
+    dataGear(DATA_X + 8, top - 13, "x"), text(DATA_X + 22, top - 9, "training data", "nn-label nn-xy nn-start nn-data-title"), ...cells);
 }
 
-const outputLeft = (width) => width - DATA_X - 2 * OUTPUT_WIDTH;
+const outputLeft = (width) => width - DATA_X - 2 * OUTPUT_WIDTH - OUTPUT_GAP;
+const targetLeft = (width) => outputLeft(width) + OUTPUT_WIDTH + OUTPUT_GAP;
 // The ŷ and y cells, one row per output.
 const outputTop = (net, height) => Math.max(72, (height - outputs(net) * CELL_HEIGHT) / 2);
 
@@ -900,8 +864,10 @@ function outputBlock(net, width, height, pending) {
     ...rows.map(({ k, y, final, yHat }) => svgElement("g", { class: `nn-target${pending ? " is-pending" : ""}`, "data-yhat": k },
       ...outputCell(left, y, hatName(net, k), final ? resultText(final, yHat) : "—", "yhat"))),
     svgElement("g", { class: "nn-data-block" },
-      ...rows.flatMap(({ k, y }) => outputCell(left + OUTPUT_WIDTH, y, targetName(net, k), format(currentRow(net).y[k]), "xy")),
-      dataGear(left + 2 * OUTPUT_WIDTH - 8, top - 11, "y")),
+      ...rows.flatMap(({ k, y }) => outputCell(targetLeft(width), y, targetName(net, k), format(currentRow(net).y[k]), "xy")),
+      dataGear(targetLeft(width) + 8, top - 13, "y"),
+      text(targetLeft(width) + 22, top - 9, "target", "nn-label nn-xy nn-start nn-data-title")),
+    text(left + OUTPUT_WIDTH / 2, top - 9, "prediction", "nn-label nn-yhat nn-data-title"),
   ];
 }
 
@@ -973,7 +939,6 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   // The input whose influence the neuron's graph shows; the first one is its x axis.
   let shownInput = 1;
   let view = HOME_VIEW;
-  let networkView = HOME_VIEW;
   let tableFor = "";
   const tableBody = table.querySelector(".nn-table-body");
 
@@ -1038,7 +1003,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     const connecting = pending !== null || gesture?.type === "wire";
     const groups = net.nodes.map((node) => {
       const state = [net.nodes.length > 1 && node === selected && "is-selected", gesture?.type === "move" && gesture.node === node && "is-dragged"];
-      return svgElement("g", { class: ["nn-node", ...state.filter(Boolean)].join(" "), "data-id": node.id, tabindex: 0, role: "button", "aria-label": `Settings of ${nameOf(net, node)}`, transform: `translate(${node.x} ${node.y})` }, ...drawing(net, node, pending, connecting, picked !== null || gesture?.type === "feed"), ...(node === selected ? [gear(nodeSize(node).width - 18, 18, "Settings")] : []));
+      return svgElement("g", { class: ["nn-node", ...state.filter(Boolean)].join(" "), "data-id": node.id, tabindex: 0, role: "button", "aria-label": `Settings of ${nameOf(net, node)}`, transform: `translate(${node.x} ${node.y})` }, ...drawing(net, node, pending, connecting, picked !== null || gesture?.type === "feed"), ...(node === selected ? [gear(8, -12, "Settings", 11)] : []));
     });
     const loose = gesture?.moved && gesture.type !== "move"
       ? [svgElement("path", { class: `nn-wire nn-loose${gesture.type === "wire" ? " nn-yhat" : ""}`, d: curve(gesture.from, gesture.at) })]
@@ -1060,6 +1025,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
         return element("output", {}, side("nn-lhs", left), side("nn-rhs", right));
       }));
       if (chain[i]) made.dataset.node = chain[i].id;
+      else made.classList.add("nn-eq-out");
       if (chain[i] && chain[i] === selected && chain.length > 1) made.classList.add("is-selected");
       return made;
     }));
@@ -1325,18 +1291,20 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     });
   }
 
+  // The network's graph is a bare plane for now; the selected neuron's is in its popup.
   function renderGraphs(put = replace, only) {
-    for (const [name, make] of [["neuron", () => neuronGraph(net, selected, shownInput, view)], ["network", () => networkGraph(net, selected, networkView)]]) {
-      if ((only && name !== only) || (name === "neuron" && !selected)) continue;
-      const graph = make();
-      // The selected neuron's graph is in its popup, the network's in the side panel.
-      const figure = (name === "neuron" ? popup : panel).querySelector(`[data-graph=${name}]`);
-      const shown = name === "neuron" ? view : networkView;
+    const show = (figure, graph, shown) => {
       put(figure.querySelector("svg"), ...plot(graph, shown));
       figure.querySelector(".nn-home").hidden = shown === HOME_VIEW;
-      put(figure.querySelector("ul"), ...(graph.legend ?? []).map(([key, label]) => element("li", { className: `nn-key-${key}`, textContent: label })));
-      put(figure.querySelector("p"), [graph.held && "Other inputs held at their values.", graph.note].filter(Boolean).join(" "));
-    }
+    };
+    if (only !== "neuron") show(panel.querySelector("[data-graph=network]"), { xName: "x₁", yName: "ŷ", points: [], dot: null }, net.view ?? HOME_VIEW);
+    put(panel.querySelector(".nn-scale"), scaleLabel(net.view ?? HOME_VIEW));
+    if (only === "network" || !selected) return;
+    const graph = neuronGraph(net, selected, shownInput, view);
+    const figure = popup.querySelector("[data-graph=neuron]");
+    show(figure, graph, view);
+    put(figure.querySelector("ul"), ...(graph.legend ?? []).map(([key, label]) => element("li", { className: `nn-key-${key}`, textContent: label })));
+    put(figure.querySelector("p"), [graph.held && "Other inputs held at their values.", graph.note].filter(Boolean).join(" "));
   }
 
   // A slider changes only its own neuron: write what differs and save when it is let go.
@@ -1488,7 +1456,12 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") expand(false);
   });
-  pannable(networkFigure, "network", () => networkView, (next) => (networkView = next), () => expand(true));
+  const keepView = (next) => {
+    if (next === HOME_VIEW) delete net.view;
+    else net.view = next;
+    save();
+  };
+  pannable(networkFigure, "network", () => net.view ?? HOME_VIEW, keepView, () => expand(true));
   popup.addEventListener("click", (event) => pickRow(event.target));
   popup.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && pickRow(event.target, true)) event.preventDefault();

@@ -2,7 +2,8 @@
 
 `/lab/neural-network-designer/`: a desktop page for building a network of up to three neurons by hand
 and watching what each number does. Decisions: [ADR 0003](../adr/0003-neural-network-designer.md)
-(model and scope), [ADR 0004](../adr/0004-neural-network-designer-editing.md) (wiring and editing).
+(model and scope), [ADR 0004](../adr/0004-neural-network-designer-editing.md) (wiring and editing),
+[ADR 0005](../adr/0005-neural-network-designer-themes.md) (themes and the theory's languages).
 Sources: [page](../../web/lab/neural-network-designer.md),
 [script](../../web/assets/nn-designer.js), [styles](../../web/assets/nn-designer.css).
 
@@ -18,53 +19,55 @@ Top to bottom: the box **Model of a neuron** (collapsed at first: a general diag
 three kinds of numbers, the activation functions), the buttons **Add neuron** and **Remove neuron**,
 **Connect all**, **Remove input links**, **Data table** and, a step apart, **Reset**; a one-line hint
 (with no neuron it says to press Add neuron), then the
-canvas with the formulas under it and the side panel to its right.
+canvas with the formulas under it and, once there is a neuron, the side panel to its right. The hint
+says what the next click does: which input takes the picked x, where an h may go, or that no ŷ is
+wired yet (adding "Connect x cells to inputs" while none is connected).
 
 ### Training data
 
-- A table of its own: one row per example, columns x₁ … xₙ and one target y.
+- A table of its own: one row per example, columns x₁ … xₙ for the inputs and y₁ … yₘ for
+  the targets (y alone when there is one).
 - On the canvas the x of the selected example is a column of cells at the left edge, the gear and "training data" above it (over the y cells the gear and "target", over the ŷ cells, a gap apart, "prediction")
   The gear shows only while its column is selected (a click on the cells or the caption; one selection
   at a time, neurons included; again or on the empty canvas lets go) or has the keyboard's focus.
-  The example count ("example 3 of 12") stands under the x cells. A drag from a cell makes
-  a link; a click on a cell does nothing.
+  The example count ("example 3 of 12") stands under the x cells. A drag from an x cell makes
+  a link; a click on it picks its x for the input clicked next (the cell gets a dashed outline).
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
 - The table edits like a spreadsheet: click a cell and type (x and y ±1000; a comma works too; past the
   limit the cell shows the limit at once).
   **Tab**, **Enter** (down, with Shift up) and the arrows move between cells. No pasting of blocks.
-- A vertical rule sets y apart from the x columns.
+- A vertical rule sets the y columns apart from the x columns.
 - A column, y included, can be given a label of up to 30 characters ("price", "distance"). It is a
   plate directly above its column, which widens or wraps it; the header stays x₁ … y. Click a plate,
   or a faint **+ label**, to type; Enter or leaving keeps it, Escape does not, empty removes it. Kept
   with the data; **Reset** clears it, and removing a column drops its label.
-- **Data table** in the toolbar, or the gear above the x cells or above y (also Enter or Space on it), opens and closes it. It is the only
+- **Data table** in the toolbar, or the gear above the x cells or above the y cells (also Enter or Space on it), opens and closes it. It is the only
   place where values, labels and the number of inputs are changed.
 - Row numbers stand in a muted gutter without a header, a gap away from the data. A click on one
   selects the whole row, which also feeds the diagram, and only then is its red trash can shown; a
   second click lets go. Editing a cell chooses the row that feeds the diagram but selects nothing.
 - There is no "+" column. Pointing at the line between two x columns, or after the last, shows a
-  **+** that puts a new input there; values, weights, links and labels of the later columns move on.
+  **+** that puts a new input there (on the lines of the y group, a new output); values, weights, links and labels of the later columns move on.
   It is also reached by **Tab**, and on touch screens it comes with the selected column.
 - A click on an x header selects the whole column, and only then is its red trash can shown.
-- A small **+** in the gutter, under the last row number, adds a row (a copy of the selected one). y columns are added, labelled
-  and removed like x columns, by the + on the lines of the y group and the trash of a selected column. The × in the top right corner
+- A small **+** in the gutter, under the last row number, adds a row (a copy of the selected one). y columns are labelled
+  and removed like x columns. The × in the top right corner
   closes the window.
 - Text in the table is not selected by dragging over it; the cell being edited selects as usual.
-- The selected example feeds the diagram, and its y is compared with ŷ.
+- The selected example feeds the diagram, and each y is compared with its ŷ.
 
 ### Outputs
 
 - A neuron's output is always called h (h₁, h₂, h₃ with several), its activation function a[·].
-- There are 1 to 10 outputs, a y column each. At the right edge stands a row of cells per output, ŷ
-  (orange) and y (purple), numbered when there are several. A neuron gives at most one ŷ and a ŷ
-  takes one neuron, so neurons can stand side by side as separate outputs. An unwired ŷ and its error
-  show a dash; the loss adds up the squared errors of the wired ones. The corner of the canvas keeps
-  the error only when there is one output.
-- At the right edge are the cells ŷ (orange) and y (purple). No output is wired at first: click an
-  h and then ŷ, or drag from h to ŷ. Clicking the wire removes it; wiring another neuron moves it.
-- With no output wired, ŷ, error and loss show a dash, and the hint says
-  what to do. Training, when it exists, must not run in that state.
-- Error and loss stand in the top right corner.
+- There are 1 to 10 outputs, a y column each. At the right edge stands a row of cells per output:
+  ŷ (yellow, "prediction") and, a gap apart, y (violet, "target"), numbered when there are several.
+- No output is wired at first: click an h and then ŷ, or drag from h to ŷ. A neuron gives at most
+  one ŷ and a ŷ takes one neuron, so neurons can stand side by side as separate outputs; wiring
+  either again moves the wire, and a click on the wire removes it.
+- An unwired ŷ and its error show a dash; the loss adds up the squared errors of the wired ones.
+  With none wired the loss shows a dash too. Training, when it exists, must not run in that state.
+- With a neuron on the canvas, the top right corner shows the loss, and the error when there is only
+  one output.
 
 ### Neurons and links
 
@@ -91,8 +94,8 @@ canvas with the formulas under it and the side panel to its right.
 - A link from another neuron takes the place of the x on that input.
 - Connect by clicking an output and then an input of another neuron, or by dragging. Any h goes to
   any input of any other neuron, so neurons can stand in series, in parallel or several into one.
-  Self-links and loops, however long, are refused. When a new link would run from right to left the
-  neurons are set out afresh. A link that would run behind a neuron goes over it; one that
+  Self-links and loops, however long, are refused. A new link, also one that
+  runs from right to left, moves no neuron. A link that would run behind a neuron goes over it; one that
   passes clear above or below it stays a plain curve.
 - Disconnect by clicking the link.
 - The network's output is the neuron wired to ŷ.
@@ -117,27 +120,28 @@ canvas with the formulas under it and the side panel to its right.
 
 ### Canvas and formulas
 
-x and y are dark purple (lighter on the dark theme). The weight and bias lines alternate between two
+x and y are violet (the palette is per theme, below). The weight and bias lines alternate between two
 lengths, which keeps a box with many inputs narrow. Each neuron shows its name, its activation
-function, its inputs, its output, and its weights and bias as
+function (a[·]), its inputs, its output (h), and its weights and bias as
 lines ending in a knob under the box. error = ŷ − y and loss = (ŷ − y)². On the canvas a thin dashed line sets off the input column, captioned "inputs", and another the
 output cells, "computed ŷ · given y". A line under the canvas says what the colours mean: violet for
 the given data (x, y), yellow for what the network computed (h, ŷ). Under that, in small type, the same numbers are worked out, a group
 to a neuron and one to the outputs, side by side where they fit, the lines of a group aligned at "=";
 an output without a source has no lines, and with none wired there is no loss line. With several
-neurons the selected one's group is outlined like its box, and a click on a group selects its neuron: S and the activation of each
-neuron in chain order, then ŷ = a, error and loss. Sigmoid results have 3 decimals, loss 4, the rest 2.
+neurons the selected one's group is outlined like its box, and a click on a group selects its neuron.
+A neuron's group holds S and h = a[S], in chain order; the outputs' group, on a row of its own under
+them, holds ŷ = h and error for each wired output, then the loss. Sigmoid results have 3 decimals, loss 4, the rest 2.
 
 ### Graphs
 
-Both are live, −5 to 5 on each axis, against the first input; other inputs stay at their values, said
-under the graph, and a dot marks the current input.
+Both start at −5 to 5 on each axis, with the first input across.
 
-- **Selected neuron**, in the neuron popup, without a heading: the neuron's output. With two or more
+- **Selected neuron**, in the neuron popup, without a heading: the neuron's output, live; a dot marks
+  the current input, and the other inputs stay at their values, said under the graph. With two or more
   inputs it also shows one of them (x₂; hovering or focusing a later weight picks that one): a dashed
   curve with that input at 0, and at the current point the step between the two, labelled w₂·x₂ with no
   activation and Δh with one (w₂·x₂ then stands under the graph). An unconnected input is said to
-  shift nothing. What its first input takes in every row (x₁, or the h of the neuron feeding it) is a purple dot
+  shift nothing. What its first input takes in every row (x₁, or the h of the neuron feeding it) is a violet dot
   on the x axis, where within ±5; the selected example's is larger, with its value and a thin guide up to the line. A click (or
   Enter) on a dot selects that row.
 - The popup's name field and dropdown have a bottom line only, no box.
@@ -150,16 +154,15 @@ under the graph, and a dot marks the current input.
   reset like the popup's graph, within the same limits.
   Under it stands the scale and the range shown ("×1.0, −5 … 5"; x and y apart once moved). Zoom and
   place are kept across reloads with the rest; **Reset view** and **Reset** return to ±5.
-  In the working under the canvas, the outputs with error and loss stand on their own row, under the
-  neurons' groups.
 
 ### Fitting the window
 
-- The designer takes the whole window width. The canvas is 78% of the window's height; the network
-  graph beside it is small: 18% of the row, at least 200px, at most 34% of the window's height, the
-  A click on it, or the button in its corner, enlarges it to twice that over
-  the page, nothing moving; a press anywhere else, Escape or the button shrinks it back. Dragging and
-  zooming work in both sizes.
+- The designer takes the whole window width. The canvas is 78% of the window's height (taller when
+  the inputs, outputs or neurons need it).
+- The network graph beside it is small: 18% of the row, at least 200px, and no more than 34% of the
+  window's height unless that minimum asks for it. A click on it, or the button in its corner,
+  enlarges it over the page to about twice that, nothing moving; a press anywhere else, Escape or the
+  button shrinks it back. Dragging and zooming work in both sizes.
 - Neurons never stay on top of each other. One dropped onto or against another moves to the nearest
   free place; restored or squeezed by a narrower window so, they are placed side by side. A neuron
   that is not being dragged never moves otherwise: adding one or linking leaves the others in place.
@@ -175,7 +178,8 @@ computed. The three new ones have one fixed palette each, AA on its own ground.
 - **Original** (default): the page as it was, following the system's light or dark. On the light
   ground, yellow text is darkened for AA; wires, lines and point fills keep the bright yellow.
 - **Academic**: a textbook page. White, STIX Two Text, italic variables, hairline black rules, text
-  buttons in small caps, numbered figure captions.
+  buttons in small caps, figure captions numbered 1 to 4 (model, network, its plane, the popup's
+  graph).
 - **Friendly**: warm, round, larger; Nunito.
 - **Professional**: a developer's tool. Dark navy, Inter with JetBrains Mono for values and formulas,
   compact filled buttons, a dotted grid.
@@ -193,8 +197,8 @@ numbers it. The owner decides the wording; the Russian originals and candidate p
 
 ## Not there yet
 
-No training, no more than one output or y column, no more than three neurons,
-no phone layout.
+No training, no more than three neurons, no keyboard way to link an x cell, no phone layout; the
+network graph has no curve yet.
 
 ## Next steps
 

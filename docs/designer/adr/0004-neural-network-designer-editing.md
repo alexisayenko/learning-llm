@@ -9,7 +9,7 @@ detail: [`../ui-ux/neural-network-designer.md`](../ui-ux/neural-network-designer
 ## Context
 
 The first versions linked inputs and the output by themselves and kept every control in a side panel.
-With two neurons and up to ten inputs it was not clear what was connected, or which neuron a control
+With several neurons and up to ten inputs it was not clear what was connected, or which neuron a control
 belonged to.
 
 ## Decisions
@@ -24,6 +24,7 @@ output wire was stored keeps the links it showed.
 
 Every neuron has one input per x column; what each takes is below. A link from another neuron replaces
 the x on the input it enters. A neuron has one output, which may feed several inputs of several neurons; only a loop is refused. Built as proposed, not yet confirmed by the owner: the selected row feeds the diagram.
+There are 1 to 10 outputs; a neuron gives at most one ŷ and a ŷ takes one neuron.
 
 ### Any x goes to any input
 
@@ -46,11 +47,17 @@ The table is the only place for values, the number of inputs and the columns' la
 panel's Data sliders were removed, so there is one way to change a number. Inputs are inserted
 between columns and removed from a selected column, so there is no permanent button column.
 
+### A link is made by drag or by two clicks
+
+An x cell is dragged to an input, or clicked and then the input clicked; an h the same way to an input
+or to ŷ. A click on a link removes it.
+
 ### Only a gear opens a window
 
 The x and y cells do not open the data table: the x cells are dragged and clicked to make links, and
 a window over the canvas on a miss was in the way (the owner's choice). Their gears are the buttons,
-also from the keyboard.
+also from the keyboard. A data gear shows only while its column is selected or it has the keyboard's
+focus, and a neuron's gear only on the selected neuron (the owner's choice, 2026-12-30).
 
 ### What belongs to one neuron is in its popup
 
@@ -60,24 +67,33 @@ drawing with a popup: it opens from the gear on the selected neuron, by double c
 The popup keeps apart the name (metadata, a label only), the hyperparameter a[·] and the trained
 parameters. The side panel keeps the network's graph.
 
+### Weights and the bias are also set on the drawing
+
+A sideways drag on a knob, its label or value, or the arrow keys on the focused knob, changes the
+number; the neuron stays where it is.
+
+### Only the dragged neuron moves
+
+The owner's choice (2026-12-30): a neuron dropped against another moves aside alone, and adding a
+neuron or making a link moves no other. Neurons are set out afresh only when saved positions or a
+narrower window would leave them on top of each other, or when a new one has no free place.
+
 ### A neuron can be let go
 
 The owner's choice (2026-12-30): a second click on the selected neuron, or a click on the empty
-canvas, selects none, and the network's graph then shows only ŷ and the target. The graph marks the
-target y of the current row with its error, and for a neuron before the output draws ŷ without it
-beside its share.
+canvas, selects none.
 
 ### The network's graph is a bare plane for now
 
 The owner's choice (2026-12-30): its curves, target point, shares, legend and note were taken off, to
-be rebuilt step by step; what is said of them here is history (git has the code).
+be rebuilt step by step (git has the earlier code). It is small beside the canvas, enlarges over the
+page, and is moved and zoomed within limits; its zoom and place are kept across reloads.
 
-### Each neuron and the network have a graph
+### The neuron's graph
 
-Fixed axes from −5 to 5, so that a change of a weight or the bias visibly moves the line. The network
-graph adds the selected neuron's own output and its share of ŷ (ŷ less ŷ with that output at 0).
-The neuron's graph can be moved and zoomed, within limits and not kept across openings (the owner's
-choice); the network's graph stays fixed.
+In the popup, the neuron's output against its first input, starting at −5 to 5 so that a change of a
+weight or the bias visibly moves the line; one further input is shown by the curve without it. It can
+be moved and zoomed, within limits and not kept across openings (the owner's choice).
 
 There is no switch to turn a neuron off: removing it and disconnecting it cover that.
 

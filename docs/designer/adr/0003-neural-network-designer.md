@@ -4,7 +4,8 @@ Status: **accepted, applied**. Date: 2026-12-29.
 
 Behaviour of the page: [`../ui-ux/neural-network-designer.md`](../ui-ux/neural-network-designer.md).
 How it is edited (wiring, the data table, the neuron popup, the graphs):
-[ADR 0004](0004-neural-network-designer-editing.md).
+[ADR 0004](0004-neural-network-designer-editing.md). Themes and the theory's languages:
+[ADR 0005](0005-neural-network-designer-themes.md).
 Work history: [task-0099](../tasks/task-0099.md) onwards.
 
 ## Context
@@ -32,7 +33,7 @@ Step. Step stays on the list, marked outdated.
 
 ### Names of the outputs
 
-A neuron's output is always **h** (h₁, h₂) and its activation function **a[·]**, as in Prince,
+A neuron's output is always **h** (h₁, h₂, h₃) and its activation function **a[·]**, as in Prince,
 _Understanding Deep Learning_ (the owner's choice, 2026-12-30). The network's outputs are drawn apart from the neurons:
 a ŷ cell, fed by the h wired to the network output, and a y cell
 with the target. y and ŷ belong to the network, not to a neuron.
@@ -45,15 +46,14 @@ holds the targets and wires as lists and still reads the earlier single values.
 
 ### Colour says where a number comes from
 
-Data (x, y) is dark purple, a lighter purple on the dark
-theme. What training fits is coloured: weights green, bias blue. Outputs
-(a, ŷ) are yellow.
+Given data (x, y) is violet. What training fits is coloured: weights green, bias blue. What the
+network computes (h, ŷ) is yellow. On the light ground of the Original theme the yellow text is
+darkened for contrast, lines and point fills are not (the owner approved it, 2026-12-30).
 
 ### The training data is its own object
 
 A table: one row per example, columns x1…xn for the inputs and y1…ym for the targets, with n and m
-independent. It belongs to no neuron. For now m is 1, because the network has one output; several
-outputs need more than one output neuron.
+independent, each 1 to 10. It belongs to no neuron. A row is called an **example** on the page.
 
 ### Linking and editing
 
@@ -63,7 +63,7 @@ graphs moved to [ADR 0004](0004-neural-network-designer-editing.md)._
 ### Saved in the browser only
 
 The state is kept in `localStorage` with a version number; anything that does not read as a sound
-state is dropped. **Reset** clears it.
+state is dropped. **Reset** clears it. The theme and the theory language are kept apart (ADR 0005).
 
 ### Staggered parameter lines
 
@@ -77,9 +77,9 @@ idea.
 
 ### The Theory tab stays short, in the owner's wording
 
-A few numbered points, text only. A longer section with a sine figure and the table and graph of the
+A few numbered points, text only, in English and Russian. A longer section with a sine figure and the table and graph of the
 linear point were built and then removed to keep to the essence. Wording that is not on the site,
-and the Russian originals, are kept in [`../content/labs.md`](../content/labs.md).
+and the owner's original Russian phrasing, are kept in [`../content/labs.md`](../content/labs.md).
 
 ## Not decided
 

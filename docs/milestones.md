@@ -69,6 +69,9 @@ One bullet per event: ISO date, an em dash, what happened in a
 sentence or two, and a link to the task or artifact that carries
 the detail. Newest first; several events on one date are fine.
 
+- 2026-12-30 — <https://ai.isayenko.net> went live from this repo: the
+  ontology, the LLM journal and the neural network designer
+  ([task-0165](tasks/task-0165.md)).
 - 2026-12-18 — Build order agreed: ten steps in four milestones
   (M1–M4), one task per step — see [Planned](#planned) and
   [`tasks/C1.md`](tasks/C1.md).

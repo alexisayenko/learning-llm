@@ -21,7 +21,8 @@ This template assumes **one product, delivered through one or
 more top-level code folders** (`mobile/`, `web/`, `workers/`,
 `marketing-site/`, etc.). Name each folder by what it is.
 
-- [TODO: product name] — [TODO: one-line description].
+- learning-llm — a naive, self-made LLM and the site about it,
+  <https://ai.isayenko.net>.
 
 If a second product ever appears (rare), see
 [Multi-product split](#multi-product-split).

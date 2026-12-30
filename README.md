@@ -26,17 +26,12 @@ default.
 
 ```text
 project-root/
-├── archive/                              # obsolete code + docs (single graveyard)
 ├── designer/                             # the neural network designer: https://ai.isayenko.net/designer/
 ├── docs/                                 # project-level strategy + documentation
 ├── llm/                                  # the naive LLM: C# solution, sample corpus
 │   └── neural/                           # hand-written single-file programs (dotnet run <file>.cs)
 ├── ontology/                             # the AI ontology (MkDocs): https://ai.isayenko.net/ontology/
-├── scripts/                              # cross-cutting build tooling
 ├── site/                                 # builds https://ai.isayenko.net: index page, journal under /llm/, designer, Worker
-├── mobile/                               # mobile app (example name)
-├── web/                                  # web app or static site (example name)
-├── <shared-infra>/                       # e.g. supabase/, prisma/, infra/
 ├── AGENTS.md                             # mirror of CLAUDE.md for other agents (kept in step)
 ├── CLAUDE.md                             # agent-specific guidance (kept in step with AGENTS.md)
 ├── README.md                             # this file — entry point + structure

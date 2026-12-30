@@ -27,7 +27,7 @@ the `.md` source stays authoritative).
 
 1. Read [`CLAUDE.md`](CLAUDE.md) for the key principle and framing.
 2. Read [`kb/index.md`](kb/index.md) for the full tree and
-   the map of all 23 branches.
+   the map of all 26 branches.
 
 ## Structure
 

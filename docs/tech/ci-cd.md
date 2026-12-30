@@ -34,9 +34,9 @@ on every page, and its links are resolved from its own folder.
 An entry with `wide: true` gets the class `wide` on its page: the
 table of contents is hidden, the text keeps its 44rem measure and
 a widget may use the full width, up to 1440px.
-Deploys are made by
-[`deploy.yml`](../../.github/workflows/deploy.yml), from `main` only:
-it runs the designer's tests, builds and deploys. A push deploys only
+Deploys run from `main` only. The workflow
+[`deploy.yml`](../../.github/workflows/deploy.yml) is held for now (see
+[Cutover state](#cutover-state)); it runs the designer's tests, builds and deploys. A push deploys only
 once the repository variable `DEPLOY_ENABLED` is `true`; a manual run
 (**Run workflow**) always deploys. It needs the repository secret
 `CLOUDFLARE_API_TOKEN`. By hand, from the repo root, with Node and
@@ -46,15 +46,19 @@ once the repository variable `DEPLOY_ENABLED` is `true`; a manual run
 (cd site && npm ci && set -a && . ~/.config/cloudflare/token.env && set +a && npx -y wrangler@4.176.0 deploy)
 ```
 
-### First cutover
+### Cutover state
 
-1. Remove the custom domain from GitHub Pages of
-   `project-ai-ontology` and delete the `ai` DNS record.
-2. Add the `CLOUDFLARE_API_TOKEN` secret, then run the workflow.
-3. Check the pages and redirects below.
-4. Set `DEPLOY_ENABLED` to `true`.
-5. Apply the homepage change that redirects
-   `/lab/neural-network-designer/`.
+The site moved to `ai.isayenko.net` on 2026-12-30: the address serves
+this Worker, and `llm.isayenko.net`, the ontology's old root paths and
+`alex.isayenko.net/lab/neural-network-designer/` (the homepage's
+redirect) answer with a 301.
+
+Deploys are made by hand for now. The workflow is held until both are
+done:
+
+1. Add the `CLOUDFLARE_API_TOKEN` repository secret, then run the
+   workflow once.
+2. Set the repository variable `DEPLOY_ENABLED` to `true`.
 
 The build step in `wrangler.toml` runs `npm run build`, which
 writes `site/dist/` (not committed): the pages above, the Mermaid script the diagrams need and the widget scripts the

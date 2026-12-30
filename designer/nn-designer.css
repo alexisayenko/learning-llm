@@ -139,6 +139,7 @@
 }
 @media (min-width: 981px) {
   .nn-work { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+  .nn-work.is-wide { grid-template-columns: minmax(0, 1fr); }
 }
 
 .nn-canvas {
@@ -295,6 +296,22 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
   .nn-table { box-shadow: 0 12px 40px rgb(0 0 0 / 0.85), 0 0 24px rgb(255 255 255 / 0.18); }
 }
 .nn-table[hidden] { display: none; }
+.nn-close {
+  float: right;
+  position: sticky;
+  top: 0;
+  margin: -4px -6px 0 8px;
+  width: 32px;
+  height: 32px;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--muted);
+  background: var(--bg);
+  border: 0;
+  cursor: pointer;
+}
+.nn-close:hover { color: var(--accent); }
 .nn-table p { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
 .nn-table .nn-toolbar { margin-bottom: 8px; }
 .nn-table table { border-collapse: collapse; font-size: 0.85rem; }

@@ -24,7 +24,7 @@ panel to its right.
   and closes the table over the canvas.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
 - The table: select a row, edit cells (x ±5, y ±10), **Add row** (a copy of the selected one),
-  **Remove row**, **Add input**, **Remove input**, **Close**.
+  **Remove row**, **Add input**, **Remove input**; the × in the top right corner closes it.
 - The selected row feeds the diagram, and its y is compared with ŷ.
 
 ### Outputs
@@ -79,6 +79,12 @@ neuron in chain order, then ŷ = a, error and loss. Sigmoid results have 3 decim
 4. **Parameters**: weights (±3) and bias (±5).
 
 Sliders step by 0.1 and have − and + buttons.
+
+### Fitting the window
+
+- Two neurons never stay on top of each other: dropped or restored so, they are placed side by side.
+- A canvas too narrow for the x cells, the neurons and the output cells shows the drawing scaled
+  down. When it would be below 80% beside the side panel, the panel moves under the canvas.
 
 ## Theory
 

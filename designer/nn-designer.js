@@ -262,7 +262,7 @@ export function restore(text) {
 export const DATA_WIDTH = 84;
 const DATA_X = 8;
 const CELL_HEIGHT = 30;
-export const NODE_LEFT = DATA_X + DATA_WIDTH + 38;
+export const NODE_LEFT = DATA_X + DATA_WIDTH + 68;
 // The ŷ and y cells stand at the right edge, with room for the wire and label of an output before them.
 const OUTPUT_WIDTH = 76;
 export const OUTPUT_ROOM = DATA_X + 2 * OUTPUT_WIDTH + WIRE_LENGTH + 36;
@@ -272,6 +272,48 @@ export function moveNode(node, x, y, width, height) {
   const box = nodeSize(node);
   node.x = Math.max(NODE_LEFT, Math.min(x, width - box.width - OUTPUT_ROOM));
   node.y = Math.max(4, Math.min(y, height - box.height - TAIL_LENGTH - 2));
+}
+
+// Room between two boxes for the output of one and the input labels of the other.
+export const NODE_GAP = WIRE_LENGTH + 24;
+
+// The narrowest drawing that holds the x cells, the neurons side by side and the output cells.
+export const layoutWidth = (net) =>
+  NODE_LEFT + OUTPUT_ROOM + net.nodes.reduce((sum, n) => sum + nodeSize(n).width, 0) + Math.max(0, net.nodes.length - 1) * NODE_GAP;
+
+// A canvas narrower than that shows the whole drawing scaled down.
+export function fit(net, width) {
+  const world = Math.max(width, layoutWidth(net));
+  return { world, scale: width / world };
+}
+
+// Whether two neurons, parameter lines included, are on top of each other or too close side by side.
+export function overlapping(a, b) {
+  const [first, second] = [nodeSize(a), nodeSize(b)];
+  return a.x < b.x + second.width + NODE_GAP && b.x < a.x + first.width + NODE_GAP
+    && a.y < b.y + second.height + TAIL_LENGTH && b.y < a.y + first.height + TAIL_LENGTH;
+}
+
+// Side by side, the spare width shared out, a little apart in height. A linked pair keeps the feeding
+// neuron on the left; otherwise the two keep the order they stand in.
+export function arrange(net, width, height) {
+  const linked = net.nodes.some((n) => inputs(n).some((p) => p.from));
+  const row = linked ? net.nodes : [...net.nodes].sort((a, b) => a.x - b.x);
+  const spare = width - layoutWidth(net);
+  let x = NODE_LEFT + spare / (2 * row.length);
+  row.forEach((node, i) => {
+    const box = nodeSize(node);
+    const step = row.length > 1 ? (i - 0.5) * 60 : 0;
+    moveNode(node, x, (height - box.height - TAIL_LENGTH) / 2 + step, width, height);
+    x += box.width + NODE_GAP + spare / row.length;
+  });
+}
+
+// Keeps every neuron inside the drawing and takes overlapping ones apart, such as saved positions
+// from a wider window or from boxes that have since grown.
+export function settle(net, width, height) {
+  for (const node of net.nodes) moveNode(node, node.x, node.y, width, height);
+  if (net.nodes.length > 1 && overlapping(...net.nodes)) arrange(net, width, height);
 }
 
 // Every adjustable number of one neuron, and where it lives: x and y in the selected row of the data.
@@ -526,6 +568,10 @@ function summary(net, width) {
 }
 
 // One line, like the other hints, so the canvas does not jump between the two clicks of a connection.
+// The side panel and the gap before it, and how small the drawing may get beside them.
+const PANEL_ROOM = 408;
+const MIN_SCALE = 0.8;
+
 const HELP = "Click a link to remove or restore it. Click the x cells to open the data table.";
 // With two neurons; kept short so the hint stays on one line.
 const HELP_TWO = "Connect: a, then an input or ŷ. Click a link to add or remove it.";
@@ -558,16 +604,27 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   const addInputButton = find("[data-input=add]");
   const removeInputButton = find("[data-input=remove]");
   const portById = (id) => net.nodes.flatMap(inputs).find((p) => p.id === id);
-  const pointOf = (event) => {
+  // The size of the drawing in its own units, and how much it is scaled to show on the canvas.
+  const space = () => {
     const box = canvas.getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
+    const { world, scale } = fit(net, box.width);
+    return { box, scale, width: world, height: box.height / (scale || 1) };
   };
+  const pointOf = (event) => {
+    const { box, scale } = space();
+    return { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale };
+  };
+  const work = canvas.closest(".nn-work");
+  // The side panel goes below the canvas when beside it the drawing would be shrunk too far.
+  const placePanel = () => work.classList.toggle("is-wide", work.clientWidth - PANEL_ROOM < layoutWidth(net) * MIN_SCALE);
 
   function draw() {
-    const { width, height } = canvas.getBoundingClientRect();
     // A hidden tab has no size: clamping to it would push every neuron into the corner.
-    if (!width) return;
-    for (const node of net.nodes) moveNode(node, node.x, node.y, width, height);
+    if (!canvas.getBoundingClientRect().width) return;
+    placePanel();
+    const { width, height, scale } = space();
+    // A neuron being dragged may pass over the other; they part when it is dropped.
+    if (gesture?.type !== "move") settle(net, width, height);
     const connecting = pending !== null || gesture?.type === "wire";
     const groups = net.nodes.map((node) => {
       const state = [net.nodes.length > 1 && node === selected && "is-selected", gesture?.type === "move" && gesture.node === node && "is-dragged"];
@@ -577,7 +634,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       ? [svgElement("path", { class: "nn-wire nn-yhat nn-loose", d: curve(outputTip(gesture.node), gesture.at) })]
       : [];
     const top = net.nodes.length ? [summary(net, width)] : [];
-    canvas.replaceChildren(...top, dataBlock(net, height), ...outputBlock(net, width, height, pending), ...dataLinks(net, height), ...links(net), ...groups, ...loose);
+    canvas.replaceChildren(svgElement("g", { transform: `scale(${scale})` },
+      ...top, dataBlock(net, height), ...outputBlock(net, width, height, pending), ...dataLinks(net, height), ...links(net), ...groups, ...loose));
   }
 
   function renderResult() {
@@ -759,15 +817,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     const node = addNeuron(net);
     selected = node;
     render();
-    // One neuron starts in the middle; a second puts them side by side, a little apart in height.
-    const { width, height } = canvas.getBoundingClientRect();
-    net.nodes.forEach((each, i) => {
-      const box = nodeSize(each);
-      const across = (i + 0.5) / net.nodes.length;
-      const room = width - NODE_LEFT - OUTPUT_ROOM + WIRE_LENGTH;
-      const step = net.nodes.length > 1 ? (i - 0.5) * 60 : 0;
-      moveNode(each, NODE_LEFT + room * across - box.width / 2, (height - box.height - TAIL_LENGTH) / 2 + step, width, height);
-    });
+    const { width, height } = space();
+    arrange(net, width, height);
     draw();
     save();
   });
@@ -863,7 +914,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     gesture.at = at;
     gesture.moved ||= Math.hypot(at.x - gesture.start.x, at.y - gesture.start.y) > 4;
     if (gesture.type === "move") {
-      const { width, height } = canvas.getBoundingClientRect();
+      const { width, height } = space();
       moveNode(gesture.node, at.x - gesture.dx, at.y - gesture.dy, width, height);
     }
     draw();

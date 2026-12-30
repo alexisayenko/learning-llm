@@ -5,6 +5,7 @@ import {
   addInput as addBareInput, addNeuron as addBareNeuron, connect as connectBare, wireOutput, unwireOutput, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
   MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
+  arrange, fit, layoutWidth, overlapping, settle,
 } from "../web/assets/nn-designer.js";
 
 // Nothing is linked by default. Most tests want a working network: every x linked, and ŷ taken from
@@ -544,4 +545,46 @@ test("a state saved before the output wire was stored keeps its links", () => {
   unwireOutput(net);
   assert.equal(finalNode(restore(JSON.stringify(serialize(net)))), undefined);
   assert.equal(restore(JSON.stringify({ ...serialize(net), output: 5 })), null);
+});
+
+// Two ten-input neurons saved on the same spot.
+const crowded = () => {
+  const { net, first, second } = pair();
+  for (let i = 0; i < 20; i++) addInput(net);
+  for (const node of [first, second]) Object.assign(node, { x: 300, y: 80 });
+  return { net, first, second };
+};
+const right = (node) => node.x + nodeSize(node).width;
+
+test("neurons never overlap, whatever the canvas width, the x and output columns included", () => {
+  for (const canvas of [490, 877, 1377]) {
+    const { net, first, second } = crowded();
+    const { world, scale } = fit(net, canvas);
+    settle(net, world, 400 / scale);
+    assert.ok(!overlapping(first, second), `at ${canvas}`);
+    for (const node of net.nodes) assert.ok(node.x >= NODE_LEFT && right(node) <= world - OUTPUT_ROOM);
+    assert.ok(Math.abs(scale * world - canvas) < 1e-9);
+  }
+});
+
+test("a drawing that fits is not scaled, and one that does not is", () => {
+  const { net } = crowded();
+  assert.equal(fit(net, 1377).scale, 1);
+  assert.equal(fit(net, 490).world, layoutWidth(net));
+});
+
+test("places that do not overlap are kept, and a linked pair stands in the order of the chain", () => {
+  const { net, first, second } = crowded();
+  Object.assign(first, { x: NODE_LEFT, y: 10 });
+  Object.assign(second, { x: 700, y: 20 });
+  settle(net, 1400, 500);
+  assert.deepEqual([first.x, second.x], [NODE_LEFT, 700]);
+  connect(net, second, inputs(first)[0]);
+  arrange(net, 1400, 500);
+  assert.ok(right(second) < first.x);
+});
+
+test("the data table is closed by an X labelled Close", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.match(page, /data-table="close" aria-label="Close" title="Close">×<\/button>/);
 });

@@ -398,8 +398,13 @@ export function neuronGraph(net, node, k = 1) {
   const list = inputs(node);
   const [axis] = list;
   const graph = { ...response(net, node, axis), held: list.length > 1 };
-  // While the axis input takes a data column, every row's x has its place on the axis.
-  if (!axis.from && !axis.cut) graph.rows = net.data.rows.map((row, i) => ({ row: i, x: row.x[axis.column], selected: i === net.data.row }));
+  // What the axis input takes in each data row, from the column or from the neuron feeding it, has its
+  // place on the axis; values beyond the graph have none.
+  if (axis.from || !axis.cut) {
+    graph.rows = net.data.rows
+      .map((_, i) => ({ row: i, x: inputValue({ ...net, data: { ...net.data, row: i } }, axis), selected: i === net.data.row }))
+      .filter(({ x }) => Math.abs(x) <= GRAPH_LIMIT);
+  }
   const port = list[k] ?? list[1];
   if (!port) return graph;
   const index = list.indexOf(port);
@@ -530,11 +535,15 @@ const trash = () => svgElement("svg", { class: "nn-trash", viewBox: "0 0 16 16",
 // The longest pause, in milliseconds, between the presses of a double click.
 const DOUBLE_PRESS = 500;
 
-// In the selected neuron's top right corner: opens its popup. The circle is what a finger hits.
-const gear = (width) => svgElement("g", { class: "nn-gear" },
-  svgElement("title", {}, "Settings"),
-  svgElement("circle", { cx: width - 18, cy: 18, r: 16 }),
-  text(width - 18, 24, "⚙\uFE0E"));
+// An outline gear on a 24 by 24 square (the Feather "settings" shape).
+const GEAR = "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z";
+
+// Settings, at (x, y): the selected neuron's popup, or the data table. The circle is what a finger hits.
+const gear = (x, y, name, r = 16) => svgElement("g", { class: "nn-gear" },
+  svgElement("title", {}, name),
+  svgElement("circle", { cx: x, cy: y, r }),
+  svgElement("svg", { x: x - 8, y: y - 8, width: 16, height: 16, viewBox: "0 0 24 24" },
+    svgElement("path", { d: GEAR }), svgElement("circle", { cx: 12, cy: 12, r: 3 })));
 // The length of a line that leads nowhere.
 const STUB = 24;
 
@@ -632,7 +641,8 @@ function dataBlock(net, height) {
     svgElement("rect", { class: "nn-cell", x: DATA_X, y: top + i * CELL_HEIGHT, width: DATA_WIDTH, height: CELL_HEIGHT }),
     text(DATA_X + DATA_WIDTH / 2, top + i * CELL_HEIGHT + 20, `x${subscript(i + 1)} = ${format(value)}`, "nn-label nn-xy")));
   return svgElement("g", { class: "nn-data-block", role: "button", "aria-label": "Open the data table" },
-    text(DATA_X + DATA_WIDTH / 2, top - 7, `row ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label"), ...cells);
+    text(DATA_X, top - 7, `row ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label nn-start"),
+    gear(DATA_X + DATA_WIDTH - 8, top - 11, "Data table", 11), ...cells);
 }
 
 const outputLeft = (width) => width - DATA_X - 2 * OUTPUT_WIDTH;
@@ -664,7 +674,8 @@ function outputBlock(net, width, height, pending) {
     svgElement("g", { class: `nn-target${pending ? " is-pending" : ""}`, "data-yhat": "" },
       ...outputCell(left, top, "ŷ", final ? resultText(final, outcome(net).yHat) : "—", "yhat")),
     svgElement("g", { class: "nn-data-block", role: "button", "aria-label": "Open the data table" },
-      ...outputCell(left + OUTPUT_WIDTH, top, "y", format(currentRow(net).y), "xy")),
+      ...outputCell(left + OUTPUT_WIDTH, top, "y", format(currentRow(net).y), "xy"),
+      gear(left + 2 * OUTPUT_WIDTH - 8, top - 11, "Data table", 11)),
   ];
 }
 
@@ -762,8 +773,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   function catchUp() {
     cancelAnimationFrame(frame);
     frame = 0;
-    if (gesture?.type === "move") follow();
-    else if (gesture) draw();
+    if (gesture && gesture.type !== "move") draw();
   }
 
   function draw() {
@@ -773,10 +783,12 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     const { width, height, scale } = space();
     // A neuron being dragged may pass over the other; they part when it is dropped.
     if (gesture?.type !== "move") settle(net, width, height);
+    // While dragging, the canvas is its own layer, so that the rest of the page is not repainted.
+    canvas.classList.toggle("is-dragging", gesture?.type === "move");
     const connecting = pending !== null || gesture?.type === "wire";
     const groups = net.nodes.map((node) => {
       const state = [net.nodes.length > 1 && node === selected && "is-selected", gesture?.type === "move" && gesture.node === node && "is-dragged"];
-      return svgElement("g", { class: ["nn-node", ...state.filter(Boolean)].join(" "), "data-id": node.id, tabindex: 0, role: "button", "aria-label": `Settings of ${nameOf(net, node)}`, transform: `translate(${node.x} ${node.y})` }, ...drawing(net, node, pending, connecting), ...(node === selected ? [gear(nodeSize(node).width)] : []));
+      return svgElement("g", { class: ["nn-node", ...state.filter(Boolean)].join(" "), "data-id": node.id, tabindex: 0, role: "button", "aria-label": `Settings of ${nameOf(net, node)}`, transform: `translate(${node.x} ${node.y})` }, ...drawing(net, node, pending, connecting), ...(node === selected ? [gear(nodeSize(node).width - 18, 18, "Settings")] : []));
     });
     const loose = gesture?.moved && gesture.type !== "move"
       ? [svgElement("path", { class: `nn-wire nn-loose${gesture.type === "wire" ? " nn-yhat" : ""}`, d: curve(gesture.from, gesture.at) })]
@@ -863,11 +875,14 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   // The control at [row, column] of the table: a cell, a row number, or a column's remove button.
   const tableAt = (r, c) => tableBody.querySelector(`[data-at="${r},${c}"]`);
 
-  // The x column picked by its header: only it offers to be removed.
+  // The x column picked by its header, or the whole row picked by its number: only it offers to be
+  // removed. Editing a cell picks neither.
   let selectedColumn = null;
-  const selectColumn = (c) => {
-    if (selectedColumn === c) return;
-    selectedColumn = c;
+  let pickedRow = null;
+  const pickWhole = (column, row) => {
+    if (selectedColumn === column && pickedRow === row) return;
+    selectedColumn = column;
+    pickedRow = row;
     renderTable();
   };
   // The "+" of a line between columns shows while the pointer is near that line, anywhere down the table.
@@ -883,7 +898,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
 
   // A change of shape replaces the table, so the cursor is then put back by hand.
   function reshape(change, focus) {
-    selectedColumn = null;
+    selectedColumn = pickedRow = null;
     change();
     tableFor = "";
     render();
@@ -965,7 +980,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     const heads = names.map((name, c) => {
       const title = element("span", { className: "nn-xy", textContent: name });
       if (c >= count) return element("th", { scope: "col", className: "nn-y" }, title);
-      const pickColumn = button("nn-col", `Select column ${name}`, "", () => selectColumn(selectedColumn === c ? null : c));
+      const pickColumn = button("nn-col", `Select column ${name}`, "", () => pickWhole(selectedColumn === c ? null : c, null));
       pickColumn.append(title);
       const remove = button("nn-remove-one nn-remove-column", `Remove ${name}`, trash(), () => reshape(() => removeInput(net, c), () => [-1, Math.min(c, columns(net) - 1)]));
       remove.disabled = count <= 1;
@@ -978,14 +993,17 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       return head;
     });
     const rows = net.data.rows.map((row, r) => {
-      const pick = button("nn-pick", `Use row ${r + 1}`, String(r + 1), () => selectRow(r));
+      const pick = button("nn-pick", `Use row ${r + 1}`, String(r + 1), () => {
+        selectRow(r);
+        pickWhole(null, pickedRow === r ? null : r);
+      });
       const remove = button("nn-remove-one", `Remove row ${r + 1}`, trash(), () => reshape(() => removeRow(net, r), () => [Math.min(r, net.data.rows.length - 1), -1]));
       remove.disabled = net.data.rows.length <= 1;
       const cells = names.map((name, c) => {
         const [target, prop, limit] = c < count ? [row.x, c, 5] : [row, "y", 10];
         const field = element("input", { type: "text", inputMode: "decimal", autocomplete: "off", className: "nn-xy", value: target[prop], ariaLabel: `${name} of row ${r + 1}` });
         field.addEventListener("focus", () => {
-          selectColumn(null);
+          pickWhole(null, null);
           field.select();
           selectRow(r);
         });
@@ -1031,6 +1049,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     tableBody.querySelectorAll("tbody tr").forEach((line, r) => {
       const row = net.data.rows[r];
       line.classList.toggle("is-selected", r === net.data.row);
+      line.classList.toggle("is-row", r === pickedRow);
       line.querySelector(".nn-pick").setAttribute("aria-pressed", String(r === net.data.row));
       line.querySelectorAll("input").forEach((field, c) => {
         if (field !== document.activeElement) field.value = c < row.x.length ? row.x[c] : row.y;
@@ -1119,7 +1138,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   });
   const nodeOf = (group) => net.nodes.find((n) => n.id === group.dataset.id);
   canvas.addEventListener("click", (event) => {
-    if (event.target.closest(".nn-gear")) openSettings(nodeOf(event.target.closest(".nn-node")));
+    if (!event.target.closest(".nn-gear")) return;
+    const group = event.target.closest(".nn-node");
+    if (group) return openSettings(nodeOf(group));
+    table.hidden = !table.hidden;
+    render();
   });
   canvas.addEventListener("keydown", (event) => {
     const group = event.target.closest(".nn-node");
@@ -1277,7 +1300,9 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       const { width, height } = space();
       moveNode(gesture.node, at.x - gesture.dx, at.y - gesture.dy, width, height);
     }
-    frame ||= requestAnimationFrame(catchUp);
+    // A dragged neuron is moved at once: waiting for a frame callback can cost a frame.
+    if (gesture.type === "move") follow();
+    else frame ||= requestAnimationFrame(catchUp);
   });
 
   let lastPress = null;

@@ -55,4 +55,5 @@ There is no switch to turn a neuron off: removing it and disconnecting it cover 
 ### A drag redraws only what moves
 
 The drawing is rebuilt as a whole after a change. While a neuron is dragged, only its position and the
-lines' paths are updated, once per frame.
+lines' paths are updated, at once on each pointer move (the browser delivers them once a frame), and
+the canvas is its own compositor layer for the time of the drag.

@@ -31,16 +31,16 @@ canvas with the formulas under it and the side panel to its right.
   plate directly above its column, which widens or wraps it; the header stays x₁ … y. Click a plate,
   or a faint **+ label**, to type; Enter or leaving keeps it, Escape does not, empty removes it. Kept
   with the data; **Reset** clears it, and removing a column drops its label.
-- **Data table** in the toolbar, or a click on an x or y cell, opens and closes it. It is the only
+- **Data table** in the toolbar, the gear above the x cells or above y, or a click on an x or y cell, opens and closes it. It is the only
   place where values, labels and the number of inputs are changed.
 - Row numbers stand in a muted gutter without a header, a gap away from the data. A click on one
-  selects the row; editing a cell selects its row too.
+  selects the whole row, which also feeds the diagram, and only then is its red trash can shown; a
+  second click lets go. Editing a cell chooses the row that feeds the diagram but selects nothing.
 - There is no "+" column. Pointing at the line between two x columns, or after the last, shows a
   **+** that puts a new input there; values, weights, links and labels of the later columns move on.
   It is also reached by **Tab**, and on touch screens it comes with the selected column.
 - A click on an x header selects the whole column, and only then is its red trash can shown.
-- A small **+** in the gutter, under the last row number, adds a row (a copy of the selected one). A red trash can beside a row number removes it;
-  it shows on hover or keyboard focus, and always on touch screens. The × in the top right corner
+- A small **+** in the gutter, under the last row number, adds a row (a copy of the selected one). The × in the top right corner
   closes the window.
 - Text in the table is not selected by dragging over it; the cell being edited selects as usual.
 - The selected row feeds the diagram, and its y is compared with ŷ.
@@ -79,7 +79,7 @@ canvas with the formulas under it and the side panel to its right.
 ### Neuron popup
 
 - Each neuron's name stands above its box: **neuron 1**, **neuron 2** unless renamed.
-- The selected neuron shows a gear (⚙) in its top right corner, with a larger hit area on touch
+- The selected neuron shows a gear (a thin outline, in the SVG itself) in its top right corner, with a larger hit area on touch
   screens. A click on the gear, a double click on the neuron, or Enter (or Space) on the focused
   neuron opens a popup beside it: on top the gear mark, the name (up to 20 characters, only a label)
   and ×; below, **Hyperparameters** (f) and **Parameters** (weights ±3 and bias ±5; sliders step by
@@ -104,8 +104,8 @@ under the graph, and a dot marks the current input.
   inputs it also shows one of them (x₂; hovering or focusing a later weight picks that one): a dashed
   curve with that input at 0, and at the current point the step between the two, labelled w₂·x₂ with no
   activation and Δa with one (w₂·x₂ then stands under the graph). An unconnected input is said to
-  shift nothing. While its first input takes a data column, every row's x₁ is a purple dot on the x
-  axis; the selected row's is larger, with its value and a thin guide up to the line. A click (or
+  shift nothing. What its first input takes in every row (x₁, or the a of the neuron feeding it) is a purple dot
+  on the x axis, where within ±5; the selected row's is larger, with its value and a thin guide up to the line. A click (or
   Enter) on a dot selects that row.
 - **Network**, the side panel: ŷ against the first x of the chain, filling the column, with a legend:
   ŷ; dashed, the selected neuron's own output a; and its share of ŷ, which is ŷ less ŷ with that a

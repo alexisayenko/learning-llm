@@ -732,3 +732,27 @@ test("the data rows are marked on the neuron graph's axis while its first input 
   inputs(node)[0].cut = true;
   assert.equal(neuronGraph(net, node).rows, undefined);
 });
+
+test("the popup's gear is the drawing's own outline gear, not a character", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../web/assets/nn-designer.js", import.meta.url), "utf8");
+  const shape = script.match(/const GEAR = "([^"]+)";/)[1];
+  assert.ok(page.includes(`<path d="${shape}"/>`));
+  assert.doesNotMatch(page + script, /⚙/);
+});
+
+test("a neuron fed by another has each row's a marked on its axis", () => {
+  const { net, first, second } = series();
+  first.activation = "none";
+  net.data.row = 1;
+  const rows = neuronGraph(net, second).rows;
+  const expected = net.data.rows.map((_, i) => evaluate({ ...net, data: { ...net.data, row: i } }, first).yHat);
+  assert.deepEqual(rows.map((r) => [r.row, r.x]), expected.map((a, i) => [i, a]).filter(([, a]) => Math.abs(a) <= GRAPH_LIMIT));
+  assert.deepEqual(rows.filter((r) => r.selected).map((r) => r.row), [1]);
+});
+
+test("a row or a column offers to be removed only once it is selected", () => {
+  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  assert.match(css, /th:not\(\.is-col\) \.nn-remove-column,\s*\.nn-table tbody tr:not\(\.is-row\) \.nn-remove-one \{ visibility: hidden; \}/);
+  assert.doesNotMatch(css, /tr:hover \.nn-remove-one/);
+});

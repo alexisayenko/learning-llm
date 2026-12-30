@@ -136,8 +136,8 @@ styles: [nn-designer.css]
           </div>
           <div class="nn-graphs">
             <figure data-graph="neuron">
-              <figcaption>Selected neuron<span data-number></span></figcaption>
-              <svg viewBox="0 0 180 180" role="img" aria-label="Output of the selected neuron against its first input"></svg>
+              <svg viewBox="0 0 180 180" role="group" aria-label="Output of the selected neuron against its first input"></svg>
+              <ul class="nn-legend"></ul>
               <p></p>
             </figure>
           </div>

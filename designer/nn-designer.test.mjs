@@ -424,10 +424,11 @@ test("with several inputs the graph runs against the first and holds the others"
   assert.equal(networkGraph(net, other).held, true);
 });
 
-test("the popup has the neuron's graph and the side panel the network's, labelled", () => {
+test("the popup has the neuron's graph, named for screen readers only, and the side panel the network's", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const figures = [...page.matchAll(/<figure data-graph="(\w+)">\s*<figcaption>([^<]+)</g)].map((m) => m.slice(1));
-  assert.deepEqual(figures, [["neuron", "Selected neuron"], ["network", "Network"]]);
+  assert.deepEqual(figures, [["network", "Network"]]);
+  assert.match(page, /<figure data-graph="neuron">\s*<svg [^>]*aria-label="Output of the selected neuron/);
   const panel = page.slice(page.indexOf('<div id="nn-panel"'));
   assert.doesNotMatch(panel, /data-graph="neuron"/);
   assert.match(panel, /data-graph="network"/);
@@ -696,4 +697,38 @@ test("an input added between two columns moves the later values, weights, links 
     [[0, `${node.id}-in1`, 1.5, true], [1, `${node.id}-in2`, 0.5, true], [2, `${node.id}-in3`, -0.5, false]]);
   for (let i = 0; i < 20; i++) addBareInput(net, 0);
   assert.equal(inputs(node).length, MAX_INPUTS);
+});
+
+test("the neuron's graph shows what its second input, or another one, does", () => {
+  const net = createNetwork();
+  const node = addNeuron(net);
+  node.activation = "none";
+  // a = 1.5·x₁ − 0.5·x₂ − 1, with x₂ = 1.
+  const graph = neuronGraph(net, node);
+  near(graph.zero.at(-1)[1], 1.5 * 5 - 1);
+  near(graph.points.at(-1)[1], 1.5 * 5 - 1.5);
+  near(graph.shift.to[1] - graph.shift.from[1], -0.5);
+  assert.equal(graph.shift.label, "w₂·x₂ = −0.5");
+  node.activation = "relu";
+  assert.match(neuronGraph(net, node).shift.label, /^Δa = /);
+  assert.match(neuronGraph(net, node).note, /w₂·x₂ = −0\.5, added to S/);
+  addInput(net);
+  assert.match(neuronGraph(net, node, 2).legend[1][1], /x₃ = 0/);
+  assert.match(neuronGraph(net, node).note, /Point at a weight/);
+  inputs(node)[1].cut = true;
+  const apart = neuronGraph(net, node);
+  assert.deepEqual([apart.zero, apart.shift], [undefined, undefined]);
+  assert.match(apart.note, /not connected/);
+  removeInput(net);
+  removeInput(net);
+  assert.equal(neuronGraph(net, node).legend, undefined);
+});
+
+test("the data rows are marked on the neuron graph's axis while its first input takes a column", () => {
+  const net = createNetwork();
+  const node = addNeuron(net);
+  net.data.row = 1;
+  assert.deepEqual(neuronGraph(net, node).rows.map((r) => [r.row, r.x, r.selected]), [[0, 2, false], [1, 1, true], [2, -1, false]]);
+  inputs(node)[0].cut = true;
+  assert.equal(neuronGraph(net, node).rows, undefined);
 });

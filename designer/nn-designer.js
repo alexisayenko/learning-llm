@@ -169,6 +169,8 @@ const sourceOf = (net, port) => net.nodes.find((n) => n.id === port.from);
 // nothing is changed.
 export function inputValue(net, port, probe) {
   if (port.cut && !port.from) return 0;
+  // `probe.zero` is one input to take as 0.
+  if (probe?.zero === port) return 0;
   // `probe.off` is the id of a neuron to take as giving nothing.
   if (port.from && port.from === probe?.off) return 0;
   if (probe && (probe.port === port || (!port.from && probe.column === port.column))) return probe.value;
@@ -389,8 +391,36 @@ function response(net, node, port, probe = (value) => ({ port, value })) {
   return { xName, yName: outputName(net, node), points, dot: point(inputValue(net, port)), point };
 }
 
-export function neuronGraph(net, node) {
-  return { ...response(net, node, inputs(node)[0]), held: inputs(node).length > 1 };
+// The neuron against its first input. With more inputs, input `k` (the second, unless another is
+// asked for) is also shown by what it does: `zero` is the curve with that input at 0, and `shift` the
+// step from there to the current point.
+export function neuronGraph(net, node, k = 1) {
+  const list = inputs(node);
+  const [axis] = list;
+  const graph = { ...response(net, node, axis), held: list.length > 1 };
+  // While the axis input takes a data column, every row's x has its place on the axis.
+  if (!axis.from && !axis.cut) graph.rows = net.data.rows.map((row, i) => ({ row: i, x: row.x[axis.column], selected: i === net.data.row }));
+  const port = list[k] ?? list[1];
+  if (!port) return graph;
+  const index = list.indexOf(port);
+  const source = sourceOf(net, port);
+  const x = source ? outputName(net, source) : `x${subscript(index + 1)}`;
+  const a = graph.yName;
+  const hint = list.length > 2 ? " Point at a weight to see its input." : "";
+  if (port.cut && !source) {
+    return { ...graph, legend: [["yhat", a]], note: `${x} is not connected: it shifts nothing.${hint}` };
+  }
+  const without = (value) => evaluate(net, node, { port: axis, value, zero: port }).yHat;
+  const from = [graph.dot[0], without(graph.dot[0])];
+  const product = `w${subscript(index + 1)}·${x} = ${format(port.weight * inputValue(net, port))}`;
+  const linear = node.activation === "none";
+  return {
+    ...graph,
+    zero: graph.points.map(([value]) => [value, without(value)]),
+    shift: { from, to: graph.dot, label: linear ? product : `Δ${a} = ${format(graph.dot[1] - from[1])}` },
+    legend: [["yhat", `${a} as it is`], ["zero", `${a} with ${x} = 0`]],
+    note: `${linear ? "" : `${product}, added to S.`}${hint}`.trim(),
+  };
 }
 
 // The network against the first x of its chain, with what the selected neuron has in that curve:
@@ -443,7 +473,7 @@ function svgElement(name, attributes, ...children) {
 const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
 
 // A square of 180 units: the axes cross in the middle, 16 units to one.
-function plot({ xName, yName, points, dot, own = [], part = [], marks = [] }) {
+function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = [], part = [], marks = [] }) {
   const scale = 80 / GRAPH_LIMIT;
   const at = ([x, y]) => [90 + x * scale, 90 - y * scale];
   const line = (className, list) => svgElement("polyline", { class: className, points: list.map((p) => at(p).join()).join(" ") });
@@ -451,6 +481,28 @@ function plot({ xName, yName, points, dot, own = [], part = [], marks = [] }) {
   const diamond = (p) => svgElement("path", { class: "nn-mark", d: `M${at(p).join(" ")}m0 -5l5 5l-5 5l-5 -5z` });
   const [dotX, dotY] = dot ? at(dot) : [];
   const inside = dot?.every((v) => Math.abs(v) <= GRAPH_LIMIT);
+  const step = [];
+  if (shift) {
+    const [x, y0] = at(shift.from);
+    const [, y1] = at(shift.to);
+    const left = x > 90;
+    step.push(
+      svgElement("path", { class: "nn-shift", d: `M${x} ${y0}V${y1}` }),
+      text(x + (left ? -5 : 5), Math.max(30, Math.min(164, (y0 + y1) / 2 + 3)), shift.label, `nn-shift-label ${left ? "nn-end" : "nn-start"}`),
+    );
+  }
+  // The data on the x axis, the selected row last so that it lies on top, with a guide up to the line.
+  const data = [...rows].sort((a, b) => a.selected - b.selected).flatMap(({ row, x, selected }) => {
+    const [px] = at([x, 0]);
+    const name = `Row ${row + 1}: ${xName} = ${format(x)}`;
+    const mark = svgElement("g", { class: `nn-datum${selected ? " is-selected" : ""}`, "data-row": row, tabindex: 0, role: "button", "aria-label": name, "aria-pressed": selected },
+      svgElement("title", {}, name),
+      svgElement("circle", { class: "nn-datum-hit", cx: px, cy: 90, r: 6 }),
+      svgElement("circle", { class: "nn-datum-dot", cx: px, cy: 90, r: selected ? 3.5 : 2 }));
+    if (!selected) return [mark];
+    const [, py] = at([x, Math.max(-GRAPH_LIMIT, Math.min(GRAPH_LIMIT, dot[1]))]);
+    return [svgElement("path", { class: "nn-guide", d: `M${px} 90V${py}` }), mark, text(px, py > 90 ? 84 : 101, format(x), "nn-datum-value")];
+  });
   return [
     svgElement("path", { class: "nn-grid", d: grid }),
     svgElement("path", { class: "nn-axis", d: "M10 90H170M90 10V170" }),
@@ -462,8 +514,10 @@ function plot({ xName, yName, points, dot, own = [], part = [], marks = [] }) {
     text(95, 18, yName, "nn-start"),
     // A nested svg cuts off whatever leaves the square.
     svgElement("svg", { x: 10, y: 10, width: 160, height: 160, viewBox: "10 10 160 160" },
-      line("nn-graph", points), line("nn-part", part), line("nn-own", own), ...marks.map(diamond)),
+      line("nn-graph", points), line("nn-zero", zero), line("nn-part", part), line("nn-own", own), ...step.slice(0, 1), ...marks.map(diamond)),
     ...(inside ? [svgElement("circle", { class: "nn-dot", cx: dotX, cy: dotY, r: 4 })] : []),
+    ...data,
+    ...step.slice(1),
   ];
 }
 
@@ -663,6 +717,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   // A neuron being moved, or a link being dragged out of an output.
   let gesture = null;
   let rowsFor = "";
+  // The input whose influence the neuron's graph shows; the first one is its x axis.
+  let shownInput = 1;
   let tableFor = "";
   const tableBody = table.querySelector(".nn-table-body");
 
@@ -773,6 +829,16 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       rowsFor = wanted;
       learnedRows.replaceChildren(...list.map((p) => {
         const row = buildRow(p);
+        const index = p.kind === "w" ? inputs(selected).indexOf(p.port) : 0;
+        if (index > 0) {
+          const show = () => {
+            if (shownInput === index) return;
+            shownInput = index;
+            renderGraphs();
+          };
+          row.addEventListener("pointerenter", show);
+          row.addEventListener("focusin", show);
+        }
         if (off(p)) {
           for (const control of row.querySelectorAll("button, input")) control.disabled = true;
           row.title = "No link: the input is 0.";
@@ -973,16 +1039,13 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   }
 
   function renderGraphs() {
-    for (const [name, graph] of [["neuron", neuronGraph(net, selected)], ["network", networkGraph(net, selected)]]) {
+    for (const [name, graph] of [["neuron", neuronGraph(net, selected, shownInput)], ["network", networkGraph(net, selected)]]) {
       // The selected neuron's graph is in its popup, the network's in the side panel.
       const figure = (name === "neuron" ? popup : panel).querySelector(`[data-graph=${name}]`);
       figure.querySelector("svg").replaceChildren(...plot(graph));
-      if (graph.legend) {
-        figure.querySelector("ul").replaceChildren(...graph.legend.map(([key, label]) => element("li", { className: `nn-key-${key}`, textContent: label })));
-      }
+      figure.querySelector("ul").replaceChildren(...(graph.legend ?? []).map(([key, label]) => element("li", { className: `nn-key-${key}`, textContent: label })));
       figure.querySelector("p").textContent = [graph.held && "Other inputs held at their values.", graph.note].filter(Boolean).join(" ");
     }
-    popup.querySelector("[data-number]").textContent = net.nodes.length > 1 ? ` ${net.nodes.indexOf(selected) + 1}` : "";
   }
 
   function render(problem) {
@@ -1015,6 +1078,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     pending = null;
     table.hidden = true;
     popup.hidden = false;
+    shownInput = 1;
     render();
     popup.scrollTop = 0;
     const { box, scale } = space();
@@ -1028,6 +1092,19 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     });
   }
   const closeSettings = () => void (popup.hidden = true);
+  // A mark on the graph's axis selects its row.
+  function pickRow(target, keyed) {
+    const mark = target.closest("[data-row]");
+    if (!mark) return false;
+    net.data.row = Number(mark.dataset.row);
+    render();
+    if (keyed) popup.querySelector(`[data-row="${net.data.row}"]`).focus();
+    return true;
+  }
+  popup.addEventListener("click", (event) => pickRow(event.target));
+  popup.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && pickRow(event.target, true)) event.preventDefault();
+  });
   popup.querySelector("[data-neuron=close]").addEventListener("click", closeSettings);
   // A press anywhere else, or Escape, closes it.
   document.addEventListener("pointerdown", (event) => {

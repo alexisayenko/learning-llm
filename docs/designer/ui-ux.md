@@ -83,7 +83,7 @@ canvas with the formulas under it and the side panel to its right.
   screens. A click on the gear, a double click on the neuron, or Enter (or Space) on the focused
   neuron opens a popup beside it: on top the gear mark, the name (up to 20 characters, only a label)
   and ×; below, **Hyperparameters** (f) and **Parameters** (weights ±3 and bias ±5; sliders step by
-  0.1 and have − and + buttons) with the graph **Selected neuron** to their right, under them where
+  0.1 and have − and + buttons) with the neuron's graph to their right, under them where
   narrow. The weight of an unconnected input is disabled. Changes show at once; it scrolls inside
   only when the window is too low. The ×, Escape or a press outside closes it.
 
@@ -100,7 +100,13 @@ neuron in chain order, then ŷ = a, error and loss. Sigmoid results have 3 decim
 Both are live, −5 to 5 on each axis, against the first input; other inputs stay at their values, said
 under the graph, and a dot marks the current input.
 
-- **Selected neuron**, in the neuron popup: the neuron's output.
+- **Selected neuron**, in the neuron popup, without a heading: the neuron's output. With two or more
+  inputs it also shows one of them (x₂; hovering or focusing a later weight picks that one): a dashed
+  curve with that input at 0, and at the current point the step between the two, labelled w₂·x₂ with no
+  activation and Δa with one (w₂·x₂ then stands under the graph). An unconnected input is said to
+  shift nothing. While its first input takes a data column, every row's x₁ is a purple dot on the x
+  axis; the selected row's is larger, with its value and a thin guide up to the line. A click (or
+  Enter) on a dot selects that row.
 - **Network**, the side panel: ŷ against the first x of the chain, filling the column, with a legend:
   ŷ; dashed, the selected neuron's own output a; and its share of ŷ, which is ŷ less ŷ with that a
   at 0. For the output neuron a is ŷ (the dashes run along it) and no share is drawn. A neuron that

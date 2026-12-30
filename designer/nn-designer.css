@@ -222,6 +222,19 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-grid { fill: none; stroke: var(--rule-soft); stroke-width: 0.5; }
 /* The selected neuron on the network's graph: its own output dashed, its share of ŷ solid. */
 .nn-own { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 6 4; }
+/* One input's influence: the curve without it, and the step it makes at the current point. */
+.nn-zero { fill: none; stroke: var(--nn-xy); stroke-width: 1.2; stroke-dasharray: 5 3; }
+.nn-shift { fill: none; stroke: var(--nn-xy); stroke-width: 1.8; }
+.nn-graphs text.nn-shift-label { fill: var(--nn-xy); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 2.5px; }
+.nn-legend .nn-key-zero::before { border-top: 3px dashed var(--nn-xy); }
+/* The data rows on the x axis. */
+.nn-datum { cursor: pointer; outline: none; }
+.nn-datum-hit { fill: transparent; }
+.nn-datum-dot { fill: var(--nn-xy); }
+.nn-datum:hover .nn-datum-dot,
+.nn-datum:focus-visible .nn-datum-dot { stroke: var(--accent); stroke-width: 1.5; }
+.nn-guide { fill: none; stroke: var(--nn-xy); stroke-width: 0.7; stroke-dasharray: 2 2; }
+.nn-graphs text.nn-datum-value { fill: var(--nn-xy); font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 2.5px; }
 .nn-part { fill: none; stroke: var(--nn-part); stroke-width: 1.6; }
 .nn-legend { margin: 4px 0 2px; padding: 0; list-style: none; font-size: 0.78rem; }
 .nn-legend li::before { content: ""; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--nn-yhat); }
@@ -301,7 +314,7 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-neuron {
   position: absolute;
   z-index: 1;
-  width: 590px;
+  width: 710px;
   max-width: calc(100% - 8px);
   max-height: calc(100vh - 16px);
   max-height: calc(100dvh - 16px);
@@ -319,7 +332,11 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nn-neuron-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
 .nn-neuron-values { flex: 1 1 280px; min-width: 0; }
-.nn-neuron .nn-graphs { flex: 0 1 230px; grid-template-columns: minmax(0, 1fr); margin: 0 auto; }
+.nn-neuron .nn-graphs { flex: 0 1 345px; grid-template-columns: minmax(0, 1fr); margin: 0 auto; }
+/* The larger graph keeps its lines and lettering in proportion. */
+.nn-neuron .nn-graphs text { font-size: 7.5px; }
+.nn-neuron .nn-graph { stroke-width: 1.4; }
+.nn-neuron .nn-dot { stroke-width: 1; }
 .nn-neuron .nn-group { margin: 0 0 6px; padding: 2px 0 0; border: 0; border-top: 1px solid var(--rule); }
 .nn-neuron .nn-group legend { padding: 0 6px 0 0; }
 .nn-neuron .nn-group p { margin: 0 0 4px; font-size: 0.72rem; }

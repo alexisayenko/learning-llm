@@ -40,7 +40,9 @@ between columns and removed from a selected column, so there is no permanent but
 
 ### What belongs to one neuron is in its popup
 
-Name, f, its graph, weights and bias, opened by clicking the neuron, so it is plain whose they are.
+Name, f, its graph, weights and bias, opened from the neuron itself, so it is plain whose they are.
+A single click only selects (the owner's choice), so that selecting and dragging do not cover the
+drawing with a popup: it opens from the gear on the selected neuron, by double click or by keyboard.
 The popup keeps apart the name (metadata, a label only), the hyperparameter f and the trained
 parameters. The side panel keeps the network's graph.
 

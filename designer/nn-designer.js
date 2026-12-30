@@ -470,6 +470,14 @@ function plot({ xName, yName, points, dot, own = [], part = [], marks = [] }) {
 const activationNames = { none: "none", relu: "ReLU", sigmoid: "Sigmoid", step: "Step *" };
 
 const HEAD = "m-9 -4l9 4l-9 4";
+// The longest pause, in milliseconds, between the presses of a double click.
+const DOUBLE_PRESS = 500;
+
+// In the selected neuron's top right corner: opens its popup. The circle is what a finger hits.
+const gear = (width) => svgElement("g", { class: "nn-gear" },
+  svgElement("title", {}, "Settings"),
+  svgElement("circle", { cx: width - 18, cy: 18, r: 16 }),
+  text(width - 18, 24, "⚙\uFE0E"));
 // The length of a line that leads nowhere.
 const STUB = 24;
 
@@ -709,7 +717,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     const connecting = pending !== null || gesture?.type === "wire";
     const groups = net.nodes.map((node) => {
       const state = [net.nodes.length > 1 && node === selected && "is-selected", gesture?.type === "move" && gesture.node === node && "is-dragged"];
-      return svgElement("g", { class: ["nn-node", ...state.filter(Boolean)].join(" "), "data-id": node.id, tabindex: 0, role: "button", "aria-label": `Settings of ${nameOf(net, node)}`, transform: `translate(${node.x} ${node.y})` }, ...drawing(net, node, pending, connecting));
+      return svgElement("g", { class: ["nn-node", ...state.filter(Boolean)].join(" "), "data-id": node.id, tabindex: 0, role: "button", "aria-label": `Settings of ${nameOf(net, node)}`, transform: `translate(${node.x} ${node.y})` }, ...drawing(net, node, pending, connecting), ...(node === selected ? [gear(nodeSize(node).width)] : []));
     });
     const loose = gesture?.moved && gesture.type !== "move"
       ? [svgElement("path", { class: `nn-wire nn-loose${gesture.type === "wire" ? " nn-yhat" : ""}`, d: curve(gesture.from, gesture.at) })]
@@ -1029,11 +1037,15 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     selected.name = nameField.value.trim().slice(0, MAX_NAME) || undefined;
     render();
   });
+  const nodeOf = (group) => net.nodes.find((n) => n.id === group.dataset.id);
+  canvas.addEventListener("click", (event) => {
+    if (event.target.closest(".nn-gear")) openSettings(nodeOf(event.target.closest(".nn-node")));
+  });
   canvas.addEventListener("keydown", (event) => {
     const group = event.target.closest(".nn-node");
     if (!group || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
-    openSettings(net.nodes.find((n) => n.id === group.dataset.id));
+    openSettings(nodeOf(group));
     nameField.focus();
   });
 
@@ -1127,6 +1139,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     const output = event.target.closest("[data-out]");
     const group = event.target.closest(".nn-node");
     event.preventDefault();
+    // Neither a drag nor a selection: the click that follows opens the popup.
+    if (event.target.closest(".nn-gear")) return;
     const cell = event.target.closest("[data-column]");
     const stub = event.target.closest(".nn-stub");
     const drag = (type, from, more) => {
@@ -1186,15 +1200,20 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     frame ||= requestAnimationFrame(catchUp);
   });
 
+  let lastPress = null;
   canvas.addEventListener("pointerup", (event) => {
     if (gesture?.pointerId !== event.pointerId) return;
     // What lies under the pointer is looked up below, so the drawing must not lag behind.
     if (frame) catchUp();
     const { type, node, moved, column, port } = gesture;
     gesture = null;
-    // A press that does not move a neuron is a click on it.
+    // A press that does not move a neuron only selects it, as the press already did; a second one soon
+    // after opens its popup. The browser gives no dblclick here, since the press redraws the neuron.
     if (type === "move") {
-      if (!moved) return openSettings(node);
+      const again = !moved && lastPress?.node === node && event.timeStamp - lastPress.time < DOUBLE_PRESS;
+      lastPress = moved || again ? null : { node, time: event.timeStamp };
+      if (again) return openSettings(node);
+      if (!moved) return render();
       draw();
       return save();
     }

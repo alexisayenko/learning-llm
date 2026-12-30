@@ -67,7 +67,7 @@ canvas with the formulas under it and the side panel to its right.
   **Connect all** and **Remove input links** do all the inputs; the link between neurons is not an
   input link and stays.
 - A neuron has one output.
-- Neurons are dragged with the mouse; clicking one selects it and opens its popup.
+- Neurons are dragged with the mouse; clicking one only selects it.
 - A link from the other neuron takes the place of the x on that input.
 - Connect by clicking an output and then an input of the other neuron, or by dragging. There is one
   link at most; connecting again moves it. Self-links and loops are refused. The feeding neuron is
@@ -79,8 +79,9 @@ canvas with the formulas under it and the side panel to its right.
 ### Neuron popup
 
 - Each neuron's name stands above its box: **neuron 1**, **neuron 2** unless renamed.
-- A click on a neuron (not a drag, nor a click that connects), or Enter on it, opens a popup beside
-  it, in three sections: **Metadata** (name, up to 20 characters, only a label), **Hyperparameters**
+- The selected neuron shows a gear (⚙) in its top right corner, with a larger hit area on touch
+  screens. A click on the gear, a double click on the neuron, or Enter (or Space) on the focused
+  neuron opens a popup beside it, in three sections: **Metadata** (name, up to 20 characters, only a label), **Hyperparameters**
   (f), then the graph **Selected neuron**, and **Parameters** (weights ±3 and bias ±5; sliders step by 0.1 and have − and + buttons). The
   weight of an unconnected input is disabled. Changes show at once; a long popup scrolls inside.
   The × in its corner, Escape or a press outside closes it.

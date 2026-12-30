@@ -159,6 +159,13 @@
 .nn-node:focus-visible .nn-body { stroke: var(--accent); stroke-width: 3; }
 .nn-canvas text.nn-title { font-weight: 500; }
 .nn-node.is-dragged { cursor: grabbing; }
+.nn-gear { cursor: pointer; }
+.nn-gear circle { fill: transparent; }
+.nn-canvas .nn-gear text { fill: var(--muted); font-size: 18px; }
+.nn-canvas .nn-gear:hover text { fill: var(--accent); }
+@media (hover: none) {
+  .nn-gear circle { r: 22px; }
+}
 .nn-body { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
 .nn-node.is-dragged .nn-body { stroke: var(--accent); }
 .nn-wire { fill: none; stroke: var(--fg); stroke-width: 1.5; }

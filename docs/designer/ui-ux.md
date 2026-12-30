@@ -6,7 +6,8 @@ and watching what each number does. Decisions: [ADR 0003](../adr/0003-neural-net
 Sources: [page](../../web/lab/neural-network-designer.md),
 [script](../../web/assets/nn-designer.js), [styles](../../web/assets/nn-designer.css).
 
-Two tabs: **Designer** (default) and **Theory**. The designer is kept in the browser
+Two tabs: **Designer** (default) and **Theory**, with a **Theme** selector at the right of the tabs
+(arrow keys move between the tabs). The designer is kept in the browser
 (`localStorage`, key `nnDesigner`) across reloads: the rows and the selected one, the inputs, the
 column labels, the neurons with their names, weights, biases, links, activation and place, and the
 output wire. **Reset** clears it: no neurons and the three example rows. Stored data that cannot be read is ignored.
@@ -15,7 +16,8 @@ output wire. **Reset** clears it: no neurons and the three example rows. Stored 
 
 Top to bottom: the box **Model of a neuron** (collapsed at first: a general diagram, the symbols, the
 three kinds of numbers, the activation functions), the buttons **Add neuron** and **Remove neuron**,
-**Connect all**, **Remove input links**, **Data table** and **Reset**, a one-line hint, then the
+**Connect all**, **Remove input links**, **Data table** and, a step apart, **Reset**; a one-line hint
+(with no neuron it says to press Add neuron), then the
 canvas with the formulas under it and the side panel to its right.
 
 ### Training data
@@ -164,11 +166,29 @@ under the graph, and a dot marks the current input.
 - A canvas too narrow for the x cells, the neurons and the output cells shows the drawing scaled
   down. When it would be below 80% beside the side panel, the panel moves under the canvas, centred.
 
+## Themes
+
+Four, on one layout; a theme changes only colours, type, line weight and button chrome, the whole
+page included. In all of them violet is given data and yellow (amber where the ground is light)
+computed. The three new ones have one fixed palette each, AA on its own ground.
+
+- **Original** (default): the page as it was, following the system's light or dark.
+- **Academic**: a textbook page. White, STIX Two Text, italic variables, hairline black rules, text
+  buttons in small caps, numbered figure captions.
+- **Friendly**: warm, round, larger; Nunito.
+- **Professional**: a developer's tool. Dark, Inter with JetBrains Mono for values and formulas,
+  compact filled buttons, a dotted grid.
+
+The theme and the Theory language are kept in `localStorage` under `nnDesignerPrefs`, apart from the
+network, so **Reset** leaves them. A theme's fonts are fetched only once it is chosen.
+
 ## Theory
 
-Numbered points, text only: Function, Linear dependency, Approximation, Neuron. A point is one
-`<section>` with an `<h2>` inside `#nn-theory`; CSS numbers it. The owner decides the wording; the
-Russian originals and candidate points are in [`../content/labs.md`](../content/labs.md).
+Numbered points, text only: Function, Linear dependency, Approximation, Neuron, Several outputs.
+An **En** / **Ru** switch, in this tab only, picks the language. A point is one `<section>` with an
+`<h2>` in each language's block inside `#nn-theory` (the Russian ones have class `nn-ru`); CSS
+numbers it. The owner decides the wording; the Russian originals and candidate points are in
+[`../content/labs.md`](../content/labs.md).
 
 ## Not there yet
 

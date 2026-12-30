@@ -11,7 +11,7 @@ import {
   addOutput, removeOutput, outputs, outputOutcome, MAX_OUTPUTS,
   dataBlock,
   clampView, zoomView, HOME_VIEW, MIN_HALF, MAX_HALF, MAX_PAN,
-  nextCell, parseCell, DATA_LIMIT, tuned, scaleLabel, part, place, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
+  nextCell, parseCell, DATA_LIMIT, tuned, scaleLabel, part, place, readPrefs, variables, THEMES, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
 } from "../web/assets/nn-designer.js";
 
 // Nothing is linked by default. Most tests want a working network: every x linked, and ŷ taken from
@@ -141,7 +141,7 @@ test("the neuron popup has metadata, hyperparameters and parameters; the data is
 
 test("a[·] is chosen from a dropdown that says what each choice does", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
-  const options = [...page.matchAll(/<option value="(\w+)">(.*)<\/option>/g)].map((m) => [m[1], m[2]]);
+  const options = [...page.match(/<select id="nn-f">[\s\S]*?<\/select>/)[0].matchAll(/<option value="(\w+)">(.*)<\/option>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(options, [
     ["none", "None: keep S as it is"],
     ["relu", "ReLU: replace negative with zero"],
@@ -1116,4 +1116,27 @@ test("an added neuron takes a free place and the others stay", () => {
   place(net, second, 1243, 700);
   assert.deepEqual([first.x, first.y], [420, 250]);
   assert.ok(!overlapping(first, second));
+});
+
+test("the theme and the language of the theory are read back, and anything else is the first of each", () => {
+  assert.deepEqual(readPrefs(JSON.stringify({ theme: "academic", lang: "ru" })), { theme: "academic", lang: "ru" });
+  for (const bad of [null, "", "x", "{}", JSON.stringify({ theme: "dark", lang: "de" })]) {
+    assert.deepEqual(readPrefs(bad), { theme: "original", lang: "en" });
+  }
+});
+
+test("every theme is offered and styled, and the theory is written in both languages", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  for (const theme of THEMES) assert.ok(page.includes(`<option value="${theme}">`));
+  for (const theme of THEMES.slice(1)) assert.match(css, new RegExp(`:root\\[data-nn-theme="${theme}"\\] \\{[^}]*--nn-xy:[^}]*--nn-yhat:`));
+  const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
+  assert.equal(theory.match(/<section class="nn-ru">/g).length, theory.match(/<section>/g).length);
+});
+
+test("variables are told apart from words and numbers", () => {
+  const marked = (content) => variables(content, (part) => `<${part}>`).join("");
+  assert.equal(marked("h₁ = a[S₁] = max(0, 1.5)"), "<h>₁ = <a>[<S>₁] = max(0, 1.5)");
+  assert.equal(marked("loss = (ŷ − y)² + b"), "loss = (<ŷ> − <y>)² + <b>");
+  assert.equal(marked("training data, Sigmoid, Step *"), "training data, Sigmoid, Step *");
 });

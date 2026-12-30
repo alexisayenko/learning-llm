@@ -644,7 +644,27 @@ export function patch(parent, ...children) {
 
 const replace = (parent, ...children) => parent.replaceChildren(...children);
 
-const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
+// The names of variables, apart from the words and numbers around them, so that a theme can slant them.
+const VARIABLE = /(ŷ|(?<![A-Za-z])(?:[xwyhbS](?![A-Za-z])|a(?=\[)))/;
+export function variables(content, mark) {
+  const parts = content.split(new RegExp(VARIABLE, "g"));
+  return parts.length === 1 ? parts : parts.map((part, i) => (i % 2 ? mark(part) : part)).filter((part) => part !== "");
+}
+const tspan = (content) => svgElement("tspan", { class: "nn-var" }, content);
+const span = (content) => Object.assign(document.createElement("span"), { className: "nn-var", textContent: content });
+
+// The same for the words written into the page itself.
+function markStatic(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const found = [];
+  while (walker.nextNode()) if (VARIABLE.test(walker.currentNode.data)) found.push(walker.currentNode);
+  for (const node of found) {
+    const drawn = node.parentElement.namespaceURI === "http://www.w3.org/2000/svg";
+    node.replaceWith(...variables(node.data, drawn ? tspan : span));
+  }
+}
+
+const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, ...variables(content, tspan));
 
 // A square of 180 units: the axes cross in the middle, 16 units to one.
 function plot({ xName, yName, points, dot, rows = [], zero = [], shift, }, view = HOME_VIEW) {
@@ -951,7 +971,9 @@ const MIN_SCALE = 0.8;
 const HELP = "Connect x: click or drag an x cell to any input. Click a link to remove it.";
 // With several neurons; kept short so the hint stays on one line.
 const HELP_TWO = "Connect: x or h to an input, h to ŷ. Click a link to remove it.";
-const UNWIRED = "No ŷ yet: click h, then ŷ (or drag). Connect x cells to inputs.";
+const UNWIRED = "No ŷ yet: click h, then ŷ (or drag).";
+const UNLINKED = " Connect x cells to inputs.";
+const START = "Press Add neuron to start.";
 
 export function mount({ canvas, result, hint, addButton, removeButton, linkButton, unlinkButton, resetButton, dataButton, table, popup, panel }) {
   // Storage may be blocked or full; the page then works without keeping anything.
@@ -1059,7 +1081,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   }
 
   function renderResult(put = replace) {
-    const side = (className, pieces) => element("span", { className }, ...pieces.map(({ text, kind }) => (kind ? element("span", { className: `nn-${kind}`, textContent: text }) : text)));
+    const side = (className, pieces) => element("span", { className }, ...pieces.flatMap(({ text, kind }) => (kind ? [element("span", { className: `nn-${kind}` }, ...variables(text, span))] : variables(text, span))));
     // The first groups are the neurons', in the order of the working; the selected one's is outlined,
     // as its box is on the canvas.
     const chain = inOrder(net);
@@ -1079,7 +1101,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   function buildRow({ key, label, target, prop, limit, kind }) {
     const row = document.createElement("div");
     row.className = `nn-row nn-${kind}`;
-    row.innerHTML = `<span class="nn-name"><label for="nn-${key}">${label}</label> = <output for="nn-${key}"></output></span>
+    row.innerHTML = `<span class="nn-name"><label for="nn-${key}"><span class="nn-var">${label[0]}</span>${label.slice(1)}</label> = <output for="nn-${key}"></output></span>
       <button type="button" data-step="-1" aria-label="Decrease ${label}">−</button>
       <input type="range" id="nn-${key}" min="${-limit}" max="${limit}" step="0.1">
       <button type="button" data-step="1" aria-label="Increase ${label}">+</button>`;
@@ -1255,7 +1277,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       const [index, size, max, add, drop] = x
         ? [c, count, MAX_INPUTS, addInput, removeInput]
         : [c - count, outputs(net), MAX_OUTPUTS, addOutput, removeOutput];
-      const title = element("span", { className: "nn-xy", textContent: name });
+      const title = element("span", { className: "nn-xy" }, ...variables(name, span));
       const pickColumn = button("nn-col", `Select column ${name}`, "", () => pickWhole(selectedColumn === c ? null : c, null));
       pickColumn.append(title);
       const remove = button("nn-remove-one nn-remove-column", `Remove ${name}`, trash(), () => reshape(() => drop(net, index), () => [-1, c - index + Math.min(index, size - 2)]));
@@ -1371,10 +1393,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     panel.hidden = !any;
     linkButton.disabled = !dataPorts(net).some((p) => p.cut);
     unlinkButton.disabled = !dataPorts(net).some((p) => !p.cut);
-    hint.hidden = !any;
+    hint.hidden = false;
     const two = net.nodes.length > 1;
     const next = two ? "Now click ŷ, or an input of another neuron." : "Now click ŷ.";
-    hint.textContent = problem || (picked !== null ? `Now click an input to take x${subscript(picked + 1)}.` : pending ? next : !finalNode(net) ? UNWIRED : two ? HELP_TWO : HELP);
+    const unwired = dataPorts(net).some((p) => !p.cut) ? UNWIRED : UNWIRED + UNLINKED;
+    hint.textContent = problem || (picked !== null ? `Now click an input to take x${subscript(picked + 1)}.` : !any ? START : pending ? next : !finalNode(net) ? unwired : two ? HELP_TWO : HELP);
     // A box grows with its inputs, so make room for it.
     canvas.style.minHeight = `${Math.max(300, columns(net) * CELL_HEIGHT + 44, outputs(net) * CELL_HEIGHT + 100, ...net.nodes.map((n) => nodeSize(n).height + TAIL_LENGTH + 16 + (net.nodes.length - 1) * 60))}px`;
     draw();
@@ -1847,8 +1870,65 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   render();
 }
 
+// How the page looks and the language of the theory: kept apart from the network, so Reset leaves them.
+export const PREFS_KEY = "nnDesignerPrefs";
+export const THEMES = ["original", "academic", "friendly", "professional"];
+export const LANGUAGES = ["en", "ru"];
+export function readPrefs(saved) {
+  let read;
+  try {
+    read = JSON.parse(saved);
+  } catch {}
+  const one = (value, list) => (list.includes(value) ? value : list[0]);
+  return { theme: one(read?.theme, THEMES), lang: one(read?.lang, LANGUAGES) };
+}
+// A theme's typeface is fetched only once it is chosen.
+const FONTS = {
+  academic: "family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600",
+  friendly: "family=Nunito:wght@400;600;700",
+  professional: "family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500",
+};
+
+export function mountPrefs({ root, select, theory }) {
+  const stored = (action) => {
+    try {
+      return action(globalThis.localStorage);
+    } catch {
+      return null;
+    }
+  };
+  const prefs = readPrefs(stored((storage) => storage.getItem(PREFS_KEY)));
+  const show = () => {
+    const { theme, lang } = prefs;
+    if (theme === THEMES[0]) delete root.dataset.nnTheme;
+    else root.dataset.nnTheme = theme;
+    if (FONTS[theme] && !document.getElementById(`nn-font-${theme}`)) {
+      document.head.append(Object.assign(document.createElement("link"), { id: `nn-font-${theme}`, rel: "stylesheet", href: `https://fonts.googleapis.com/css2?${FONTS[theme]}&display=swap` }));
+    }
+    select.value = theme;
+    for (const button of theory.querySelectorAll("button[data-lang]")) button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
+    for (const words of theory.querySelectorAll("[data-text]")) words.hidden = words.dataset.text !== lang;
+  };
+  const keep = (change) => {
+    Object.assign(prefs, change);
+    show();
+    stored((storage) => storage.setItem(PREFS_KEY, JSON.stringify(prefs)));
+  };
+  select.addEventListener("change", () => keep({ theme: select.value }));
+  for (const button of theory.querySelectorAll("button[data-lang]")) button.addEventListener("click", () => keep({ lang: button.dataset.lang }));
+  show();
+}
+
 export function mountTabs(tablist) {
   const tabs = [...tablist.querySelectorAll("[role=tab]")];
+  tablist.addEventListener?.("keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = tabs[(tabs.indexOf(event.target) + step + tabs.length) % tabs.length];
+    next.click();
+    next.focus();
+  });
   for (const tab of tabs) {
     tab.addEventListener("click", () => {
       for (const each of tabs) {
@@ -1861,7 +1941,11 @@ export function mountTabs(tablist) {
 
 if (typeof document !== "undefined") {
   const tablist = document.querySelector(".nn-tabs");
-  if (tablist) mountTabs(tablist);
+  if (tablist) {
+    mountTabs(tablist);
+    mountPrefs({ root: document.documentElement, select: document.getElementById("nn-theme"), theory: document.getElementById("nn-theory") });
+    for (const words of document.querySelectorAll(".nn-info, .nn-theory [data-text]")) markStatic(words);
+  }
   const canvas = document.getElementById("nn-canvas");
   if (canvas) {
     mount({

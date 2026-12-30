@@ -7,9 +7,19 @@ styles: [nn-designer.css]
 
 # Neural network designer
 
+<div class="nn-bar">
 <div class="nn-tabs" role="tablist" aria-label="Designer and theory">
   <button type="button" role="tab" id="nn-tab-designer" aria-controls="nn-designer" aria-selected="true">Designer</button>
   <button type="button" role="tab" id="nn-tab-theory" aria-controls="nn-theory" aria-selected="false">Theory</button>
+</div>
+<label class="nn-theme">Theme
+  <select id="nn-theme">
+    <option value="original">Original</option>
+    <option value="academic">Academic</option>
+    <option value="friendly">Friendly</option>
+    <option value="professional">Professional</option>
+  </select>
+</label>
 </div>
 
 <div id="nn-designer" role="tabpanel" aria-labelledby="nn-tab-designer">
@@ -172,6 +182,11 @@ styles: [nn-designer.css]
 
 <!-- A theory section is one <section> with an <h2>; the numbers are added by CSS. -->
 <div id="nn-theory" class="nn-theory" role="tabpanel" aria-labelledby="nn-tab-theory" hidden>
+<div class="nn-lang" role="group" aria-label="Language of the theory">
+  <button type="button" data-lang="en" aria-pressed="true">En</button>
+  <button type="button" data-lang="ru" aria-pressed="false">Ru</button>
+</div>
+<div data-text="en">
 <section>
   <h2>Function</h2>
   <p>A function is a mathematical idea that describes how some numbers depend on others. Each input gets exactly one output.</p>
@@ -192,6 +207,29 @@ styles: [nn-designer.css]
   <h2>Several outputs</h2>
   <p>A network may answer with several numbers at once, ŷ₁ … ŷₘ, each compared with its own target. The loss adds up their squared errors.</p>
 </section>
+</div>
+<div data-text="ru" lang="ru" hidden>
+<section class="nn-ru">
+  <h2>Функция</h2>
+  <p>Функция — это математическое понятие, описывающее, как одни числа зависят от других. Каждому входу отвечает ровно один выход.</p>
+</section>
+<section class="nn-ru">
+  <h2>Линейная зависимость</h2>
+  <p>Простейшей такой зависимостью является линейная зависимость: равные шаги по x дают равные шаги по y.</p>
+</section>
+<section class="nn-ru">
+  <h2>Приближение</h2>
+  <p>На конечном отрезке любую непрерывную функцию (кривую) можно приблизить сколь угодно точно в виде последовательности прямых отрезков — ломаной.</p>
+</section>
+<section class="nn-ru">
+  <h2>Нейрон</h2>
+  <p>Нейрон с одним входом — это композиция линейной функции (прямой на плоскости) и функции, добавляющей нелинейность. Эту вторую функцию называют функцией активации нейрона и обозначают a[·]; выход нейрона h = a[S].</p>
+</section>
+<section class="nn-ru">
+  <h2>Несколько выходов</h2>
+  <p>Сеть может отвечать сразу несколькими числами, ŷ₁ … ŷₘ, и каждое сравнивается со своей целью. Функция потерь складывает квадраты их ошибок.</p>
+</section>
+</div>
 </div>
 
 <script type="module" src="/assets/nn-designer.js?v={{ buildId }}"></script>

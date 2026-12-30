@@ -658,13 +658,14 @@ function dataLinks(net, height) {
 }
 
 // The x of the selected row; a click opens the table.
-function dataBlock(net, height) {
+export function dataBlock(net, height) {
   const top = cellsTop(net, height);
   const cells = currentRow(net).x.map((value, i) => svgElement("g", { "data-column": i },
     svgElement("rect", { class: "nn-cell", x: DATA_X, y: top + i * CELL_HEIGHT, width: DATA_WIDTH, height: CELL_HEIGHT }),
     text(DATA_X + DATA_WIDTH / 2, top + i * CELL_HEIGHT + 20, `x${subscript(i + 1)} = ${format(value)}`, "nn-label nn-xy")));
   return svgElement("g", { class: "nn-data-block", role: "button", "aria-label": "Open the data table" },
-    text(DATA_X, top - 7, `row ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label nn-start"),
+    // The row count stands under the cells: beside the gear, two-digit numbers ran into it.
+    text(DATA_X, top + cells.length * CELL_HEIGHT + 16, `row ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label nn-start"),
     gear(DATA_X + DATA_WIDTH - 8, top - 11, "Data table", 11), ...cells);
 }
 

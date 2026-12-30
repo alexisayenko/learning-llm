@@ -6,6 +6,7 @@ import {
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
   MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
   patch,
+  dataBlock,
   nextCell, parseCell, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
 } from "../web/assets/nn-designer.js";
 
@@ -779,4 +780,20 @@ test("patching an element writes only what differs", () => {
   assert.deepEqual(writes, ["x=3"]);
   assert.equal(parent.childNodes[1].hasAttribute("y"), false);
   assert.equal(shown.data, "2");
+});
+
+test("the row count stands under the x cells, clear of the gear", () => {
+  const node = (name, attributes = {}) => ({ name, attributes, children: [], setAttribute(key, value) { attributes[key] = value; }, append(...list) { this.children.push(...list); } });
+  globalThis.document = { createElementNS: (_, name) => node(name) };
+  try {
+    const net = createNetwork();
+    const block = dataBlock(net, 300);
+    const [label, gear] = block.children;
+    const cells = block.children.slice(2).map((cell) => cell.children[0].attributes);
+    const bottom = Math.max(...cells.map((cell) => cell.y + cell.height));
+    assert.ok(label.attributes.y - 13 >= bottom);
+    assert.ok(gear.children.find((child) => child.name === "circle").attributes.cy < cells[0].y);
+  } finally {
+    delete globalThis.document;
+  }
 });

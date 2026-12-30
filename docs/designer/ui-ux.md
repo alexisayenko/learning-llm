@@ -21,7 +21,8 @@ canvas with the formulas under it and the side panel to its right.
 ### Training data
 
 - A table of its own: one row per example, columns x₁ … xₙ and one target y.
-- On the canvas the x of the selected row is a column of cells at the left edge. A click on it opens
+- On the canvas the x of the selected row is a column of cells at the left edge, the gear above it
+  and the row count ("row 3 of 12") under it. A click on it opens
   and closes the table over the canvas; a drag from a cell makes a link.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
 - The table edits like a spreadsheet: click a cell and type (x ±5, y ±10; a comma works too).

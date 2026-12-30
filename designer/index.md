@@ -149,7 +149,7 @@ styles: [nn-designer.css]
       </div>
       <div id="nn-table" class="nn-table" hidden>
         <button type="button" class="nn-close" data-table="close" aria-label="Close" title="Close">×</button>
-        <p>Training data: one row per example. The selected row feeds the diagram.</p>
+        <p>Training data: one row per example. The selected example feeds the diagram.</p>
         <div class="nn-table-body"></div>
       </div>
     </div>

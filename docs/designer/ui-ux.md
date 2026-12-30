@@ -21,8 +21,8 @@ canvas with the formulas under it and the side panel to its right.
 ### Training data
 
 - A table of its own: one row per example, columns x₁ … xₙ and one target y.
-- On the canvas the x of the selected row is a column of cells at the left edge, the gear and "training data" above it (over the y cells the gear and "target", over the ŷ cells, a gap apart, "prediction")
-  and the row count ("row 3 of 12") under it. A drag from a cell makes
+- On the canvas the x of the selected example is a column of cells at the left edge, the gear and "training data" above it (over the y cells the gear and "target", over the ŷ cells, a gap apart, "prediction")
+  and the example count ("example 3 of 12") under it. A drag from a cell makes
   a link; a click on a cell does nothing.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
 - The table edits like a spreadsheet: click a cell and type (x and y ±1000; a comma works too; past the
@@ -46,7 +46,7 @@ canvas with the formulas under it and the side panel to its right.
   and removed like x columns, by the + on the lines of the y group and the trash of a selected column. The × in the top right corner
   closes the window.
 - Text in the table is not selected by dragging over it; the cell being edited selects as usual.
-- The selected row feeds the diagram, and its y is compared with ŷ.
+- The selected example feeds the diagram, and its y is compared with ŷ.
 
 ### Outputs
 
@@ -134,7 +134,7 @@ under the graph, and a dot marks the current input.
   curve with that input at 0, and at the current point the step between the two, labelled w₂·x₂ with no
   activation and Δh with one (w₂·x₂ then stands under the graph). An unconnected input is said to
   shift nothing. What its first input takes in every row (x₁, or the h of the neuron feeding it) is a purple dot
-  on the x axis, where within ±5; the selected row's is larger, with its value and a thin guide up to the line. A click (or
+  on the x axis, where within ±5; the selected example's is larger, with its value and a thin guide up to the line. A click (or
   Enter) on a dot selects that row.
 - The popup's name field and dropdown have a bottom line only, no box.
 - The popup's graph is moved by dragging and zoomed by the wheel or a pinch about the pointer: half

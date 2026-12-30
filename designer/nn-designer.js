@@ -646,7 +646,7 @@ function plot({ xName, yName, points, dot, rows = [], zero = [], shift, }, view 
   // The data on the x axis, the selected row last so that it lies on top, with a guide up to the line.
   const data = [...rows].sort((a, b) => a.selected - b.selected).flatMap(({ row, x, selected }) => {
     const [px] = at([x, 0]);
-    const name = `Row ${row + 1}: ${xName} = ${format(x)}`;
+    const name = `Example ${row + 1}: ${xName} = ${format(x)}`;
     const mark = svgElement("g", { class: `nn-datum${selected ? " is-selected" : ""}`, "data-row": row, tabindex: 0, role: "button", "aria-label": name, "aria-pressed": selected },
       svgElement("title", {}, name),
       svgElement("circle", { class: "nn-datum-hit", cx: px, cy: axisY, r: 6 }),
@@ -803,8 +803,8 @@ export function dataBlock(net, height, picked = null) {
     svgElement("rect", { class: "nn-cell", x: DATA_X, y: top + i * CELL_HEIGHT, width: DATA_WIDTH, height: CELL_HEIGHT }),
     text(DATA_X + DATA_WIDTH / 2, top + i * CELL_HEIGHT + 20, `x${subscript(i + 1)} = ${format(value)}`, "nn-label nn-xy")));
   return svgElement("g", { class: "nn-data-block" },
-    // The row count stands under the cells: beside the gear, two-digit numbers ran into it.
-    text(DATA_X, top + cells.length * CELL_HEIGHT + 16, `row ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label nn-start"),
+    // The example count stands under the cells: beside the gear, two-digit numbers ran into it.
+    text(DATA_X, top + cells.length * CELL_HEIGHT + 16, `example ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label nn-start"),
     dataGear(DATA_X + 8, top - 13, "x"), text(DATA_X + 22, top - 9, "training data", "nn-label nn-xy nn-start nn-data-title"), ...cells);
 }
 
@@ -1225,15 +1225,15 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       return head;
     });
     const rows = net.data.rows.map((row, r) => {
-      const pick = button("nn-pick", `Use row ${r + 1}`, String(r + 1), () => {
+      const pick = button("nn-pick", `Use example ${r + 1}`, String(r + 1), () => {
         selectRow(r);
         pickWhole(null, pickedRow === r ? null : r);
       });
-      const remove = button("nn-remove-one", `Remove row ${r + 1}`, trash(), () => reshape(() => removeRow(net, r), () => [Math.min(r, net.data.rows.length - 1), -1]));
+      const remove = button("nn-remove-one", `Remove example ${r + 1}`, trash(), () => reshape(() => removeRow(net, r), () => [Math.min(r, net.data.rows.length - 1), -1]));
       remove.disabled = net.data.rows.length <= 1;
       const cells = names.map((name, c) => {
         const [target, prop] = c < count ? [row.x, c] : [row.y, c - count];
-        const field = element("input", { type: "text", inputMode: "decimal", autocomplete: "off", className: "nn-xy", value: target[prop], ariaLabel: `${name} of row ${r + 1}` });
+        const field = element("input", { type: "text", inputMode: "decimal", autocomplete: "off", className: "nn-xy", value: target[prop], ariaLabel: `${name} of example ${r + 1}` });
         field.addEventListener("focus", () => {
           pickWhole(null, null);
           field.select();
@@ -1254,7 +1254,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       });
       return element("tr", {}, element("th", { scope: "row" }, placed(pick, r, -1), remove), ...cells);
     });
-    const addOne = button("nn-add-one nn-add-row", "Add row", "+", () => reshape(() => addRow(net), () => [net.data.row, 0]));
+    const addOne = button("nn-add-one nn-add-row", "Add example", "+", () => reshape(() => addRow(net), () => [net.data.row, 0]));
     const labels = names.map((name, c) => buildLabel(c, name));
     tableBody.replaceChildren(
       element("table", {}, element("thead", {},

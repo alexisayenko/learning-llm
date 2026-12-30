@@ -153,6 +153,7 @@ styles: [nn-designer.css]
         <div class="nn-table-body"></div>
       </div>
     </div>
+    <p class="nn-colours"><span class="nn-xy">Violet</span>: given data (x, y). <span class="nn-yhat">Yellow</span>: computed by the network (h, ŷ).</p>
     <div id="nn-result" class="nn-result"></div>
   </div>
   <div id="nn-panel" class="nn-panel" hidden>

@@ -474,6 +474,20 @@ export const TUNE_PIXELS = 4;
 export const tuned = (value, steps, limit) => (steps ? Math.max(-limit, Math.min(limit, Math.round((value + steps * 0.1) * 10) / 10)) : value);
 const ARROW_STEPS = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
 
+// Thin dashed lines set off what goes in, at the left, and what comes out, at the right.
+function zones(width, height) {
+  const zone = (side, x, anchor, label, ...parts) => [
+    svgElement("path", { class: `nn-zone nn-zone-${side}`, d: `M${x} 8V${height - 8}` }),
+    svgElement("text", { class: `nn-zone-label ${anchor}`, x: label, y: height - 10 }, ...parts),
+  ];
+  const part = (content, kind) => svgElement("tspan", { class: `nn-${kind}` }, content);
+  const right = outputLeft(width) - 14;
+  return [
+    ...zone("in", DATA_X + DATA_WIDTH + 14, "nn-end", DATA_X + DATA_WIDTH + 8, part("inputs", "xy")),
+    ...zone("out", right, "nn-start", right + 6, part("computed ŷ", "yhat"), " · ", part("given y", "xy")),
+  ];
+}
+
 export function parameters(net, node) {
   const row = currentRow(net);
   const list = inputs(node).flatMap((port, i) => [
@@ -1031,7 +1045,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       : [];
     const top = net.nodes.length ? [summary(net, width)] : [];
     put(canvas, svgElement("g", { transform: `scale(${scale})` },
-      ...top, dataBlock(net, height, picked), ...outputBlock(net, width, height, pending),
+      ...zones(width, height), ...top, dataBlock(net, height, picked), ...outputBlock(net, width, height, pending),
       svgElement("g", { class: "nn-wires" }, ...wires(width, height)), ...groups, ...loose));
   }
 

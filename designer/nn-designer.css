@@ -575,3 +575,12 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
   .nn-row select { min-height: 44px; }
   .nn-row button { flex-basis: 44px; }
 }
+
+/* Where the data come in and the answers come out, and what the two colours say. */
+.nn-zone { fill: none; stroke-width: 1; stroke-dasharray: 3 5; opacity: 0.6; pointer-events: none; }
+.nn-zone-in { stroke: var(--nn-xy); }
+.nn-zone-out { stroke: var(--nn-yhat); }
+.nn-canvas text.nn-zone-label { font-size: 11px; pointer-events: none; fill: var(--muted); }
+.nn-canvas .nn-zone-label tspan.nn-xy { fill: var(--nn-xy); }
+.nn-canvas .nn-zone-label tspan.nn-yhat { fill: var(--nn-yhat); }
+.nn-colours { margin: 4px 0 0; font-size: 0.75rem; color: var(--muted); }

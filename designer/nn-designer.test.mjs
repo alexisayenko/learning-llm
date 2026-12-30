@@ -1104,3 +1104,8 @@ test("a weight knob gets no dashed box, unlike a place to connect to", () => {
   const styles = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
   assert.match(styles, /\.nn-tune rect\.nn-hit:hover \{ stroke: none; \}/);
 });
+
+test("the page says what violet and yellow mean", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.match(page, /class="nn-colours"><span class="nn-xy">Violet<\/span>: given data \(x, y\)\. <span class="nn-yhat">Yellow<\/span>: computed by the network \(h, ŷ\)\./);
+});

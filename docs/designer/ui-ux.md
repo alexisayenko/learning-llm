@@ -115,7 +115,9 @@ canvas with the formulas under it and the side panel to its right.
 x and y are dark purple (lighter on the dark theme). The weight and bias lines alternate between two
 lengths, which keeps a box with many inputs narrow. Each neuron shows its name, its activation
 function, its inputs, its output, and its weights and bias as
-lines ending in a knob under the box. error = ŷ − y and loss = (ŷ − y)². Under the canvas, in small type, the same numbers are worked out, a group
+lines ending in a knob under the box. error = ŷ − y and loss = (ŷ − y)². On the canvas a thin dashed line sets off the input column, captioned "inputs", and another the
+output cells, "computed ŷ · given y". A line under the canvas says what the colours mean: violet for
+the given data (x, y), yellow for what the network computed (h, ŷ). Under that, in small type, the same numbers are worked out, a group
 to a neuron and one to the outputs, side by side where they fit, the lines of a group aligned at "=";
 an output without a source has no lines, and with none wired there is no loss line. With several
 neurons the selected one's group is outlined like its box, and a click on a group selects its neuron: S and the activation of each

@@ -95,6 +95,7 @@ styles: [nn-designer.css]
   <button type="button" id="nn-remove" disabled>Remove neuron</button>
   <button type="button" id="nn-link-all" disabled>Connect all</button>
   <button type="button" id="nn-unlink-all" disabled>Remove input links</button>
+  <button type="button" id="nn-data-open">Data table</button>
   <button type="button" id="nn-reset">Reset</button>
 </div>
 <p id="nn-hint" class="nn-hint" hidden></p>
@@ -102,6 +103,42 @@ styles: [nn-designer.css]
   <div>
     <div class="nn-stage">
       <svg id="nn-canvas" class="nn-canvas" role="group" aria-label="Network canvas"></svg>
+      <div id="nn-neuron" class="nn-neuron" role="dialog" aria-label="Neuron settings" hidden>
+        <button type="button" class="nn-close" data-neuron="close" aria-label="Close" title="Close">×</button>
+        <fieldset class="nn-group nn-meta">
+          <legend>Metadata</legend>
+          <p>A name for you to tell the neuron by; the calculation does not use it.</p>
+          <div class="nn-row nn-choice">
+            <label for="nn-name">Name</label>
+            <input type="text" id="nn-name" maxlength="20" autocomplete="off">
+          </div>
+        </fieldset>
+        <fieldset class="nn-group nn-hyper">
+          <legend>Hyperparameters</legend>
+          <p>The activation function f: chosen by you, before training.</p>
+          <div class="nn-row nn-choice">
+            <label for="nn-f">f</label>
+            <select id="nn-f">
+              <option value="none">None: keep S as it is</option>
+              <option value="relu">ReLU: replace negative with zero</option>
+              <option value="sigmoid">Sigmoid: squash any number into 0…1</option>
+              <option value="step">Step *: 0 or 1</option>
+            </select>
+          </div>
+        </fieldset>
+        <div class="nn-graphs">
+          <figure data-graph="neuron">
+            <figcaption>Selected neuron<span data-number></span></figcaption>
+            <svg viewBox="0 0 180 180" role="img" aria-label="Output of the selected neuron against its first input"></svg>
+            <p></p>
+          </figure>
+        </div>
+        <fieldset class="nn-group nn-learned">
+          <legend>Parameters</legend>
+          <p><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>: fitted during training, updated once per iteration.</p>
+          <div class="nn-learned-rows"></div>
+        </fieldset>
+      </div>
       <div id="nn-table" class="nn-table" hidden>
         <button type="button" class="nn-close" data-table="close" aria-label="Close" title="Close">×</button>
         <p>Training data: one row per example. The selected row feeds the diagram.</p>
@@ -112,44 +149,13 @@ styles: [nn-designer.css]
   </div>
   <div id="nn-panel" class="nn-panel" hidden>
     <div class="nn-graphs">
-      <figure data-graph="neuron">
-        <figcaption>Selected neuron<span data-number></span></figcaption>
-        <svg viewBox="0 0 180 180" role="img" aria-label="Output of the selected neuron against its first input"></svg>
-        <p></p>
-      </figure>
       <figure data-graph="network">
         <figcaption>Network</figcaption>
         <svg viewBox="0 0 180 180" role="img" aria-label="Prediction of the network against its first input, with the piece of the selected neuron"></svg>
+        <ul class="nn-legend"></ul>
         <p></p>
       </figure>
     </div>
-    <fieldset class="nn-group nn-data">
-      <legend>Data<span class="nn-which"></span></legend>
-      <p><span class="nn-xy">x₁ … xₙ</span> and the target <span class="nn-xy">y</span> of the selected row of the data table.</p>
-      <div class="nn-toolbar">
-        <button type="button" data-input="add">Add input</button>
-        <button type="button" data-input="remove">Remove input</button>
-      </div>
-      <div class="nn-data-rows"></div>
-    </fieldset>
-    <fieldset class="nn-group nn-hyper">
-      <legend>Hyperparameters<span class="nn-which"></span></legend>
-      <p>The activation function f: chosen by you, before training.</p>
-      <div class="nn-row nn-choice">
-        <label for="nn-f">f</label>
-        <select id="nn-f">
-          <option value="none">None: keep S as it is</option>
-          <option value="relu">ReLU: replace negative with zero</option>
-          <option value="sigmoid">Sigmoid: squash any number into 0…1</option>
-          <option value="step">Step *: 0 or 1</option>
-        </select>
-      </div>
-    </fieldset>
-    <fieldset class="nn-group nn-learned">
-      <legend>Parameters<span class="nn-which"></span></legend>
-      <p><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>: fitted during training, updated once per iteration.</p>
-      <div class="nn-learned-rows"></div>
-    </fieldset>
   </div>
 </div>
 </div>

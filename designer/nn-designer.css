@@ -1,8 +1,8 @@
 /* Colour says where a number comes from: data (x and the target y) dark purple, weights dark green,
    the bias blue, the prediction ŷ yellow. Lighter tones on the dark theme. */
-:root { --nn-xy: #4b1d7a; --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; }
+:root { --nn-xy: #4b1d7a; --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; --nn-part: #0b7d80; }
 @media (prefers-color-scheme: dark) {
-  :root { --nn-xy: #b99be8; --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; }
+  :root { --nn-xy: #b99be8; --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; --nn-part: #5cc9cc; }
 }
 
 @media (max-width: 760px) {
@@ -155,7 +155,9 @@
   -webkit-touch-callout: none;
 }
 
-.nn-node { cursor: grab; }
+.nn-node { cursor: grab; outline: none; }
+.nn-node:focus-visible .nn-body { stroke: var(--accent); stroke-width: 3; }
+.nn-canvas text.nn-title { font-weight: 500; }
 .nn-node.is-dragged { cursor: grabbing; }
 .nn-body { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
 .nn-node.is-dragged .nn-body { stroke: var(--accent); }
@@ -173,8 +175,6 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-link:hover .nn-wire { stroke: var(--accent); }
 .nn-loose { stroke-dasharray: 4 4; pointer-events: none; }
 .nn-hint { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
-.nn-fed { flex: 1; color: var(--muted); font-size: 0.85rem; }
-.nn-row .nn-unlink { flex: none; padding: 0 10px; }
 .nn-tail { stroke-width: 1.5; }
 .nn-knob { fill: var(--bg); }
 .nn-canvas text { fill: var(--fg); font-variant-numeric: tabular-nums; }
@@ -195,6 +195,13 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
   margin-bottom: 10px;
 }
 .nn-graphs figure { margin: 0; }
+/* The network's graph takes the whole side column; lines and lettering are scaled back to match. */
+.nn-panel .nn-graphs { grid-template-columns: minmax(0, 420px); }
+.nn-panel .nn-graphs text { font-size: 7px; }
+.nn-panel .nn-graph { stroke-width: 2.2; }
+.nn-panel .nn-mark,
+.nn-panel .nn-dot { stroke-width: 1; }
+.nn-panel .nn-graphs p { font-size: 0.78rem; }
 .nn-graphs figcaption {
   font-size: 0.78rem;
   letter-spacing: 0.08em;
@@ -206,7 +213,13 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-graphs text.nn-end { text-anchor: end; }
 .nn-graphs p { margin: 2px 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
 .nn-grid { fill: none; stroke: var(--rule-soft); stroke-width: 0.5; }
-.nn-active { fill: none; stroke: var(--accent); stroke-width: 4.5; stroke-linejoin: round; }
+/* The selected neuron on the network's graph: its own output dashed, its share of ŷ solid. */
+.nn-own { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 6 4; }
+.nn-part { fill: none; stroke: var(--nn-part); stroke-width: 1.6; }
+.nn-legend { margin: 4px 0 2px; padding: 0; list-style: none; font-size: 0.78rem; }
+.nn-legend li::before { content: ""; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--nn-yhat); }
+.nn-legend .nn-key-own::before { border-top: 3px dashed var(--accent); }
+.nn-legend .nn-key-part::before { border-top-color: var(--nn-part); }
 .nn-mark { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
 .nn-dot { fill: var(--nn-yhat); stroke: var(--fg); stroke-width: 1.5; }
 .nn-group {
@@ -260,14 +273,9 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 }
 
 /* As in the drawing: data is purple, learned parameters have their own colours. */
-.nn-data .nn-row button,
-.nn-data .nn-toolbar button:not(:disabled) { color: var(--nn-xy); }
-.nn-data .nn-row input { accent-color: var(--nn-xy); }
-.nn-data .nn-name { color: var(--nn-xy); }
 .nn-xy { color: var(--nn-xy); }
 .nn-canvas text.nn-xy,
 .nn-info text.nn-xy { fill: var(--nn-xy); }
-.nn-canvas text.is-cut { opacity: 0.45; }
 .nn-row button:disabled,
 .nn-row input:disabled { opacity: 0.4; cursor: default; }
 
@@ -277,9 +285,27 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-data-block:hover .nn-cell { stroke-width: 2.5; }
 .nn-cell.nn-yhat { stroke: var(--nn-yhat); }
 .nn-feed .nn-wire { stroke-width: 1; }
-.nn-feed.is-cut .nn-wire { stroke-dasharray: 3 5; opacity: 0.6; }
+.nn-stub .nn-wire { stroke-width: 2; }
+.nn-stub path.nn-hit { stroke-width: 18; }
+.nn-data-block [data-column] { cursor: pointer; touch-action: none; }
 .nn-target.is-pending { cursor: pointer; }
 .nn-target.is-pending .nn-cell { stroke-dasharray: 3 3; stroke-width: 2.5; }
+.nn-neuron {
+  position: absolute;
+  z-index: 1;
+  width: 320px;
+  max-width: calc(100% - 8px);
+  max-height: min(620px, calc(100dvh - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: 8px 12px 0;
+}
+.nn-neuron[hidden] { display: none; }
+.nn-neuron .nn-group { clear: both; }
+.nn-neuron .nn-meta { clear: none; margin-right: 34px; }
+.nn-neuron .nn-graphs { grid-template-columns: minmax(0, 220px); justify-content: center; }
+.nn-neuron input[type="text"] { flex: 1; min-width: 0; min-height: 30px; padding: 0 8px; font: inherit; font-size: 0.85rem; color: var(--fg); background: var(--bg); border: 1px solid var(--rule); }
 .nn-table {
   position: absolute;
   top: 8px;
@@ -288,12 +314,17 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
   max-height: calc(100% - 16px);
   overflow: auto;
   padding: 8px 12px;
+}
+/* Both popups stand out from the page in the same way. */
+.nn-table,
+.nn-neuron {
   background: var(--bg);
   border: 1px solid var(--fg);
   box-shadow: 0 12px 36px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.2);
 }
 @media (prefers-color-scheme: dark) {
-  .nn-table { box-shadow: 0 12px 40px rgb(0 0 0 / 0.85), 0 0 24px rgb(255 255 255 / 0.18); }
+  .nn-table,
+  .nn-neuron { box-shadow: 0 12px 40px rgb(0 0 0 / 0.85), 0 0 24px rgb(255 255 255 / 0.18); }
 }
 .nn-table[hidden] { display: none; }
 .nn-close {
@@ -314,34 +345,96 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-close:hover { color: var(--accent); }
 .nn-table p { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
 .nn-table table { border-collapse: collapse; font-size: 0.85rem; }
+/* The labels stand outside the table, each right above its column, which widens or wraps to fit. */
+.nn-table .nn-labels td { border: 0; padding: 0 1px 4px; vertical-align: bottom; white-space: normal; }
+.nn-table .nn-plate {
+  display: block;
+  width: 100%;
+  min-width: 5.5em;
+  min-height: 22px;
+  max-width: 9em;
+  margin: 0 auto;
+  padding: 1px 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  cursor: text;
+}
+.nn-table .nn-plate.is-empty { color: var(--muted); border-style: dashed; white-space: nowrap; opacity: 0.55; }
+.nn-table .nn-plate.is-empty:hover,
+.nn-table .nn-plate.is-empty:focus { opacity: 1; }
+.nn-table .nn-plate[hidden],
+.nn-table td input.nn-plate-field[hidden] { display: none; }
+.nn-table td input.nn-plate-field { min-width: 8em; height: 24px; font-size: 0.75rem; text-align: left; border: 1px solid var(--rule); }
 .nn-table th,
 .nn-table td { padding: 0; border: 1px solid var(--rule); text-align: center; font-weight: 500; white-space: nowrap; }
 .nn-table th { padding: 0 4px; }
-.nn-table input { width: 4em; height: 30px; padding: 0 6px; font: inherit; text-align: right; background: transparent; border: 0; }
-.nn-table input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
-.nn-table .nn-gap { border-top: 0; border-bottom: 0; }
+.nn-table td input { width: 100%; min-width: 4em; box-sizing: border-box; height: 30px; padding: 0 6px; font: inherit; text-align: right; background: transparent; border: 0; }
+.nn-table td input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* A rule sets the targets apart from the inputs. */
 .nn-table .nn-y { border-left: 3px solid var(--fg); }
 .nn-table tr.is-selected { background: var(--rule-soft); }
 .nn-table button.nn-pick,
 .nn-table button.nn-remove-one,
 .nn-table button.nn-add-one { font: inherit; background: transparent; border: 0; cursor: pointer; min-width: 26px; min-height: 30px; padding: 0 4px; color: var(--fg); }
-.nn-table tr.is-selected .nn-pick { color: var(--accent); font-weight: 700; }
+.nn-table tbody tr.is-selected th .nn-pick { color: var(--accent); font-weight: 700; }
 .nn-table button.nn-remove-one { color: var(--muted); min-width: 20px; opacity: 0; }
-.nn-table th:hover > .nn-remove-one,
 .nn-table tbody tr:hover .nn-remove-one,
+.nn-table th.is-col .nn-remove-column,
 .nn-table button.nn-remove-one:focus { opacity: 1; }
 .nn-table button.nn-remove-one:hover { color: var(--accent); }
 .nn-table button.nn-remove-one:disabled { visibility: hidden; }
 .nn-table button.nn-add-one { color: var(--accent); border: 1px dashed var(--rule); }
 .nn-table button.nn-add-one:disabled { opacity: 0.35; cursor: default; }
+/* A column's × keeps its room, so that selecting does not move the table. */
+.nn-table th:not(.is-col) .nn-remove-column { visibility: hidden; }
+.nn-table th.is-col,
+.nn-table td.is-col { background: var(--rule-soft); box-shadow: inset 0 0 0 100px rgb(128 128 128 / 0.08); }
+.nn-table button.nn-col { font: inherit; color: inherit; min-width: 30px; min-height: 30px; padding: 0 4px; background: transparent; border: 0; cursor: pointer; }
+/* Row numbers stand in a quiet gutter of their own, a gap away from the data. */
+.nn-table tbody th,
+.nn-table .nn-corner { border: 0; padding: 0 10px 0 0; background: var(--bg); }
+.nn-table tbody th .nn-pick { color: var(--muted); font-size: 0.75rem; }
+.nn-table thead th { position: relative; }
+.nn-table button.nn-insert {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  opacity: 0;
+}
+.nn-table button.nn-insert:hover,
+.nn-table button.nn-insert:focus-visible,
+.nn-table button.nn-insert.is-near { opacity: 1; }
+/* Text is not selected by dragging over the table; the field being edited keeps its own selection. */
+.nn-table { -webkit-user-select: none; user-select: none; }
+.nn-table input { -webkit-user-select: text; user-select: text; }
 .nn-table button.nn-add-row { display: block; width: 100%; margin-top: 4px; }
 @media (hover: none) {
   .nn-table button.nn-remove-one { opacity: 1; }
-  .nn-table input { height: 44px; }
+  .nn-table td input { height: 44px; }
   .nn-table button.nn-pick,
   .nn-table button.nn-remove-one,
+  .nn-table button.nn-col,
   .nn-table button.nn-add-one { min-width: 44px; min-height: 44px; }
+  /* With no hover, the "+" comes with the selected column. */
+  .nn-table th:not(.is-col) .nn-insert { pointer-events: none; }
+  .nn-table th.is-col button.nn-insert { opacity: 1; width: 32px; height: 32px; right: -16px; }
 }
 
 .nn-w { color: var(--nn-w); }

@@ -26,10 +26,22 @@ panel to its right.
 - The table edits like a spreadsheet: click a cell and type (x ±5, y ±10; a comma works too).
   **Tab**, **Enter** (down, with Shift up) and the arrows move between cells. No pasting of blocks.
 - A vertical rule sets y apart from the x columns.
-- Click a row number to select that row; editing a cell selects its row too.
-- **+** before y adds an input column, **+** under the table adds a row (a copy of the selected one).
-  **×** on a column header or beside a row number removes it; it shows on hover or keyboard focus,
-  and always on touch screens. The × in the top right corner closes the window.
+- A column, y included, can be given a label of up to 30 characters ("price", "distance"). It is a
+  plate directly above its column, which widens or wraps it; the header stays x₁ … y. Click a plate,
+  or a faint **+ label**, to type; Enter or leaving keeps it, Escape does not, empty removes it. Kept
+  with the data; **Reset** clears it, and removing a column drops its label.
+- **Data table** in the toolbar, or a click on an x or y cell, opens and closes it. It is the only
+  place where values and the number of inputs are changed.
+- Row numbers stand in a muted gutter without a header, a gap away from the data. A click on one
+  selects the row; editing a cell selects its row too.
+- There is no "+" column. Pointing at the line between two x columns, or after the last, shows a
+  **+** that puts a new input there; values, weights, links and labels of the later columns move on.
+  It is also reached by **Tab**, and on touch screens it comes with the selected column.
+- A click on an x header selects the whole column, and only then is its **×** shown.
+- **+** under the table adds a row (a copy of the selected one). **×** beside a row number removes it;
+  it shows on hover or keyboard focus, and always on touch screens. The × in the top right corner
+  closes the window.
+- Text in the table is not selected by dragging over it; the cell being edited selects as usual.
 - The selected row feeds the diagram, and its y is compared with ŷ.
 
 ### Outputs
@@ -46,20 +58,31 @@ panel to its right.
 
 - A new neuron has one input per x column, weights 1.5 and −0.5 (further ones 0.5), bias −1 and
   ReLU. The first row is x₁ = 2, x₂ = 1, y = 1.
-- There are 1 to 10 x columns (**Add input**, **Remove input**, for all neurons at once; a new
-  column has x = 1, w = 0.5).
-- Nothing is linked at first. Each x has a faint dashed line to its input of every neuron; clicking
-  it makes the link, and a second click removes it. Without a link the weight counts as zero.
-  **Connect all** and **Remove input links** do this to all of them; the link between neurons is not
-  an input link and stays.
+- There are 1 to 10 x columns, added and removed in the table for all neurons at once; a new
+  column has x = 1, w = 0.5.
+- Nothing is linked at first. An unconnected input is a short stub at the neuron's edge, labelled
+  xᵢ = 0: it gives the neuron 0, whatever the data say, and its weight is kept. Connect it by a click
+  on the stub, or by dragging between the x cell and the stub or the neuron (xᵢ goes to input xᵢ
+  only). A click on a link removes it. An unwired output is a short stub too.
+  **Connect all** and **Remove input links** do all the inputs; the link between neurons is not an
+  input link and stays.
 - A neuron has one output.
-- Neurons are dragged with the mouse; clicking one selects it for the side panel.
+- Neurons are dragged with the mouse; clicking one selects it and opens its popup.
 - A link from the other neuron takes the place of the x on that input.
 - Connect by clicking an output and then an input of the other neuron, or by dragging. There is one
   link at most; connecting again moves it. Self-links and loops are refused. The feeding neuron is
   placed on the left.
-- Disconnect by clicking the link, or **Disconnect** in the panel.
+- Disconnect by clicking the link.
 - The network's output is that of the fed neuron, or else of the last one added.
+
+### Neuron popup
+
+- Each neuron's name stands above its box: **neuron 1**, **neuron 2** unless renamed.
+- A click on a neuron (not a drag, nor a click that connects), or Enter on it, opens a popup beside
+  it, in three sections: **Metadata** (name, up to 20 characters, only a label), **Hyperparameters**
+  (f), then the graph **Selected neuron**, and **Parameters** (weights ±3 and bias ±5; sliders step by 0.1 and have − and + buttons). The
+  weight of an unconnected input is disabled. Changes show at once; a long popup scrolls inside.
+  The × in its corner, Escape or a press outside closes it.
 
 ### Canvas and formulas
 
@@ -71,19 +94,15 @@ neuron in chain order, then ŷ = a, error and loss. Sigmoid results have 3 decim
 
 ### Side panel
 
-1. Two graphs, **Selected neuron** and **Network**, both live, −5 to 5 on each axis.
+1. The graph **Network**; **Selected neuron** is in the neuron popup. Both are live, −5 to 5 on each
+   axis.
    - Selected neuron: its output against its first input.
    - Network: ŷ against the first x of the chain.
    - Other inputs stay at their values, said under the graph. A dot marks the current input.
-   - On the network graph the selected neuron's piece: a thick stretch where its ReLU is above 0 or
-     its Step gives 1, and a diamond at its bend or jump (Sigmoid: its midpoint, no stretch; None:
-     nothing). A neuron outside the network is said to be not connected.
-2. **Data**: x (±5) and y (±10) of the selected row. An input fed by the other neuron shows its
-   source and no slider.
-3. **Hyperparameters**: the activation function f.
-4. **Parameters**: weights (±3) and bias (±5).
-
-Sliders step by 0.1 and have − and + buttons.
+   - The network graph fills the side column, with a legend: ŷ; dashed, the selected neuron's own
+    output a against x₁; and its share of ŷ, which is ŷ less ŷ with that a at 0. For the output
+    neuron a is ŷ (the dashes run along it) and no share is drawn. A neuron that does not feed ŷ has
+    its curve only, and is said so. A diamond on ŷ marks where the selected neuron's S crosses zero.
 
 ### Fitting the window
 

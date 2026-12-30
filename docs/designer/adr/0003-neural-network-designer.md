@@ -54,11 +54,12 @@ output wire was stored keeps the links it showed.
 
 ### Input k of every neuron takes x_k
 
-Every neuron has one input per x column, not linked at first. A removed link holds that weight at zero,
-in the calculation now and in training later; the number is kept and returns with the link. A link
+Every neuron has one input per x column, not linked at first. An input without a link is 0, so it adds
+nothing to the sum and its weight gets no gradient in training later; the weight is kept. It is drawn
+as a short stub, not as a faint line to the data. A link
 from another neuron replaces the x on the input it enters. A neuron has one output, which may feed
 several neurons (with two neurons there is only one to feed). Built as proposed, not yet confirmed by
-the owner: a click toggles a link, the zero weight, and the selected row feeding
+the owner: a click toggles a link, an unconnected input counting as nothing, and the selected row feeding
 the diagram.
 
 ### Saved in the browser only
@@ -70,13 +71,19 @@ state is dropped. **Reset** clears it.
 
 Weight and bias lines alternate between two lengths, so a box with many inputs can be narrow.
 
+### Data is edited in one place
+
+The table holds the x and y values and the number of inputs. What belongs to one neuron (name, f, its
+graph, w and b) is in that neuron's popup, opened by a click on it. The side panel keeps the network's
+graph.
+
 ### At most two neurons, in series, for now
 
 A limit of the current step (`MAX_NEURONS`), not of the idea.
 
-### Graphs are part of the side panel
+### Each neuron and the network have a graph
 
-The selected neuron and the network each have a graph with fixed axes from −5 to 5, so that a change
+The selected neuron (in its popup) and the network (in the side panel) each have a graph with fixed axes from −5 to 5, so that a change
 of a weight or the bias visibly moves the line. There is no switch to turn a neuron off: removing it
 and disconnecting it cover that.
 

@@ -40,8 +40,7 @@ with the target. y and ŷ belong to the network, not to a neuron.
 ### Several outputs
 
 _2026-12-30, the owner's choice._ The data may hold several target columns y1…ym, each with its own
-ŷ. A neuron's h can be wired to one ŷ and a ŷ takes one neuron; the two neurons either stand in
-parallel or in series. The loss is the sum of the squared errors of the wired outputs. The saved state
+ŷ. A neuron's h can be wired to one ŷ and a ŷ takes one neuron. The loss is the sum of the squared errors of the wired outputs. The saved state
 holds the targets and wires as lists and still reads the earlier single values.
 
 ### Colour says where a number comes from
@@ -70,9 +69,11 @@ state is dropped. **Reset** clears it.
 
 Weight and bias lines alternate between two lengths, so a box with many inputs can be narrow.
 
-### At most two neurons, in series, for now
+### At most three neurons, for now
 
-A limit of the current step (`MAX_NEURONS`), not of the idea.
+_2026-12-30, the owner's choice (it was two, in series)._ Three neurons wired in any way without a
+loop: series, parallel or several into one. A limit of the current step (`MAX_NEURONS`), not of the
+idea.
 
 ### The Theory tab stays short, in the owner's wording
 
@@ -86,5 +87,4 @@ How training will look and work.
 
 ## Next steps
 
-1. Parallel neurons feeding an output neuron.
-2. Training: fitting w and b.
+1. Training: fitting w and b.

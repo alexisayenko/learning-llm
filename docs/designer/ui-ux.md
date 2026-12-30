@@ -1,6 +1,6 @@
 # Neural network designer
 
-`/lab/neural-network-designer/`: a desktop page for building a network of up to two neurons by hand
+`/lab/neural-network-designer/`: a desktop page for building a network of up to three neurons by hand
 and watching what each number does. Decisions: [ADR 0003](../adr/0003-neural-network-designer.md)
 (model and scope), [ADR 0004](../adr/0004-neural-network-designer-editing.md) (wiring and editing).
 Sources: [page](../../web/lab/neural-network-designer.md),
@@ -49,10 +49,10 @@ canvas with the formulas under it and the side panel to its right.
 
 ### Outputs
 
-- A neuron's output is always called h (h₁, h₂ with two), its activation function a[·].
+- A neuron's output is always called h (h₁, h₂, h₃ with several), its activation function a[·].
 - There are 1 to 10 outputs, a y column each. At the right edge stands a row of cells per output, ŷ
   (orange) and y (purple), numbered when there are several. A neuron gives at most one ŷ and a ŷ
-  takes one neuron, so two neurons can stand side by side as two outputs. An unwired ŷ and its error
+  takes one neuron, so neurons can stand side by side as separate outputs. An unwired ŷ and its error
   show a dash; the loss adds up the squared errors of the wired ones. The corner of the canvas keeps
   the error only when there is one output.
 - At the right edge are the cells ŷ (orange) and y (purple). No output is wired at first: click an
@@ -72,16 +72,20 @@ canvas with the formulas under it and the side panel to its right.
   one source per input, and the same x may feed several: drag an x cell to an input, or click the
   cell and then the input. A click on a stub, or a drop on the neuron's box, takes the x of the
   input's own number. A link is labelled with its source. A click on a link removes it. An unwired output is a short stub too.
-  **Connect all** and **Remove input links** do all the inputs; the link between neurons is not an
-  input link and stays.
+  **Connect all** and **Remove input links** do all the inputs; links between neurons are not
+  input links and stay.
 - A neuron has one output.
-- Neurons are dragged with the mouse; clicking one only selects it.
-- A link from the other neuron takes the place of the x on that input.
-- Connect by clicking an output and then an input of the other neuron, or by dragging. There is one
-  link at most; connecting again moves it. Self-links and loops are refused. The feeding neuron is
-  placed on the left.
+- There are at most three neurons, numbered along the links: a feeding neuron before those it feeds.
+- Neurons are dragged with the mouse; clicking one only selects it. A second, unhurried click on the
+  selected neuron, or a click on the empty canvas, leaves no neuron selected.
+- A link from another neuron takes the place of the x on that input.
+- Connect by clicking an output and then an input of another neuron, or by dragging. Any h goes to
+  any input of any other neuron, so neurons can stand in series, in parallel or several into one.
+  Self-links and loops, however long, are refused. When a new link would run from right to left the
+  neurons are set out afresh. A link that would run behind a neuron goes over it.
 - Disconnect by clicking the link.
 - The network's output is the neuron wired to ŷ.
+- **Remove neuron** removes the selected one, or the last when none is selected.
 - While a neuron is dragged only it and its lines are redrawn; a moving slider rewrites only what
   changes and is saved when let go.
 
@@ -124,15 +128,17 @@ under the graph, and a dot marks the current input.
   of the range in sight stays between 1 and 50, its centre within ±50. A double click or **Reset
   view** goes back to ±5, as does opening the popup again. The grid, end numbers, lines and row marks
   follow the range and are cut off at its edges; the wheel over the graph scrolls nothing.
-- **Network**, the side panel: ŷ against the first x of the chain, filling the column, with a legend:
-  ŷ; dashed, the selected neuron's own output h; and its share of ŷ, which is ŷ less ŷ with that h
-  at 0. For the output neuron h is ŷ (the dashes run along it) and no share is drawn. A neuron that
-  does not feed ŷ has its curve only, and is said so. A diamond on ŷ marks where the selected neuron's
-  S crosses zero.
+- **Network**, the side panel: ŷ against the first x that it depends on, filling the column, with a
+  legend: ŷ; a purple point at the current x for the target y, joined to ŷ by a segment, the error;
+  and for the selected neuron, dashed, its own output h; dotted, ŷ without it (its h at 0); and its
+  share, ŷ less that, so the last two add up to ŷ. For the output neuron h is ŷ (the dashes run
+  along it) and neither of the other two is drawn. A neuron that does not feed ŷ has its curve only,
+  and is said so. A diamond on ŷ marks where the selected neuron's S crosses zero. With no neuron
+  selected only ŷ and the target are drawn.
 
 ### Fitting the window
 
-- Two neurons never stay on top of each other: dropped or restored so, they are placed side by side.
+- Neurons never stay on top of each other: dropped or restored so, they are placed side by side.
 - A canvas too narrow for the x cells, the neurons and the output cells shows the drawing scaled
   down. When it would be below 80% beside the side panel, the panel moves under the canvas.
 
@@ -144,10 +150,9 @@ Russian originals and candidate points are in [`../content/labs.md`](../content/
 
 ## Not there yet
 
-No training, no more than one output or y column, no more than two neurons, no neurons side by side feeding an output neuron,
+No training, no more than one output or y column, no more than three neurons,
 no phone layout.
 
 ## Next steps
 
-1. Parallel neurons plus an output neuron.
-2. Training.
+1. Training.

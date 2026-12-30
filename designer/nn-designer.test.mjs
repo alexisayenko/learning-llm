@@ -184,11 +184,12 @@ const pair = () => {
   return { net, first, second, port: inputs(second)[1] };
 };
 
-test("there are at most two neurons", () => {
+test("there are at most three neurons", () => {
   const { net } = pair();
-  assert.equal(MAX_NEURONS, 2);
+  assert.equal(MAX_NEURONS, 3);
+  assert.ok(addNeuron(net));
   assert.equal(addNeuron(net), null);
-  assert.equal(net.nodes.length, 2);
+  assert.equal(net.nodes.length, 3);
 });
 
 test("a connected input takes the first neuron's result and keeps its own weight", () => {
@@ -201,12 +202,12 @@ test("a connected input takes the first neuron's result and keeps its own weight
   assert.equal(inputValue(net, port), 1);
 });
 
-test("there is one link, and it cannot make a loop", () => {
+test("an input takes one source, and links cannot make a loop", () => {
   const { net, first, second, port } = pair();
   assert.equal(connect(net, first, inputs(first)[0]), "A neuron cannot feed itself.");
   connect(net, first, inputs(second)[0]);
   connect(net, first, port);
-  assert.deepEqual(inputs(second).map((p) => p.from), [undefined, first.id]);
+  assert.deepEqual(inputs(second).map((p) => p.from), [first.id, first.id]);
   assert.equal(connect(net, second, inputs(first)[0]), "That would make a loop.");
   assert.equal(inputs(first)[0].from, undefined);
 });
@@ -398,13 +399,13 @@ test("the network graph has the selected neuron's own curve and its share of ŷ"
   // ŷ less what ŷ would be with h₁ at 0.
   const without = evaluate(net, second, { column: 0, value: 5, off: first.id }).yHat;
   near(ofFirst.part.at(-1)[1], ofFirst.points.at(-1)[1] - without);
-  assert.deepEqual(ofFirst.legend.map(([key]) => key), ["yhat", "own", "part"]);
+  assert.deepEqual(ofFirst.legend.map(([key]) => key), ["yhat", "target", "own", "rest", "part"]);
   assert.equal(ofFirst.marks.length, 1);
   near(ofFirst.marks[0][0], 0);
   const ofSecond = networkGraph(net, second);
   assert.deepEqual(ofSecond.own, ofSecond.points);
   assert.deepEqual(ofSecond.part, []);
-  assert.match(ofSecond.legend[1][1], /h₂ = ŷ/);
+  assert.match(ofSecond.legend[2][1], /h₂ = ŷ/);
   near(ofSecond.marks[0][0], 2);
   assert.match(ofSecond.note, /prediction.*bend/);
   second.activation = "none";
@@ -499,13 +500,13 @@ test("the whole state survives being saved and restored", () => {
   const again = restore(JSON.stringify(serialize(net)));
   assert.deepEqual(serialize(again), serialize(net));
   assert.deepEqual(outcome(again), outcome(net));
-  assert.equal(addNeuron(again), null);
+  assert.equal(again.nodes.length, 2);
 });
 
 test("missing, old or corrupt stored data is ignored", () => {
   const good = serialize(pair().net);
   const bad = [null, "", "{", "null", "[]", "{}", { ...good, version: 0 }, { ...good, data: { rows: [], row: 0 } },
-    { ...good, data: { ...good.data, row: 7 } }, { ...good, nodes: [...good.nodes, good.nodes[0]] },
+    { ...good, data: { ...good.data, row: 7 } }, { ...good, nodes: [...good.nodes, good.nodes[0], good.nodes[0]] },
     { ...good, nodes: [{ ...good.nodes[0], activation: "toString" }] }, { ...good, nodes: [{ ...good.nodes[0], inputs: [] }] }];
   for (const value of bad) assert.equal(restore(typeof value === "object" && value ? JSON.stringify(value) : value), null);
 });
@@ -978,4 +979,69 @@ test("a state saved before inputs could take any x loads with each on its own", 
   saved.nodes[0].inputs[0].column = 9;
   assert.equal(restore(JSON.stringify(saved)), null);
   assert.equal(inputs(node).length, 2);
+});
+
+const three = () => {
+  const net = createNetwork();
+  const nodes = [addNeuron(net), addNeuron(net), addNeuron(net)];
+  return { net, nodes };
+};
+
+test("three neurons go in series, never in a loop, and are numbered along the links", () => {
+  const { net, nodes: [a, b, c] } = three();
+  assert.equal(connect(net, c, inputs(b)[0]), null);
+  assert.equal(connect(net, b, inputs(a)[0]), null);
+  assert.deepEqual(net.nodes, [c, b, a]);
+  assert.equal(connect(net, a, inputs(c)[0]), "That would make a loop.");
+  assert.ok(lines(net)[0].startsWith("S₁ = "));
+  assert.deepEqual(serialize(restore(JSON.stringify(serialize(net)))), serialize(net));
+});
+
+test("two neurons fan in to a third; a saved loop is refused", () => {
+  const { net, nodes: [a, b, c] } = three();
+  connect(net, a, inputs(c)[0]);
+  connect(net, b, inputs(c)[1]);
+  wireOutput(net, c);
+  assert.equal(evaluate(net, c).s, inputs(c)[0].weight * evaluate(net, a).yHat + inputs(c)[1].weight * evaluate(net, b).yHat + c.bias);
+  const saved = serialize(restore(JSON.stringify(serialize(net))));
+  assert.deepEqual(saved, serialize(net));
+  saved.nodes[0].inputs[0].from = 2;
+  assert.equal(restore(JSON.stringify(saved)), null);
+});
+
+test("with no neuron selected the network graph shows only ŷ", () => {
+  const { net } = three();
+  const graph = networkGraph(net, null);
+  assert.deepEqual([graph.own, graph.part, graph.rest, graph.marks, graph.legend.map(([key]) => key)], [[], [], [], [], ["yhat", "target"]]);
+  assert.ok(graph.points.length);
+});
+
+test("for a neuron before the output, ŷ without it and its share add up to ŷ", () => {
+  const { net, nodes: [a, b, c] } = three();
+  connect(net, a, inputs(b)[0]);
+  connect(net, b, inputs(c)[0]);
+  wireOutput(net, c);
+  const graph = networkGraph(net, a);
+  assert.deepEqual(graph.legend.map(([key]) => key), ["yhat", "target", "own", "rest", "part"]);
+  assert.match(graph.legend[3][1], /ŷ without neuron 1/);
+  graph.points.forEach(([, y], i) => assert.ok(Math.abs(graph.rest[i][1] + graph.part[i][1] - y) < 1e-9));
+  assert.deepEqual(networkGraph(net, c).rest, []);
+});
+
+test("three neurons are set out without overlapping at any canvas width", () => {
+  const { net } = three();
+  for (let i = 0; i < 8; i++) addInput(net);
+  for (const width of [1000, 1400, 1900]) {
+    const { world } = fit(net, width);
+    for (const node of net.nodes) Object.assign(node, { x: 300, y: 80 });
+    settle(net, world, 800);
+    net.nodes.forEach((a, i) => net.nodes.slice(i + 1).forEach((b) => assert.ok(!overlapping(a, b), `at ${width}`)));
+  }
+});
+
+test("the network graph marks the row's target at the x of ŷ", () => {
+  const { net } = three();
+  currentRow(net).y = [-2];
+  const graph = networkGraph(net, null);
+  assert.deepEqual(graph.target, [graph.dot[0], -2]);
 });

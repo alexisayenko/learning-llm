@@ -23,12 +23,11 @@ output wire was stored keeps the links it showed.
 ### One input per x column
 
 Every neuron has one input per x column; what each takes is below. A link from another neuron replaces
-the x on the input it enters. A neuron has one output, which may feed several neurons (with two neurons there is only one
-to feed). Built as proposed, not yet confirmed by the owner: the selected row feeds the diagram.
+the x on the input it enters. A neuron has one output, which may feed several inputs of several neurons; only a loop is refused. Built as proposed, not yet confirmed by the owner: the selected row feeds the diagram.
 
 ### Any x goes to any input
 
-The owner's choice (2026-12-30): an input is a slot with its own weight, and takes any x or the other
+The owner's choice (2026-12-30): an input is a slot with its own weight, and takes any x or another
 neuron's h, one at a time; several inputs may take the same x. **Connect all** gives each free input
 the x of its own number. A neuron's graph moves every input of that neuron that takes its first
 input's x. There is still one slot per x column: adding or removing a column adds or removes the slot
@@ -60,6 +59,13 @@ A single click only selects (the owner's choice), so that selecting and dragging
 drawing with a popup: it opens from the gear on the selected neuron, by double click or by keyboard.
 The popup keeps apart the name (metadata, a label only), the hyperparameter a[·] and the trained
 parameters. The side panel keeps the network's graph.
+
+### A neuron can be let go
+
+The owner's choice (2026-12-30): a second click on the selected neuron, or a click on the empty
+canvas, selects none, and the network's graph then shows only ŷ and the target. The graph marks the
+target y of the current row with its error, and for a neuron before the output draws ŷ without it
+beside its share.
 
 ### Each neuron and the network have a graph
 

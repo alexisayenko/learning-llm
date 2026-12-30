@@ -4,8 +4,8 @@ export const TAIL_LENGTH = 102;
 // Every other parameter line is longer, so that neighbours' labels do not meet and the box can be narrow.
 const STAGGER = 34;
 export const MAX_INPUTS = 10;
-// Two neurons, one feeding the other, is as far as the network goes for now.
-export const MAX_NEURONS = 2;
+// Three neurons, wired in any way without a loop, is as far as the network goes for now.
+export const MAX_NEURONS = 3;
 
 export const activations = {
   none: (s) => s,
@@ -83,16 +83,27 @@ export function removeNeuron(net, node) {
   for (const port of net.nodes.flatMap(inputs)) if (port.from === node.id) delete port.from;
 }
 
-// Feeds the result of one neuron into an input of the other. Returns why not, or null once connected.
+// Whether what `node` takes comes, directly or through others, from `source`.
+const dependsOn = (net, node, source) => inputs(node).some((p) => p.from === source.id || (p.from && dependsOn(net, sourceOf(net, p), source)));
+// The neurons with every feeding one before those it feeds, else in the order they had.
+function inOrder(net) {
+  const left = [...net.nodes];
+  const done = [];
+  while (left.length) {
+    const next = left.findIndex((node) => inputs(node).every((p) => !p.from || done.some((n) => n.id === p.from)));
+    done.push(...left.splice(Math.max(0, next), 1));
+  }
+  return done;
+}
+
+// Feeds the result of one neuron into an input of another. Returns why not, or null once connected.
 export function connect(net, source, port) {
   const target = net.nodes.find((n) => n.ports.includes(port));
   if (target === source) return "A neuron cannot feed itself.";
-  if (inputs(source).some((p) => p.from === target.id)) return "That would make a loop.";
-  // There is one link at most: connecting again moves it.
-  for (const other of inputs(target)) delete other.from;
+  if (dependsOn(net, source, target)) return "That would make a loop.";
   port.from = source.id;
-  // Numbered along the chain: the feeding neuron is the first.
-  net.nodes = [source, target];
+  // Numbered along the links.
+  net.nodes = inOrder(net);
   return null;
 }
 
@@ -249,7 +260,7 @@ const resultText = (node, value) => format(value, places(node));
 const equals = (value, digits) => (Math.abs(Number(format(value, digits).replace("−", "-")) - value) < 1e-9 ? "=" : "≈");
 
 const subscript = (number) => String(number).replace(/\d/g, (digit) => "₀₁₂₃₄₅₆₇₈₉"[digit]);
-// With two neurons their sums are told apart by number.
+// With several neurons their sums are told apart by number.
 const numberOf = (net, node) => (net.nodes.length > 1 ? subscript(net.nodes.indexOf(node) + 1) : "");
 // Every neuron's output is its activation h; ŷ is the h that is wired to the network's output.
 export const outputName = (net, node) => `h${numberOf(net, node)}`;
@@ -263,7 +274,7 @@ const targetName = (net, k) => `y${outputNumber(net, k)}`;
 export function formula(net) {
   const piece = (text, kind) => ({ text, kind });
   const factor = (n, digits = 2) => (n < 0 ? `(${format(n, digits)})` : format(n, digits));
-  const chain = [...net.nodes].sort((a, b) => isFed(a) - isFed(b));
+  const chain = inOrder(net);
   const steps = chain.flatMap((node) => {
     const terms = inputs(node).flatMap((p, i) => {
       const source = sourceOf(net, p);
@@ -360,11 +371,10 @@ export function restore(text) {
       });
       return node;
     });
-    // At most one link between neurons, from one to the other.
-    let links = 0;
     nodes.forEach((saved, i) => saved.inputs.forEach(({ from }, k) => {
       if (from === null) return;
-      check(Number.isInteger(from) && from !== i && net.nodes[from] && ++links === 1);
+      // Links come one by one, so the one that would close a loop is refused.
+      check(Number.isInteger(from) && from !== i && net.nodes[from] && !dependsOn(net, net.nodes[from], net.nodes[i]));
       inputs(net.nodes[i])[k].from = net.nodes[from].id;
     }));
     // A state saved without `output` showed the fed neuron, or else the last one, wired to ŷ.
@@ -427,7 +437,7 @@ export function arrange(net, width, height) {
   let x = NODE_LEFT + spare / (2 * row.length);
   row.forEach((node, i) => {
     const box = nodeSize(node);
-    const step = row.length > 1 ? (i - 0.5) * 60 : 0;
+    const step = (i - (row.length - 1) / 2) * 60;
     moveNode(node, x, (height - box.height - TAIL_LENGTH) / 2 + step, width, height);
     x += box.width + NODE_GAP + spare / row.length;
   });
@@ -437,7 +447,7 @@ export function arrange(net, width, height) {
 // from a wider window or from boxes that have since grown.
 export function settle(net, width, height) {
   for (const node of net.nodes) moveNode(node, node.x, node.y, width, height);
-  if (net.nodes.length > 1 && overlapping(...net.nodes)) arrange(net, width, height);
+  if (net.nodes.some((a, i) => net.nodes.slice(i + 1).some((b) => overlapping(a, b)))) arrange(net, width, height);
 }
 
 // Every adjustable number of one neuron, and where it lives: x and y in the selected row of the data.
@@ -524,31 +534,35 @@ export function neuronGraph(net, node, k = 1, view = HOME_VIEW) {
 // `own` is its output h, `part` what it adds to ŷ (ŷ less ŷ with its h at 0), `marks` its bend, jump or
 // midpoint, where its sum S crosses zero. The output neuron's h is ŷ itself, so it has no `part`.
 export function networkGraph(net, selected) {
-  // The ŷ that the selected neuron gives, itself or through the neuron it feeds; else the first wired.
-  const gives = (node) => node && (node === selected || inputs(node).some((p) => p.from === selected?.id));
+  // The ŷ that the selected neuron gives, itself or through those it feeds; else the first wired.
+  const gives = (node) => node && selected && (node === selected || dependsOn(net, node, selected));
   const at = [net.wired.indexOf(selected?.id), net.wired.findIndex((_, k) => gives(finalNode(net, k))), net.wired.findIndex((id) => id !== null)].find((k) => k >= 0);
   const final = at === undefined ? undefined : finalNode(net, at);
   if (!final) {
-    return { xName: "x₁", yName: "ŷ", points: [], dot: null, held: false, own: [], part: [], marks: [], legend: [], note: "No output is wired to ŷ." };
+    return { xName: "x₁", yName: "ŷ", points: [], dot: null, held: false, own: [], part: [], rest: [], marks: [], legend: [], note: "No output is wired to ŷ." };
   }
   const yName = hatName(net, at);
-  const fed = inputs(final).find((p) => p.from);
-  const first = fed ? sourceOf(net, fed) : final;
-  const chain = [...new Set([first, final])];
-  const port = inputs(first).find((p) => !p.from && !p.cut) ?? inputs(first)[0];
+  // The final neuron and all that feed it.
+  const chain = inOrder(net).filter((node) => node === final || dependsOn(net, final, node));
+  const data = chain.flatMap(inputs).filter((p) => !p.from && !p.cut);
+  const port = data[0] ?? inputs(chain[0])[0];
   // The first x of the chain is a data column: every input that takes it moves with it.
   const probe = (value) => ({ column: port.column, value });
   const { point, ...curveOf } = response(net, final, port, probe);
-  const held = chain.flatMap(inputs).some((p) => !p.from && !p.cut && p.column !== port.column);
-  const own = curveOf.points.map(([x]) => [x, evaluate(net, selected, probe(x)).yHat]);
+  const held = data.some((p) => p.column !== port.column);
+  // The current row's target at the same x, joined to ŷ by the error.
+  const target = curveOf.dot && [curveOf.dot[0], currentRow(net).y[at]];
+  const name = targetName(net, at);
+  const graph = { ...curveOf, yName, held, own: [], part: [], rest: [], marks: [], target, legend: [["yhat", `${yName}, the network`], ["target", `${name}, the target; the line to ${yName} is the error`]] };
+  if (!selected) return { ...graph, note: "Select a neuron to see its part." };
   const h = outputName(net, selected);
-  const graph = { ...curveOf, yName, held, own, part: [], marks: [], legend: [["yhat", `${yName}, the network`], ["own", `${h}, ${nameOf(net, selected)}`]] };
+  graph.own = graph.points.map(([x]) => [x, evaluate(net, selected, probe(x)).yHat]);
+  graph.legend.push(["own", `${h}${selected === final ? ` = ${yName}` : ""}, ${nameOf(net, selected)}`]);
   if (!chain.includes(selected)) return { ...graph, note: `The selected neuron does not feed ${yName}.` };
-  if (selected === final) {
-    graph.legend = [["yhat", `${yName}, the network`], ["own", `${h} = ${yName}, ${nameOf(net, selected)}`]];
-  } else {
-    graph.part = graph.points.map(([x, y]) => [x, y - evaluate(net, final, { ...probe(x), off: selected.id }).yHat]);
-    graph.legend.push(["part", `its share: ${yName} − (${yName} with ${h} = 0)`]);
+  if (selected !== final) {
+    graph.rest = graph.points.map(([x]) => [x, evaluate(net, final, { ...probe(x), off: selected.id }).yHat]);
+    graph.part = graph.points.map(([x, y], i) => [x, y - graph.rest[i][1]]);
+    graph.legend.push(["rest", `${yName} without ${nameOf(net, selected)} (${h} = 0)`], ["part", `its share: ${yName} − (${yName} without it)`]);
   }
   const sum = (x) => evaluate(net, selected, probe(x)).s;
   let previous = null;
@@ -597,7 +611,7 @@ const replace = (parent, ...children) => parent.replaceChildren(...children);
 const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
 
 // A square of 180 units: the axes cross in the middle, 16 units to one.
-function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = [], part = [], marks = [] }, view = HOME_VIEW) {
+function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = [], part = [], rest = [], marks = [], target }, view = HOME_VIEW) {
   const scale = 80 / view.half;
   const at = ([x, y]) => [90 + (x - view.x) * scale, 90 - (y - view.y) * scale];
   const [left, right, bottom, top] = [view.x - view.half, view.x + view.half, view.y - view.half, view.y + view.half];
@@ -651,8 +665,9 @@ function plot({ xName, yName, points, dot, rows = [], zero = [], shift, own = []
     text(axisX < 30 ? axisX + 24 : axisX + 5, 18, yName, "nn-start"),
     // A nested svg cuts off whatever leaves the square.
     svgElement("svg", { x: 10, y: 10, width: 160, height: 160, viewBox: "10 10 160 160" },
-      line("nn-graph", points), line("nn-zero", zero), line("nn-part", part), line("nn-own", own), ...step.slice(0, 1), ...marks.map(diamond)),
+      line("nn-graph", points), line("nn-zero", zero), line("nn-rest", rest), line("nn-part", part), line("nn-own", own), ...(target ? [line("nn-error", [dot, target])] : []), ...step.slice(0, 1), ...marks.map(diamond)),
     ...(inside ? [svgElement("circle", { class: "nn-dot", cx: dotX, cy: dotY, r: 4 })] : []),
+    ...(target && at(target).every(onPlot) ? [svgElement("circle", { class: "nn-target-dot", cx: at(target)[0], cy: at(target)[1], r: 3.5 })] : []),
     ...data,
     ...step.slice(1),
   ];
@@ -738,7 +753,8 @@ const outputTip = (node) => ({ x: node.x + nodeSize(node).width + WIRE_LENGTH, y
 
 function curve(from, to) {
   // A link running backwards bends only a little, so that it stays on the canvas.
-  const bend = to.x > from.x ? Math.max(40, (to.x - from.x) / 2) : 60;
+  const dx = to.x - from.x;
+  const bend = dx > 0 ? Math.max(Math.min(40, dx), dx / 2) : 60;
   return `M${from.x} ${from.y}C${from.x + bend} ${from.y} ${to.x - bend} ${to.y} ${to.x} ${to.y}`;
 }
 
@@ -746,7 +762,9 @@ function links(net) {
   return net.nodes.flatMap((node) => inputs(node).filter((p) => p.from).map((port) => {
     const end = { x: node.x, y: node.y + port.y };
     // The last stretch is the input's own straight line, so its label stays clear of the link.
-    const d = `${curve(outputTip(sourceOf(net, port)), { x: end.x - WIRE_LENGTH, y: end.y })}H${end.x}`;
+    const source = sourceOf(net, port);
+    // The target itself is not in the way: the route ends short of it.
+    const d = `${route(net, source, outputTip(source), { x: Math.max(end.x - WIRE_LENGTH, Math.min(outputTip(source).x + 24, end.x)), y: end.y })}H${end.x}`;
     return svgElement("g", { class: "nn-link", "data-link": port.id },
       svgElement("path", { class: "nn-hit", d }),
       svgElement("path", { class: "nn-wire nn-yhat", d }),
@@ -791,16 +809,18 @@ const outputCell = (x, top, name, value, kind) => [
   text(x + OUTPUT_WIDTH / 2, top + 20, `${name} = ${value}`, `nn-label nn-${kind}`),
 ];
 
-// A wire that would run behind the other neuron, and seem to leave it, goes over its top instead.
-export function outputPath(net, node, end) {
-  const from = outputTip(node);
-  const other = net.nodes.find((n) => n !== node && n.x >= node.x + nodeSize(node).width);
-  if (!other) return curve(from, end);
-  const over = Math.max(6, other.y - 28);
-  const before = { x: other.x - 8, y: over };
-  const after = { x: other.x + nodeSize(other).width + 8, y: over };
-  return `${curve(from, before)}H${after.x}${curve(after, end).replace(/^M[^C]*/, "")}`;
+// A wire that would run behind another neuron, and seem to leave it, goes over its top instead; wires
+// of different neurons go over at different heights.
+function route(net, node, from, to) {
+  const right = node.x + nodeSize(node).width;
+  const inTheWay = net.nodes.filter((n) => n !== node && n.x >= right && n.x + nodeSize(n).width <= to.x + 1);
+  if (!inTheWay.length) return curve(from, to);
+  const over = Math.max(6, Math.min(...inTheWay.map((n) => n.y)) - 28 - net.nodes.indexOf(node) * 8);
+  const before = { x: Math.max(from.x + 16, Math.min(...inTheWay.map((n) => n.x)) - 8), y: over };
+  const after = { x: Math.max(...inTheWay.map((n) => n.x + nodeSize(n).width)) + 8, y: over };
+  return `${curve(from, before)}H${after.x}${curve(after, to).replace(/^M[^C]*/, "")}`;
 }
+export const outputPath = (net, node, end) => route(net, node, outputTip(node), end);
 
 // The wires from neurons into their ŷ; none until wired.
 function outputWires(net, width, height) {
@@ -865,7 +885,7 @@ const PANEL_ROOM = 408;
 const MIN_SCALE = 0.8;
 
 const HELP = "Connect x: click or drag an x cell to any input. Click a link to remove it.";
-// With two neurons; kept short so the hint stays on one line.
+// With several neurons; kept short so the hint stays on one line.
 const HELP_TWO = "Connect: x or h to an input, h to ŷ. Click a link to remove it.";
 const UNWIRED = "No ŷ yet: click h, then ŷ (or drag). Connect x cells to inputs.";
 
@@ -880,7 +900,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   };
   let net = restore(stored((storage) => storage.getItem(STORAGE_KEY))) ?? createNetwork();
   const save = () => stored((storage) => storage.setItem(STORAGE_KEY, JSON.stringify(serialize(net))));
-  let selected = null;
+  // None after a click on the empty canvas, or a second one on the selected neuron.
+  let selected = net.nodes.at(-1) ?? null;
   // The neuron whose output was clicked, waiting for an input to feed.
   let pending = null;
   // The x cell that was clicked, waiting for an input to take it.
@@ -1228,7 +1249,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
 
   function renderGraphs(put = replace, only) {
     for (const [name, make] of [["neuron", () => neuronGraph(net, selected, shownInput, view)], ["network", () => networkGraph(net, selected)]]) {
-      if (only && name !== only) continue;
+      if ((only && name !== only) || (name === "neuron" && !selected)) continue;
       const graph = make();
       // The selected neuron's graph is in its popup, the network's in the side panel.
       const figure = (name === "neuron" ? popup : panel).querySelector(`[data-graph=${name}]`);
@@ -1249,7 +1270,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   }
   function render(problem) {
     const any = net.nodes.length > 0;
-    if (!net.nodes.includes(selected)) selected = net.nodes.at(-1) ?? null;
+    if (selected && !net.nodes.includes(selected)) selected = net.nodes.at(-1) ?? null;
+    if (!selected) closeSettings();
     if (!net.nodes.includes(pending)) pending = null;
     if (picked >= columns(net)) picked = null;
     addButton.disabled = net.nodes.length >= MAX_NEURONS;
@@ -1259,15 +1281,15 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     unlinkButton.disabled = !dataPorts(net).some((p) => !p.cut);
     hint.hidden = !any;
     const two = net.nodes.length > 1;
-    const next = two ? "Now click ŷ, or an input of the other neuron." : "Now click ŷ.";
+    const next = two ? "Now click ŷ, or an input of another neuron." : "Now click ŷ.";
     hint.textContent = problem || (picked !== null ? `Now click an input to take x${subscript(picked + 1)}.` : pending ? next : !finalNode(net) ? UNWIRED : two ? HELP_TWO : HELP);
     // A box grows with its inputs, so make room for it.
-    canvas.style.minHeight = `${Math.max(300, columns(net) * CELL_HEIGHT + 44, outputs(net) * CELL_HEIGHT + 100, ...net.nodes.map((n) => nodeSize(n).height + TAIL_LENGTH + 16))}px`;
+    canvas.style.minHeight = `${Math.max(300, columns(net) * CELL_HEIGHT + 44, outputs(net) * CELL_HEIGHT + 100, ...net.nodes.map((n) => nodeSize(n).height + TAIL_LENGTH + 16 + (net.nodes.length - 1) * 60))}px`;
     draw();
     save();
     renderTable();
     if (!any) return result.replaceChildren();
-    renderPanel();
+    if (selected) renderPanel();
     renderResult();
     renderGraphs();
   }
@@ -1430,9 +1452,12 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   function join(source, port) {
     pending = picked = null;
     const problem = connect(net, source, port);
-    // The chain reads from left to right: if the feeding neuron stands to the right, the two change places.
-    const target = net.nodes.find((n) => n.ports.includes(port));
-    if (!problem && source.x > target.x) [source.x, source.y, target.x, target.y] = [target.x, target.y, source.x, source.y];
+    // The links read from left to right: if one now runs backwards, the neurons are set out afresh.
+    const backwards = net.nodes.some((n) => inputs(n).some((p) => p.from && net.nodes.find((m) => m.id === p.from).x > n.x));
+    if (!problem && backwards) {
+      const { width, height } = space();
+      arrange(net, width, height);
+    }
     render(problem);
   }
 
@@ -1475,6 +1500,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     selected = node;
     render();
     const { width, height } = space();
+    // The new one goes to the right of those there.
+    node.x = Number.MAX_SAFE_INTEGER;
     arrange(net, width, height);
     draw();
     save();
@@ -1482,7 +1509,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
 
   removeButton.addEventListener("click", () => {
     gesture = null;
-    removeNeuron(net, selected);
+    removeNeuron(net, selected ?? net.nodes.at(-1));
     closeSettings();
     render();
   });
@@ -1561,6 +1588,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       const at = pointOf(event);
       gesture = { type: output ? "wire" : "move", node, from: { x: node.x + nodeSize(node).width + STUB, y: node.y + nodeSize(node).height / 2 }, pointerId: event.pointerId, start: at, at, dx: at.x - node.x, dy: at.y - node.y, moved: false };
       if (!output) {
+        gesture.wasSelected = selected === node;
         selected = node;
         pending = picked = null;
         render();
@@ -1568,6 +1596,9 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       canvas.setPointerCapture(event.pointerId);
     } else if (pending || picked !== null) {
       pending = picked = null;
+      render();
+    } else if (event.target === canvas && selected) {
+      selected = null;
       render();
     }
   });
@@ -1591,7 +1622,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     if (gesture?.pointerId !== event.pointerId) return;
     // What lies under the pointer is looked up below, so the drawing must not lag behind.
     if (frame) catchUp();
-    const { type, node, moved, column, port } = gesture;
+    const { type, node, moved, column, port, wasSelected } = gesture;
     gesture = null;
     // A press that does not move a neuron only selects it, as the press already did; a second one soon
     // after opens its popup. The browser gives no dblclick here, since the press redraws the neuron.
@@ -1599,7 +1630,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       const again = !moved && lastPress?.node === node && event.timeStamp - lastPress.time < DOUBLE_PRESS;
       lastPress = moved || again ? null : { node, time: event.timeStamp };
       if (again) return openSettings(node);
-      if (!moved) return render();
+      if (!moved) {
+        // A second, unhurried click on the selected neuron lets it go.
+        if (wasSelected) selected = null;
+        return render();
+      }
       draw();
       return save();
     }

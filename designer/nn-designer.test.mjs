@@ -1045,3 +1045,14 @@ test("the network graph marks the row's target at the x of ŷ", () => {
   const graph = networkGraph(net, null);
   assert.deepEqual(graph.target, [graph.dot[0], -2]);
 });
+
+test("a wire bends round a neuron only when it would run behind it", () => {
+  const net = createNetwork();
+  const [first, second] = [addNeuron(net), addNeuron(net)];
+  Object.assign(first, { x: 200, y: 60 });
+  Object.assign(second, { x: 600, y: 420 });
+  const end = { x: 1100, y: 130 };
+  assert.doesNotMatch(outputPath(net, first, end), /H/);
+  second.y = 60;
+  assert.match(outputPath(net, first, end), /H/);
+});

@@ -809,11 +809,21 @@ const outputCell = (x, top, name, value, kind) => [
   text(x + OUTPUT_WIDTH / 2, top + 20, `${name} = ${value}`, `nn-label nn-${kind}`),
 ];
 
+// Whether the plain curve would touch a neuron: its box, its name above or its parameter lines below.
+function crosses(from, to, node) {
+  const { width, height } = nodeSize(node);
+  const p = curve(from, to).match(/-?\d+(\.\d+)?/g).map(Number);
+  return Array.from({ length: 101 }, (_, i) => i / 100).some((t) => {
+    const [x, y] = [0, 1].map((k) => (1 - t) ** 3 * p[k] + 3 * (1 - t) ** 2 * t * p[k + 2] + 3 * (1 - t) * t ** 2 * p[k + 4] + t ** 3 * p[k + 6]);
+    return x > node.x - 8 && x < node.x + width + 8 && y > node.y - NAME_ROOM && y < node.y + height + TAIL_LENGTH;
+  });
+}
+
 // A wire that would run behind another neuron, and seem to leave it, goes over its top instead; wires
 // of different neurons go over at different heights.
 function route(net, node, from, to) {
   const right = node.x + nodeSize(node).width;
-  const inTheWay = net.nodes.filter((n) => n !== node && n.x >= right && n.x + nodeSize(n).width <= to.x + 1);
+  const inTheWay = net.nodes.filter((n) => n !== node && n.x >= right && n.x + nodeSize(n).width <= to.x + 1 && crosses(from, to, n));
   if (!inTheWay.length) return curve(from, to);
   const over = Math.max(6, Math.min(...inTheWay.map((n) => n.y)) - 28 - net.nodes.indexOf(node) * 8);
   const before = { x: Math.max(from.x + 16, Math.min(...inTheWay.map((n) => n.x)) - 8), y: over };

@@ -82,7 +82,8 @@ canvas with the formulas under it and the side panel to its right.
 - Connect by clicking an output and then an input of another neuron, or by dragging. Any h goes to
   any input of any other neuron, so neurons can stand in series, in parallel or several into one.
   Self-links and loops, however long, are refused. When a new link would run from right to left the
-  neurons are set out afresh. A link that would run behind a neuron goes over it.
+  neurons are set out afresh. A link that would run behind a neuron goes over it; one that
+  passes clear above or below it stays a plain curve.
 - Disconnect by clicking the link.
 - The network's output is the neuron wired to ŷ.
 - **Remove neuron** removes the selected one, or the last when none is selected.

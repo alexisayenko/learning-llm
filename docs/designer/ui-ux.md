@@ -25,7 +25,8 @@ canvas with the formulas under it and the side panel to its right.
   and the row count ("row 3 of 12") under it. A drag from a cell makes
   a link; a click on a cell does nothing.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
-- The table edits like a spreadsheet: click a cell and type (x ±5, y ±10; a comma works too).
+- The table edits like a spreadsheet: click a cell and type (x and y ±1000; a comma works too; past the
+  limit the cell shows the limit at once).
   **Tab**, **Enter** (down, with Shift up) and the arrows move between cells. No pasting of blocks.
 - A vertical rule sets y apart from the x columns.
 - A column, y included, can be given a label of up to 30 characters ("price", "distance"). It is a
@@ -76,6 +77,10 @@ canvas with the formulas under it and the side panel to its right.
   input links and stay.
 - A neuron has one output.
 - There are at most three neurons, numbered along the links: a feeding neuron before those it feeds.
+- A weight or the bias is set on the drawing itself: a drag sideways on its knob, label or value
+  (right is bigger, 4px a step of 0.1, the popup sliders' ranges), or the arrow keys on the focused
+  knob. The cursor shows it; the neuron does not move and becomes the selected one. The weight of an
+  unconnected input cannot be set.
 - Neurons are dragged with the mouse; clicking one only selects it. A second, unhurried click on the
   selected neuron, or a click on the empty canvas, leaves no neuron selected.
 - A link from another neuron takes the place of the x on that input.
@@ -129,7 +134,8 @@ under the graph, and a dot marks the current input.
   of the range in sight stays between 1 and 50, its centre within ±50. A double click or **Reset
   view** goes back to ±5, as does opening the popup again. The grid, end numbers, lines and row marks
   follow the range and are cut off at its edges; the wheel over the graph scrolls nothing.
-- **Network**, the side panel: ŷ against the first x that it depends on, filling the column, with a
+- **Network**, the side panel: ŷ against the first x that it depends on, filling the column. It is
+  moved, zoomed and reset like the popup's graph, within the same limits. With a
   legend: ŷ; a purple point at the current x for the target y, joined to ŷ by a segment, the error;
   and for the selected neuron, dashed, its own output h; dotted, ŷ without it (its h at 0); and its
   share, ŷ less that, so the last two add up to ŷ. For the output neuron h is ŷ (the dashes run
@@ -139,9 +145,11 @@ under the graph, and a dot marks the current input.
 
 ### Fitting the window
 
+- The designer takes the whole window width. The canvas is 78% of the window's height; the network
+  graph beside it is 36% of the row, at least 360px, at most 68% of the window's height.
 - Neurons never stay on top of each other: dropped or restored so, they are placed side by side.
 - A canvas too narrow for the x cells, the neurons and the output cells shows the drawing scaled
-  down. When it would be below 80% beside the side panel, the panel moves under the canvas.
+  down. When it would be below 80% beside the side panel, the panel moves under the canvas, centred.
 
 ## Theory
 

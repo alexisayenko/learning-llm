@@ -131,6 +131,8 @@
 .nn-axis { fill: none; stroke: var(--muted); stroke-width: 0.75; }
 .nn-graph { fill: none; stroke: var(--nn-yhat); stroke-width: 2; }
 
+/* The designer takes the whole window, without the site's text column or wide gutters. */
+body:has(#nn-canvas) { max-width: none; padding-left: 16px; padding-right: 16px; }
 .nn-work {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -138,16 +140,16 @@
   margin-bottom: 16px;
 }
 @media (min-width: 981px) {
-  .nn-work { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+  .nn-work { grid-template-columns: minmax(0, 1fr) var(--nn-panel, 420px); align-items: start; }
   .nn-work.is-wide { grid-template-columns: minmax(0, 1fr); }
 }
 
 .nn-canvas {
   display: block;
   width: 100%;
-  height: calc(100vh - 486px);
-  height: calc(100dvh - 486px);
-  min-height: 300px;
+  height: 78vh;
+  height: 78dvh;
+  min-height: 420px;
   border: 1px solid var(--rule);
   touch-action: none;
   user-select: none;
@@ -186,6 +188,13 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-hint { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
 .nn-tail { stroke-width: 1.5; }
 .nn-knob { fill: var(--bg); }
+/* Weights and the bias are dragged sideways on the drawing itself. */
+.nn-canvas .nn-tune { cursor: ew-resize; outline: none; }
+.nn-canvas .nn-tune.is-off { cursor: default; }
+.nn-tune:focus-visible .nn-knob,
+.nn-canvas.is-tuning .nn-tune:focus .nn-knob { stroke-width: 3; }
+.nn-canvas.is-tuning,
+.nn-canvas.is-tuning * { cursor: ew-resize; }
 .nn-canvas text { fill: var(--fg); font-variant-numeric: tabular-nums; }
 .nn-label { font-size: 13px; text-anchor: middle; }
 
@@ -203,13 +212,22 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
   gap: 12px;
   margin-bottom: 10px;
 }
-.nn-graphs figure { margin: 0; }
+.nn-graphs figure { margin: 0; position: relative; }
 /* The network's graph takes the whole side column; lines and lettering are scaled back to match. */
-.nn-panel .nn-graphs { grid-template-columns: minmax(0, 420px); }
-.nn-panel .nn-graphs text { font-size: 7px; }
-.nn-panel .nn-graph { stroke-width: 2.2; }
-.nn-panel .nn-mark,
-.nn-panel .nn-dot { stroke-width: 1; }
+.nn-panel .nn-graphs { grid-template-columns: minmax(0, 1fr); }
+.nn-panel .nn-graphs text { font-size: 5px; }
+/* The graph is large: its lines are given in screen pixels, so they do not swell with it. */
+.nn-panel .nn-graphs :is(path, polyline, circle) { vector-effect: non-scaling-stroke; }
+.nn-panel .nn-graph { stroke-width: 4; }
+.nn-panel :is(.nn-own, .nn-part, .nn-rest, .nn-mark, .nn-dot) { stroke-width: 2.5; }
+.nn-panel .nn-error { stroke-width: 2; }
+.nn-panel circle.nn-dot { r: 2.4px; }
+.nn-panel circle.nn-target-dot { r: 2px; }
+/* Under the canvas the graph keeps to what the window can show at once. */
+.nn-work.is-wide .nn-panel { justify-self: center; width: min(100%, 72vh); }
+@media (max-width: 980px) { .nn-panel { justify-self: center; width: min(100%, 72vh); } }
+.nn-panel figure > svg { cursor: grab; touch-action: none; user-select: none; }
+.nn-panel figure > svg:active { cursor: grabbing; }
 .nn-panel .nn-graphs p { font-size: 0.78rem; }
 .nn-graphs figcaption {
   font-size: 0.78rem;

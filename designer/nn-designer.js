@@ -195,6 +195,9 @@ export function nextCell(key, shift, [r, c], rows, cols) {
   return at >= 0 && at < rows * cols ? [Math.floor(at / cols), at % cols] : null;
 }
 
+// The largest x or y the table takes, either side of zero.
+export const DATA_LIMIT = 1000;
+
 // A typed number, with a comma or a real minus sign allowed; null while it is not one yet.
 export function parseCell(text, limit) {
   const number = Number(text.trim().replace(",", ".").replace("−", "-"));
@@ -451,6 +454,11 @@ export function settle(net, width, height) {
 }
 
 // Every adjustable number of one neuron, and where it lives: x and y in the selected row of the data.
+// A weight or the bias dragged on the drawing or nudged by the arrow keys: the popup slider's step and range.
+export const TUNE_PIXELS = 4;
+export const tuned = (value, steps, limit) => (steps ? Math.max(-limit, Math.min(limit, Math.round((value + steps * 0.1) * 10) / 10)) : value);
+const ARROW_STEPS = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+
 export function parameters(net, node) {
   const row = currentRow(net);
   const list = inputs(node).flatMap((port, i) => [
@@ -533,7 +541,7 @@ export function neuronGraph(net, node, k = 1, view = HOME_VIEW) {
 // The network against the first x of its chain, with what the selected neuron has in that curve:
 // `own` is its output h, `part` what it adds to ŷ (ŷ less ŷ with its h at 0), `marks` its bend, jump or
 // midpoint, where its sum S crosses zero. The output neuron's h is ŷ itself, so it has no `part`.
-export function networkGraph(net, selected) {
+export function networkGraph(net, selected, view = HOME_VIEW) {
   // The ŷ that the selected neuron gives, itself or through those it feeds; else the first wired.
   const gives = (node) => node && selected && (node === selected || dependsOn(net, node, selected));
   const at = [net.wired.indexOf(selected?.id), net.wired.findIndex((_, k) => gives(finalNode(net, k))), net.wired.findIndex((id) => id !== null)].find((k) => k >= 0);
@@ -548,7 +556,7 @@ export function networkGraph(net, selected) {
   const port = data[0] ?? inputs(chain[0])[0];
   // The first x of the chain is a data column: every input that takes it moves with it.
   const probe = (value) => ({ column: port.column, value });
-  const { point, ...curveOf } = response(net, final, port, probe);
+  const { point, ...curveOf } = response(net, final, port, probe, view);
   const held = data.some((p) => p.column !== port.column);
   // The current row's target at the same x, joined to ŷ by the error.
   const target = curveOf.dot && [curveOf.dot[0], currentRow(net).y[at]];
@@ -730,12 +738,20 @@ function drawing(net, node, pending, connecting, feeding) {
     const x = (width * (i + 0.5)) / learned.length;
     const drop = i % 2 ? STAGGER : 0;
     const under = `nn-label nn-${parameter.kind}`;
-    parts.push(
+    // As in the popup, the weight of an unconnected input cannot be set.
+    const value = parameter.target[parameter.prop];
+    const off = parameter.kind === "w" && parameter.port.cut && !parameter.port.from;
+    const slot = width / learned.length;
+    const attributes = off
+      ? { class: "nn-tune is-off", "data-tune": parameter.key }
+      : { class: "nn-tune", "data-tune": parameter.key, tabindex: 0, role: "slider", "aria-label": parameter.label, "aria-valuemin": -parameter.limit, "aria-valuemax": parameter.limit, "aria-valuenow": value };
+    parts.push(svgElement("g", attributes,
+      svgElement("rect", { class: "nn-hit", x: x - slot / 2, y: height + 2, width: slot, height: 68 + drop }),
       svgElement("path", { class: `nn-tail nn-${parameter.kind}`, d: `M${x} ${height}v${26 + drop}` }),
       svgElement("circle", { class: `nn-tail nn-knob nn-${parameter.kind}`, cx: x, cy: height + 31 + drop, r: 5 }),
       text(x, height + 49 + drop, parameter.label, under),
-      text(x, height + 64 + drop, format(parameter.target[parameter.prop]), under),
-    );
+      text(x, height + 64 + drop, format(value), under),
+    ));
   });
   // Areas to connect with: the output of a neuron and each free input.
   {
@@ -891,7 +907,11 @@ function summary(net, width) {
 
 // One line, like the other hints, so the canvas does not jump between the two clicks of a connection.
 // The side panel and the gap before it, and how small the drawing may get beside them.
-const PANEL_ROOM = 408;
+// The network's graph gets this share of the row, within these bounds and the window's height.
+const PANEL_SHARE = 0.36;
+const PANEL_MIN = 360;
+const PANEL_HEIGHT = 0.68;
+const PANEL_GAP = 28;
 const MIN_SCALE = 0.8;
 
 const HELP = "Connect x: click or drag an x cell to any input. Click a link to remove it.";
@@ -922,6 +942,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   // The input whose influence the neuron's graph shows; the first one is its x axis.
   let shownInput = 1;
   let view = HOME_VIEW;
+  let networkView = HOME_VIEW;
   let tableFor = "";
   const tableBody = table.querySelector(".nn-table-body");
 
@@ -943,7 +964,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   };
   const work = canvas.closest(".nn-work");
   // The side panel goes below the canvas when beside it the drawing would be shrunk too far.
-  const placePanel = () => work.classList.toggle("is-wide", work.clientWidth - PANEL_ROOM < layoutWidth(net) * MIN_SCALE);
+  const placePanel = () => {
+    const side = Math.max(PANEL_MIN, Math.min(work.clientWidth * PANEL_SHARE, window.innerHeight * PANEL_HEIGHT));
+    work.style.setProperty("--nn-panel", `${Math.round(side)}px`);
+    work.classList.toggle("is-wide", work.clientWidth - side - PANEL_GAP < layoutWidth(net) * MIN_SCALE);
+  };
 
   // Every line that ends at a neuron: what has to be redrawn around one being dragged.
   const wires = (width, height) => [...outputWires(net, width, height), ...dataLinks(net, height), ...links(net)];
@@ -1200,7 +1225,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       const remove = button("nn-remove-one", `Remove row ${r + 1}`, trash(), () => reshape(() => removeRow(net, r), () => [Math.min(r, net.data.rows.length - 1), -1]));
       remove.disabled = net.data.rows.length <= 1;
       const cells = names.map((name, c) => {
-        const [target, prop, limit] = c < count ? [row.x, c, 5] : [row.y, c - count, 10];
+        const [target, prop] = c < count ? [row.x, c] : [row.y, c - count];
         const field = element("input", { type: "text", inputMode: "decimal", autocomplete: "off", className: "nn-xy", value: target[prop], ariaLabel: `${name} of row ${r + 1}` });
         field.addEventListener("focus", () => {
           pickWhole(null, null);
@@ -1210,8 +1235,10 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
         // A click selects the whole number, so that typing replaces it.
         field.addEventListener("click", () => field.select());
         field.addEventListener("input", () => {
-          const value = parseCell(field.value, limit);
+          const value = parseCell(field.value, DATA_LIMIT);
           if (value === null) return;
+          // Past the limit the cell shows what was taken, not what was typed.
+          if (parseCell(field.value, Infinity) !== value) field.value = value;
           target[prop] = value;
           render();
         });
@@ -1258,13 +1285,14 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   }
 
   function renderGraphs(put = replace, only) {
-    for (const [name, make] of [["neuron", () => neuronGraph(net, selected, shownInput, view)], ["network", () => networkGraph(net, selected)]]) {
+    for (const [name, make] of [["neuron", () => neuronGraph(net, selected, shownInput, view)], ["network", () => networkGraph(net, selected, networkView)]]) {
       if ((only && name !== only) || (name === "neuron" && !selected)) continue;
       const graph = make();
       // The selected neuron's graph is in its popup, the network's in the side panel.
       const figure = (name === "neuron" ? popup : panel).querySelector(`[data-graph=${name}]`);
-      put(figure.querySelector("svg"), ...plot(graph, name === "neuron" ? view : HOME_VIEW));
-      if (name === "neuron") homeButton.hidden = view === HOME_VIEW;
+      const shown = name === "neuron" ? view : networkView;
+      put(figure.querySelector("svg"), ...plot(graph, shown));
+      figure.querySelector(".nn-home").hidden = shown === HOME_VIEW;
       put(figure.querySelector("ul"), ...(graph.legend ?? []).map(([key, label]) => element("li", { className: `nn-key-${key}`, textContent: label })));
       put(figure.querySelector("p"), [graph.held && "Other inputs held at their values.", graph.note].filter(Boolean).join(" "));
     }
@@ -1337,63 +1365,66 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     if (keyed) popup.querySelector(`[data-row="${net.data.row}"]`).focus();
     return true;
   }
-  // The neuron's graph: drag to move it, wheel or pinch to zoom, double click or the button to go back.
-  const graphArea = popup.querySelector("[data-graph=neuron] svg");
-  const homeButton = popup.querySelector("[data-neuron=home]");
-  const look = (next) => {
-    view = next;
-    renderGraphs(patch, "neuron");
-  };
-  // A point of the screen in the units of the 180 square, and the size of one unit on screen.
-  const onSquare = ({ x, y }) => {
-    const box = graphArea.getBoundingClientRect();
-    const unit = box.width / 180;
-    return { ux: (x - box.left) / unit, uy: (y - box.top) / unit, unit };
-  };
-  const dataAt = (point) => {
-    const { ux, uy } = onSquare(point);
-    return [view.x + ((ux - 90) * view.half) / 80, view.y - ((uy - 90) * view.half) / 80];
-  };
-  const zoomAt = (point, factor) => look(zoomView(view, factor, dataAt(point)));
-  const pointers = new Map();
-  const middle = () => {
-    const [a, b = a] = [...pointers.values()];
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) };
-  };
-  let panning = false;
-  graphArea.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || pointers.size > 1) return;
-    event.preventDefault();
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-  });
-  graphArea.addEventListener("pointermove", (event) => {
-    const last = pointers.get(event.pointerId);
-    if (!last) return;
-    // A small shake is still a click on a mark.
-    if (!panning && pointers.size === 1 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 4) return;
-    panning = true;
-    if (!graphArea.hasPointerCapture(event.pointerId)) graphArea.setPointerCapture(event.pointerId);
-    const before = middle();
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const after = middle();
-    if (before.apart && after.apart) zoomAt(before, before.apart / after.apart);
-    const scale = view.half / (80 * onSquare(after).unit);
-    look(clampView({ x: view.x - (after.x - before.x) * scale, y: view.y + (after.y - before.y) * scale, half: view.half }));
-  });
-  for (const type of ["pointerup", "pointercancel"]) {
-    graphArea.addEventListener(type, (event) => {
-      pointers.delete(event.pointerId);
-      if (!pointers.size) panning = false;
+  // A graph: drag to move it, wheel or pinch to zoom, double click or the button to go back.
+  function pannable(figure, name, current, set) {
+    const graphArea = figure.querySelector("svg");
+    const look = (next) => {
+      set(next);
+      renderGraphs(patch, name);
+    };
+    // A point of the screen in the units of the 180 square, and the size of one unit on screen.
+    const onSquare = ({ x, y }) => {
+      const box = graphArea.getBoundingClientRect();
+      const unit = box.width / 180;
+      return { ux: (x - box.left) / unit, uy: (y - box.top) / unit, unit };
+    };
+    const dataAt = (point) => {
+      const { ux, uy } = onSquare(point);
+      return [current().x + ((ux - 90) * current().half) / 80, current().y - ((uy - 90) * current().half) / 80];
+    };
+    const zoomAt = (point, factor) => look(zoomView(current(), factor, dataAt(point)));
+    const pointers = new Map();
+    const middle = () => {
+      const [a, b = a] = [...pointers.values()];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) };
+    };
+    let panning = false;
+    graphArea.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || pointers.size > 1) return;
+      event.preventDefault();
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     });
+    graphArea.addEventListener("pointermove", (event) => {
+      const last = pointers.get(event.pointerId);
+      if (!last) return;
+      // A small shake is still a click on a mark.
+      if (!panning && pointers.size === 1 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 4) return;
+      panning = true;
+      if (!graphArea.hasPointerCapture(event.pointerId)) graphArea.setPointerCapture(event.pointerId);
+      const before = middle();
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const after = middle();
+      if (before.apart && after.apart) zoomAt(before, before.apart / after.apart);
+      const scale = current().half / (80 * onSquare(after).unit);
+      look(clampView({ x: current().x - (after.x - before.x) * scale, y: current().y + (after.y - before.y) * scale, half: current().half }));
+    });
+    for (const type of ["pointerup", "pointercancel"]) {
+      graphArea.addEventListener(type, (event) => {
+        pointers.delete(event.pointerId);
+        if (!pointers.size) panning = false;
+      });
+    }
+    // The wheel over the graph zooms it and scrolls nothing.
+    graphArea.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+      zoomAt({ x: event.clientX, y: event.clientY }, Math.exp(within(pixels, -300, 300) * 0.0015));
+    }, { passive: false });
+    graphArea.addEventListener("dblclick", () => look(HOME_VIEW));
+    figure.querySelector(".nn-home").addEventListener("click", () => look(HOME_VIEW));
   }
-  // The wheel over the graph zooms it and scrolls nothing.
-  graphArea.addEventListener("wheel", (event) => {
-    event.preventDefault();
-    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
-    zoomAt({ x: event.clientX, y: event.clientY }, Math.exp(within(pixels, -300, 300) * 0.0015));
-  }, { passive: false });
-  graphArea.addEventListener("dblclick", () => look(HOME_VIEW));
-  homeButton.addEventListener("click", () => look(HOME_VIEW));
+  pannable(popup.querySelector("[data-graph=neuron]"), "neuron", () => view, (next) => (view = next));
+  pannable(panel.querySelector("[data-graph=network]"), "network", () => networkView, (next) => (networkView = next));
   popup.addEventListener("click", (event) => pickRow(event.target));
   popup.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && pickRow(event.target, true)) event.preventDefault();
@@ -1453,6 +1484,19 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       return canvas.querySelector(`[data-gear="${side}"]`)?.focus();
     }
     const group = event.target.closest(".nn-node");
+    const knob = event.target.closest("[data-tune]");
+    if (knob && event.key in ARROW_STEPS && !knob.classList.contains("is-off")) {
+      event.preventDefault();
+      const node = nodeOf(group);
+      const { target, prop, limit } = parameters(net, node).find((p) => p.key === knob.dataset.tune);
+      if (selected !== node) {
+        selected = node;
+        render();
+        tuneAt(node, knob.dataset.tune).focus({ preventScroll: true });
+      }
+      if (setTuned(node, knob.dataset.tune, tuned(target[prop], ARROW_STEPS[event.key], limit))) save();
+      return;
+    }
     if (!group || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
     openSettings(nodeOf(group));
@@ -1553,6 +1597,16 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     render();
   });
 
+  // Sets one weight or bias of a neuron from the drawing; what shows it follows.
+  function setTuned(node, key, value) {
+    const { target, prop } = parameters(net, node).find((p) => p.key === key);
+    if (target[prop] === value) return false;
+    target[prop] = value;
+    slide();
+    return true;
+  }
+  const tuneAt = (node, key) => canvas.querySelector(`.nn-node[data-id="${node.id}"] [data-tune="${key}"]`);
+
   canvas.addEventListener("pointerdown", (event) => {
     if (gesture || event.button !== 0) return;
     const link = event.target.closest(".nn-link");
@@ -1593,6 +1647,20 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       render();
     } else if (input && pending) {
       join(pending, portById(input.dataset.in));
+    } else if (group && event.target.closest("[data-tune]")) {
+      // On a weight or the bias, a drag sideways sets it and the neuron stays where it is.
+      const node = net.nodes.find((n) => n.id === group.dataset.id);
+      const key = event.target.closest("[data-tune]").dataset.tune;
+      const off = event.target.closest(".is-off");
+      selected = node;
+      pending = picked = null;
+      render();
+      if (off) return;
+      const { target, prop, limit } = parameters(net, node).find((p) => p.key === key);
+      gesture = { type: "tune", node, key, limit, value: target[prop], x: event.clientX, pointerId: event.pointerId, start: pointOf(event), moved: false };
+      canvas.classList.add("is-tuning");
+      canvas.setPointerCapture(event.pointerId);
+      tuneAt(node, key).focus({ preventScroll: true });
     } else if (group) {
       const node = net.nodes.find((n) => n.id === group.dataset.id);
       const at = pointOf(event);
@@ -1615,6 +1683,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
 
   canvas.addEventListener("pointermove", (event) => {
     if (gesture?.pointerId !== event.pointerId) return;
+    if (gesture.type === "tune") {
+      const { node, key, value, limit, x } = gesture;
+      setTuned(node, key, tuned(value, Math.round((event.clientX - x) / TUNE_PIXELS), limit));
+      return;
+    }
     const at = pointOf(event);
     gesture.at = at;
     gesture.moved ||= Math.hypot(at.x - gesture.start.x, at.y - gesture.start.y) > 4;
@@ -1634,6 +1707,10 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     if (frame) catchUp();
     const { type, node, moved, column, port, wasSelected } = gesture;
     gesture = null;
+    if (type === "tune") {
+      canvas.classList.remove("is-tuning");
+      return save();
+    }
     // A press that does not move a neuron only selects it, as the press already did; a second one soon
     // after opens its popup. The browser gives no dblclick here, since the press redraws the neuron.
     if (type === "move") {
@@ -1666,12 +1743,14 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   function cancel(event) {
     if (gesture?.pointerId !== event.pointerId) return;
     gesture = null;
+    canvas.classList.remove("is-tuning");
     render();
   }
   canvas.addEventListener("pointercancel", cancel);
   canvas.addEventListener("lostpointercapture", cancel);
 
-  new ResizeObserver(() => draw()).observe(canvas);
+  // Deferred: drawing may move the panel, which resizes the very canvas observed here.
+  new ResizeObserver(() => requestAnimationFrame(() => draw())).observe(canvas);
   render();
 }
 

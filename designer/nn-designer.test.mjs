@@ -11,7 +11,7 @@ import {
   addOutput, removeOutput, outputs, outputOutcome, MAX_OUTPUTS,
   dataBlock,
   clampView, zoomView, HOME_VIEW, MIN_HALF, MAX_HALF, MAX_PAN,
-  nextCell, parseCell, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
+  nextCell, parseCell, DATA_LIMIT, tuned, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
 } from "../web/assets/nn-designer.js";
 
 // Nothing is linked by default. Most tests want a working network: every x linked, and ŷ taken from
@@ -1055,4 +1055,26 @@ test("a wire bends round a neuron only when it would run behind it", () => {
   assert.doesNotMatch(outputPath(net, first, end), /H/);
   second.y = 60;
   assert.match(outputPath(net, first, end), /H/);
+});
+
+test("the network graph follows the range in sight", () => {
+  const { net } = three();
+  const graph = networkGraph(net, null, { x: 10, y: 0, half: 2 });
+  assert.deepEqual([graph.points[0][0], graph.points.at(-1)[0]], [8, 12]);
+  assert.match(readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8"), /data-graph="network">[\s\S]*?class="nn-home"/);
+});
+
+test("the table takes data far beyond the graph's first view", () => {
+  assert.equal(DATA_LIMIT, 1000);
+  assert.equal(parseCell("250", DATA_LIMIT), 250);
+  assert.equal(parseCell("-7,5", DATA_LIMIT), -7.5);
+  assert.equal(parseCell("5000", DATA_LIMIT), 1000);
+});
+
+test("a weight or the bias dragged on the drawing steps by 0.1 within the slider's range", () => {
+  assert.equal(tuned(0.5, 3, 3), 0.8);
+  assert.equal(tuned(0.5, -12, 3), -0.7);
+  assert.equal(tuned(2.9, 40, 3), 3);
+  assert.equal(tuned(-4, -40, 5), -5);
+  assert.equal(tuned(1.234, 0, 3), 1.234);
 });

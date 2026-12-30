@@ -159,7 +159,8 @@ styles: [nn-designer.css]
     <div class="nn-graphs">
       <figure data-graph="network">
         <figcaption>Network</figcaption>
-        <svg viewBox="0 0 180 180" role="img" aria-label="Prediction of the network against its first input, with the piece of the selected neuron"></svg>
+        <svg viewBox="0 0 180 180" role="group" aria-label="Prediction of the network against its first input, with the piece of the selected neuron. Drag to move, wheel or pinch to zoom, double click to reset."></svg>
+        <button type="button" class="nn-home" hidden>Reset view</button>
         <ul class="nn-legend"></ul>
         <p></p>
       </figure>

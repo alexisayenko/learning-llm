@@ -1,11 +1,15 @@
 # Neural network designer
 
-`/lab/neural-network-designer/`: a desktop page for building a network of up to three neurons by hand
-and watching what each number does. Decisions: [ADR 0003](../adr/0003-neural-network-designer.md)
-(model and scope), [ADR 0004](../adr/0004-neural-network-designer-editing.md) (wiring and editing),
-[ADR 0005](../adr/0005-neural-network-designer-themes.md) (themes and the theory's languages).
-Sources: [page](../../web/lab/neural-network-designer.md),
-[script](../../web/assets/nn-designer.js), [styles](../../web/assets/nn-designer.css).
+<https://ai.isayenko.net/designer/>: a desktop page for building a network of up to three neurons by hand
+and watching what each number does. Decisions: [ADR 0003](adr/0003-neural-network-designer.md)
+(model and scope), [ADR 0004](adr/0004-neural-network-designer-editing.md) (wiring and editing),
+[ADR 0005](adr/0005-neural-network-designer-themes.md) (themes and the theory's languages).
+Sources: [page](../../designer/index.html),
+[script](../../designer/nn-designer.js), [styles](../../designer/nn-designer.css).
+
+A link back to the site's index page stands above the title. The frame (colours, type, headings)
+comes from [`base.css`](../../designer/base.css), under the themes. Tests:
+[`nn-designer.test.mjs`](../../designer/nn-designer.test.mjs), `npm test` in `site/`.
 
 Two tabs: **Designer** (default) and **Theory**, with a **Theme** selector at the right of the tabs
 (arrow keys move between the tabs). The designer is kept in the browser
@@ -193,7 +197,7 @@ Numbered points, text only: Function, Linear dependency, Approximation, Neuron, 
 An **En** / **Ru** switch, in this tab only, picks the language. A point is one `<section>` with an
 `<h2>` in each language's block inside `#nn-theory` (the Russian ones have class `nn-ru`); CSS
 numbers it. The owner decides the wording; the Russian originals and candidate points are in
-[`../content/labs.md`](../content/labs.md).
+[`definitions.md`](definitions.md).
 
 ## Not there yet
 

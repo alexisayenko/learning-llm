@@ -1,12 +1,19 @@
----
-layout: base.njk
-title: Neural network designer
-permalink: /lab/neural-network-designer/
-styles: [nn-designer.css]
----
-
-# Neural network designer
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural network designer — Alex Isayenko</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css?v=BUILD">
+<link rel="stylesheet" href="nn-designer.css?v=BUILD">
+</head>
+<body>
+<a class="back" href="/">← ai.isayenko.net</a>
+<main>
+<h1>Neural network designer</h1>
 <div class="nn-bar">
 <div class="nn-tabs" role="tablist" aria-label="Designer and theory">
   <button type="button" role="tab" id="nn-tab-designer" aria-controls="nn-designer" aria-selected="true">Designer</button>
@@ -232,4 +239,7 @@ styles: [nn-designer.css]
 </div>
 </div>
 
-<script type="module" src="/assets/nn-designer.js?v={{ buildId }}"></script>
+</main>
+<script type="module" src="nn-designer.js?v=BUILD"></script>
+</body>
+</html>

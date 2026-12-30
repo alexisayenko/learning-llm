@@ -220,6 +220,9 @@ img { max-width: 100%; height: auto; }
 .toc a:hover { color: var(--link); text-decoration: underline; }
 .toc ol ol a { color: var(--muted); }
 footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+.back { margin: 0 0 0.75rem; font-size: 0.85rem; }
+.back a { color: var(--muted); text-decoration: none; }
+.back a:hover { color: var(--link); text-decoration: underline; }
 .sitenav { font-size: 0.9rem; margin-bottom: 0.75rem; }
 .sitenav ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .sitenav li { margin: 0; }

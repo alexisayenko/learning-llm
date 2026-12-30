@@ -2,7 +2,7 @@
 
 Status: **accepted, applied**. Date: 2026-12-30.
 
-Behaviour of the page: [`../ui-ux/neural-network-designer.md`](../ui-ux/neural-network-designer.md).
+Behaviour of the page: [`../ui-ux.md`](../ui-ux.md).
 Model and scope: [ADR 0003](0003-neural-network-designer.md).
 
 ## Context

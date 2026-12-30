@@ -12,7 +12,7 @@ import {
   dataBlock,
   clampView, zoomView, HOME_VIEW, MIN_HALF, MAX_HALF, MAX_PAN,
   nextCell, parseCell, DATA_LIMIT, tuned, scaleLabel, part, place, readPrefs, variables, THEMES, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
-} from "../web/assets/nn-designer.js";
+} from "./nn-designer.js";
 
 // Nothing is linked by default. Most tests want a working network: every x linked, and ŷ taken from
 // the last neuron added or the last one fed.
@@ -131,7 +131,7 @@ test("numbers use a real minus sign and never show a negative zero", () => {
 });
 
 test("the neuron popup has metadata, hyperparameters and parameters; the data is left to its table", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const groups = page.split("<fieldset").slice(1);
   assert.deepEqual(groups.map((g) => g.match(/<legend[^>]*>([^<]*)/)[1]), ["Metadata", "Hyperparameters", "Parameters"]);
   assert.deepEqual(groups.map((g) => ["nn-f", "nn-learned-rows"].filter((c) => g.includes(c))), [[], ["nn-f"], ["nn-learned-rows"]]);
@@ -140,7 +140,7 @@ test("the neuron popup has metadata, hyperparameters and parameters; the data is
 });
 
 test("a[·] is chosen from a dropdown that says what each choice does", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const options = [...page.match(/<select id="nn-f">[\s\S]*?<\/select>/)[0].matchAll(/<option value="(\w+)">(.*)<\/option>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(options, [
     ["none", "None: keep S as it is"],
@@ -151,7 +151,7 @@ test("a[·] is chosen from a dropdown that says what each choice does", () => {
 });
 
 test("every weight and the bias of the reference model end in a knob", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const knobs = [...page.matchAll(/class="nn-tail nn-knob nn-(w|b)"/g)].map((m) => m[1]);
   assert.deepEqual(knobs, ["w", "w", "w", "b"]);
 });
@@ -166,7 +166,7 @@ test("the target is data set by hand, and a negative one is bracketed in the err
 });
 
 test("the reference model shows y and ŷ for the whole network, with no arrow for the target", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, />ŷ \(prediction\)<\/text>\s*<text [^>]*>y \(target\)<\/text>/);
   assert.doesNotMatch(page, /nn-dashed/);
 });
@@ -259,7 +259,7 @@ test("the corner of the canvas names the prediction, the target, the error and t
 });
 
 test("the reference box calls a neuron's output h", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /<tspan class="nn-yhat">h<\/tspan> = a\[S\]/);
   assert.match(page, /x="596" y="130">h<\/text>/);
   assert.equal([...page.matchAll(/<dd><span class="nn-yhat">h<\/span> = /g)].length, 4);
@@ -290,26 +290,26 @@ test("the step function works for both neurons of a chain", () => {
 });
 
 test("the drawn body of the reference model is named neuron (unit)", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, />neuron \(unit\)<\/text>/);
   assert.match(page, /“Neuron” and “unit” are synonyms\./);
 });
 
 test("every listed activation function has a small graph, and the box says it adds nonlinearity", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const graphed = [...page.matchAll(/<dt>([^<]+)<svg class="nn-curve"/g)].map((m) => m[1]);
   assert.deepEqual(graphed, ["None", "ReLU", "Sigmoid", "Step *"]);
   assert.match(page, /The activation function adds nonlinearity \(another name for it\)/);
 });
 
 test("the box says what a chain without activations and a single neuron amount to", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /collapses into one straight line\./);
   assert.match(page, /a line with one input, a plane with two, a hyperplane with more\./);
 });
 
 test("the page has a Designer tab, open by default, and a Theory tab", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const tabs = [...page.matchAll(/role="tab" id="[^"]+" aria-controls="([^"]+)" aria-selected="(\w+)">([^<]+)</g)].map((m) => m.slice(1));
   assert.deepEqual(tabs, [["nn-designer", "true", "Designer"], ["nn-theory", "false", "Theory"]]);
   assert.match(page, /<div id="nn-theory"[^>]* hidden>/);
@@ -342,16 +342,16 @@ test("clicking a tab shows its panel and hides the other", () => {
 });
 
 test("the theory is a list of sections numbered by CSS", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
   assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency", "Approximation", "Neuron", "Several outputs"]);
-  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./nn-designer.css", import.meta.url), "utf8");
   assert.match(css, /counter-increment: nn-section/);
   assert.match(css, /content: counter\(nn-section\)/);
 });
 
 test("the theory points say one output per input, equal steps, and approximation in text only", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
   assert.match(theory, /Each input gets exactly one output\./);
   assert.match(theory, /<h2>Linear dependency<\/h2>\s*<p>The simplest relationship is the linear one: equal steps in x give equal steps in y\.<\/p>\s*<\/section>/);
@@ -401,7 +401,7 @@ test("with several inputs the graph runs against the first and holds the others"
 });
 
 test("the popup has the neuron's graph, named for screen readers only, and the side panel the network's", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const figures = [...page.matchAll(/<figure data-graph="(\w+)">\s*<figcaption>([^<]+)</g)].map((m) => m.slice(1));
   assert.deepEqual(figures, [["network", "Network"]]);
   assert.match(page, /<figure data-graph="neuron">\s*<svg [^>]*aria-label="Output of the selected neuron/);
@@ -452,7 +452,7 @@ test("all data links can be removed and restored; the link between neurons stays
 });
 
 test("the page has the two link buttons and the data table", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, />Connect all<\/button>/);
   assert.match(page, />Remove input links<\/button>/);
   assert.match(page, /<div id="nn-table" class="nn-table" hidden>/);
@@ -481,12 +481,12 @@ test("missing, old or corrupt stored data is ignored", () => {
 });
 
 test("the page has a Reset button", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /<button type="button" id="nn-reset">Reset<\/button>/);
 });
 
 test("the reference box is collapsed by default", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /<details class="nn-info">\s*<summary>Model of a neuron<\/summary>/);
 });
 
@@ -566,7 +566,7 @@ test("places that do not overlap are kept, and a linked pair stands in the order
 });
 
 test("the data table is closed by an X labelled Close", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /data-table="close" aria-label="Close" title="Close">×<\/button>/);
 });
 
@@ -607,7 +607,7 @@ test("removing a row above the selected one keeps the same example selected", ()
 });
 
 test("the data window has no row or column buttons of its own in the page", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.deepEqual([...page.matchAll(/data-table="([\w-]+)"/g)].map((m) => m[1]), ["close"]);
 });
 
@@ -653,7 +653,7 @@ test("there is room above a neuron for its name", () => {
 });
 
 test("the neuron's settings are in its popup, not in the side panel", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const popup = page.slice(page.indexOf('<div id="nn-neuron"'), page.indexOf('<div id="nn-table"'));
   assert.match(popup, /data-neuron="close" aria-label="Close"/);
   assert.match(popup, /id="nn-name"[^>]* readonly[\s\S]*data-neuron="rename" aria-label="Edit name"/);
@@ -711,8 +711,8 @@ test("the data rows are marked on the neuron graph's axis while its first input 
 });
 
 test("the popup's gear is the drawing's own outline gear, not a character", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
-  const script = readFileSync(new URL("../web/assets/nn-designer.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const script = readFileSync(new URL("./nn-designer.js", import.meta.url), "utf8");
   const shape = script.match(/const GEAR = "([^"]+)";/)[1];
   assert.ok(page.includes(`<path d="${shape}"/>`));
   assert.doesNotMatch(page + script, /⚙/);
@@ -729,7 +729,7 @@ test("a neuron fed by another has each row's h marked on its axis", () => {
 });
 
 test("a row or a column offers to be removed only once it is selected", () => {
-  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./nn-designer.css", import.meta.url), "utf8");
   assert.match(css, /th:not\(\.is-col\) \.nn-remove-column,\s*\.nn-table tbody tr:not\(\.is-row\) \.nn-remove-one \{ visibility: hidden; \}/);
   assert.doesNotMatch(css, /tr:hover \.nn-remove-one/);
 });
@@ -996,7 +996,7 @@ test("a wire bends round a neuron only when it would run behind it", () => {
 });
 
 test("the network's plane can be moved back", () => {
-  assert.match(readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8"), /data-graph="network">[\s\S]*?class="nn-home"/);
+  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /data-graph="network">[\s\S]*?class="nn-home"/);
 });
 
 test("the table takes data far beyond the graph's first view", () => {
@@ -1029,17 +1029,17 @@ test("the working comes in a group to a neuron and one for the outputs, each lin
 });
 
 test("the network graph has a button that enlarges it, after the graph itself", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /data-graph="network">[\s\S]*?<svg viewBox="0 0 180 180"[\s\S]*?class="nn-enlarge" aria-expanded="false"/);
 });
 
 test("a weight knob gets no dashed box, unlike a place to connect to", () => {
-  const styles = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("./nn-designer.css", import.meta.url), "utf8");
   assert.match(styles, /\.nn-tune rect\.nn-hit:hover \{ stroke: none; \}/);
 });
 
 test("the page says what violet and yellow mean", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /class="nn-colours"><span class="nn-xy">Violet<\/span>: given data \(x, y\)\. <span class="nn-yhat">Yellow<\/span>: computed by the network \(h, ŷ\)\./);
 });
 
@@ -1071,7 +1071,7 @@ test("the gears of the data columns show only on the selected or focused column"
   } finally {
     delete globalThis.document;
   }
-  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./nn-designer.css", import.meta.url), "utf8");
   assert.match(css, /\.nn-data-block \.nn-gear \{ opacity: 0; pointer-events: none; \}/);
   assert.match(css, /\.nn-data-block\.is-selected \.nn-gear,\s*\.nn-data-block \.nn-gear:focus-visible \{ opacity: 1;/);
 });
@@ -1126,8 +1126,8 @@ test("the theme and the language of the theory are read back, and anything else 
 });
 
 test("every theme is offered and styled, and the theory is written in both languages", () => {
-  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
-  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./nn-designer.css", import.meta.url), "utf8");
   for (const theme of THEMES) assert.ok(page.includes(`<option value="${theme}">`));
   for (const theme of THEMES.slice(1)) assert.match(css, new RegExp(`:root\\[data-nn-theme="${theme}"\\] \\{[^}]*--nn-xy:[^}]*--nn-yhat:`));
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
@@ -1142,8 +1142,8 @@ test("variables are told apart from words and numbers", () => {
 });
 
 test("in the Original theme the yellow text reads on either ground, and the lines stay bright", () => {
-  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
-  const site = readFileSync(new URL("../web/assets/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./nn-designer.css", import.meta.url), "utf8");
+  const site = readFileSync(new URL("./base.css", import.meta.url), "utf8");
   const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
     .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
@@ -1157,7 +1157,7 @@ test("in the Original theme the yellow text reads on either ground, and the line
 });
 
 test("the Professional theme stands on navy, and its colours read on it", () => {
-  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./nn-designer.css", import.meta.url), "utf8");
   const theme = css.match(/:root\[data-nn-theme="professional"\] \{[^}]*\}/)[0];
   const colour = (name) => theme.match(new RegExp(`--${name}: (#\\w{6});`))[1];
   const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

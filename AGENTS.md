@@ -26,7 +26,7 @@ full list in [docs/product/README.md](docs/product/README.md).
 
 ## Tech stack
 
-C# / .NET, no ML libraries for now — foundational concepts are
+The LLM: C# / .NET, no ML libraries for now — foundational concepts are
 implemented by hand. The code lives in `llm/`
 (console app `LearningLlm`, corpus in `llm/data/`): build with
 `dotnet build llm/LearningLlm.slnx`. There are no automated
@@ -55,18 +55,34 @@ hill climbing; prints the loss as it falls). Hand-written
 single-file programs live in `llm/neural/`, outside the solution:
 `dotnet run llm/neural/hello-neuron.cs -- 1000`.
 
-One deploy target: `site/` builds `docs/journal/` into a
-static site (Node, markdown-it), one page per file, plus the
-pages in `site/pages/` (the price chart at `/chart/`), served at
-<https://llm.isayenko.net> by a Cloudflare Worker. Deploy is
-manual and is not automatic on a journal change:
+## The site
+
+This repo is the whole of <https://ai.isayenko.net>, one Cloudflare
+Worker with static files:
+
+| Path | Source |
+| --- | --- |
+| `/` | `site/index.html` |
+| `/ontology/` | `ontology/` (MkDocs Material; [ontology/CLAUDE.md](ontology/CLAUDE.md)) |
+| `/llm/` | `docs/journal/` and `site/pages/`, built by `site/build.mjs` |
+| `/designer/` | `designer/`, plain HTML, CSS and JS with no library |
+
+`npm run build` in `site/` writes `site/dist/` (needs Node and
+`pip install -r ../ontology/requirements.txt`). `llm.isayenko.net`
+redirects to `/llm/` ([`site/worker.js`](site/worker.js)). Deploys run
+from `main` only:
 [docs/tech/ci-cd.md](docs/tech/ci-cd.md#deploy-this-project).
+
+The designer has tests (`npm test` in `site/`); the LLM code has
+none. Its decisions, spec and the owner's definitions are in
+[docs/designer/](docs/designer/ui-ux.md).
 
 ## Site verification scope
 
-The site is used only in a desktop browser on a Mac, in the light
-scheme. Verify there; do not test or polish phone widths, touch or
-dark mode.
+The site is used only in a desktop browser on a Mac. The journal is
+verified in the light scheme; do not test or polish phone widths,
+touch or dark mode. The designer's Original theme also follows the
+dark scheme.
 
 ## Project-meta
 

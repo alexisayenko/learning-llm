@@ -34,3 +34,8 @@ obj/
 
 # Local corpora -- not redistributable, never committed
 llm/data/local/
+
+# Cloudflare and Python
+.wrangler/
+.venv/
+__pycache__/

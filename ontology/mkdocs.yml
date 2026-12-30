@@ -4,10 +4,10 @@ site_description: >-
   end-to-end as a multi-level ontology — from paradigms through
   models, training, inference, agents, and the surrounding
   ecosystem.
-site_url: https://ai.isayenko.org
+site_url: https://ai.isayenko.net/ontology/
 
 docs_dir: kb
-site_dir: site
+site_dir: ../site/dist/ontology
 
 plugins:
   - search
@@ -97,3 +97,6 @@ nav:
       - 25. Vendor & Model Ecosystem: 25-vendor-and-model-ecosystem.md
       - 26. People & Research Lineage: 26-people-and-research-lineage.md
   - Tags: tags.md
+
+extra:
+  homepage: https://ai.isayenko.net/

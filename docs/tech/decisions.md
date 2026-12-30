@@ -85,3 +85,40 @@ size.
 
 - Keep the xUnit suite — rejected: maintenance weight and noise
   that teaches nothing about LLMs.
+
+### Amendment · 2026-12-30
+
+The decision covers the LLM code only. The neural network designer
+came with its tests, which stay and run before a deploy
+([task-0165](../tasks/task-0165.md)).
+
+## ADR-0004 — One repo and one site at ai.isayenko.net
+
+Status: Accepted · 2026-12-30 · serves
+[task-0165](../tasks/task-0165.md)
+
+**Decision.** The LLM journal, the AI ontology and the neural network
+designer live in this repo and are published as one site,
+`ai.isayenko.net`: an index page, `/ontology/`, `/llm/` and
+`/designer/`. One Cloudflare Worker with static files serves it and
+redirects `llm.isayenko.net`. The colour and consciousness ontologies
+stay separate.
+
+**Why.** One subject was split across three repos and three
+addresses.
+
+**Cost.** The designer's source, decisions and task files became
+public. It loses the homepage's masthead, and networks saved on the
+old address do not carry over. The build needs both Node and Python.
+
+**Alternatives considered.**
+
+- `project-ai-ontology` as the base: fewer files and commits, and its
+  GitHub Pages hosting would have been replaced anyway.
+- A new private repo: keeps the designer private, at the cost of a
+  third setup and two archived public repos.
+- A redirect rule in the Cloudflare dashboard for `llm.isayenko.net`:
+  kept in the repo as a few lines of Worker instead.
+
+**How.** The histories were imported with their authors, dates and
+messages; commit hashes changed. MkDocs stays for the ontology.

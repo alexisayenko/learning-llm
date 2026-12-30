@@ -141,6 +141,9 @@ and rules):
   verb pattern
 - [`milestones.md`](milestones.md) — dated project events
   (extracts to `milestones/` when entries accrue)
+- [`designer/`](designer/ui-ux.md) — the neural network designer:
+  spec, [decisions](designer/adr/) and the owner's
+  [definitions](designer/definitions.md)
 - [`journal/`](journal/README.md) — conspect: how we build an LLM from
   scratch, step by step (teaching notes, not a change log)
 - [`release/README.md`](release/README.md) — per-release checklist,

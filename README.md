@@ -10,6 +10,13 @@ Each concept is studied and, where it makes sense, implemented by
 hand. Concept list and purpose:
 [`docs/product/README.md`](docs/product/README.md).
 
+## Site
+
+<https://ai.isayenko.net> is built from this repo:
+[the ontology](https://ai.isayenko.net/ontology/),
+[the LLM journal](https://ai.isayenko.net/llm/) and
+[the neural network designer](https://ai.isayenko.net/designer/).
+
 ## Structure
 
 ### Top-level layout
@@ -20,11 +27,13 @@ default.
 ```text
 project-root/
 ├── archive/                              # obsolete code + docs (single graveyard)
+├── designer/                             # the neural network designer: https://ai.isayenko.net/designer/
 ├── docs/                                 # project-level strategy + documentation
 ├── llm/                                  # the naive LLM: C# solution, sample corpus
 │   └── neural/                           # hand-written single-file programs (dotnet run <file>.cs)
+├── ontology/                             # the AI ontology (MkDocs): https://ai.isayenko.net/ontology/
 ├── scripts/                              # cross-cutting build tooling
-├── site/                                 # docs/journal/ and site/pages/ as a web site: https://llm.isayenko.net
+├── site/                                 # builds https://ai.isayenko.net: index page, journal under /llm/, designer, Worker
 ├── mobile/                               # mobile app (example name)
 ├── web/                                  # web app or static site (example name)
 ├── <shared-infra>/                       # e.g. supabase/, prisma/, infra/

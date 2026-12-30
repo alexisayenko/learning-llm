@@ -5,7 +5,7 @@ line follows prices that are already known; what that is worth is
 in [How scientific is this?](#how-scientific-is-this)
 
 <!-- widget: chart -->
-*Interactive figure — a layer of neurons fitted to a price chart: [open it on the live page](https://llm.isayenko.net/chart/#widget-chart).*
+*Interactive figure — a layer of neurons fitted to a price chart: [open it on the live page](https://ai.isayenko.net/llm/chart/#widget-chart).*
 
 ## What the chart shows
 

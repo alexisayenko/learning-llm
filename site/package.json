@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs && python3 -m mkdocs build -f ../ontology/mkdocs.yml",
+    "test": "node --test ../designer/nn-designer.test.mjs"
   },
   "devDependencies": {
     "highlight.js": "11.13.0",

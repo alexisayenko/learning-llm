@@ -2,15 +2,15 @@
 
 Status: **accepted, applied**. Date: 2026-12-29.
 
-Behaviour of the page: [`../ui-ux/neural-network-designer.md`](../ui-ux/neural-network-designer.md).
+Behaviour of the page: [`../ui-ux.md`](../ui-ux.md).
 How it is edited (wiring, the data table, the neuron popup, the graphs):
 [ADR 0004](0004-neural-network-designer-editing.md). Themes and the theory's languages:
 [ADR 0005](0005-neural-network-designer-themes.md).
-Work history: [task-0099](../tasks/task-0099.md) onwards.
+Work history: [task-0099](../../tasks/task-0099.md) onwards.
 
 ## Context
 
-`/lab/neural-network-designer/` is the owner's page for learning neural networks. It grows one small
+`/designer/` (until 2026-12-30 the homepage's `/lab/neural-network-designer/`) is the owner's page for learning neural networks. It grows one small
 step at a time, so what is not built yet matters as much as what is.
 
 ## Decisions
@@ -23,8 +23,8 @@ first steps remains in the CSS.
 ### Plain SVG and JavaScript, no library
 
 The canvas and the graphs are hand-built SVG in one module,
-[`nn-designer.js`](../../web/assets/nn-designer.js). The model functions in it are exported and
-tested by [`nn-designer.test.mjs`](../../test/nn-designer.test.mjs).
+[`nn-designer.js`](../../../designer/nn-designer.js). The model functions in it are exported and
+tested by [`nn-designer.test.mjs`](../../../designer/nn-designer.test.mjs).
 
 ### A neuron is weights, a bias and an activation function
 
@@ -79,7 +79,7 @@ idea.
 
 A few numbered points, text only, in English and Russian. A longer section with a sine figure and the table and graph of the
 linear point were built and then removed to keep to the essence. Wording that is not on the site,
-and the owner's original Russian phrasing, are kept in [`../content/labs.md`](../content/labs.md).
+and the owner's original Russian phrasing, are kept in [`../definitions.md`](../definitions.md).
 
 ## Not decided
 
@@ -88,3 +88,13 @@ How training will look and work.
 ## Next steps
 
 1. Training: fitting w and b.
+
+## Amendment · 2026-12-30
+
+The page left the homepage for this repo and is served at
+<https://ai.isayenko.net/designer/>
+([ADR-0004](../../tech/decisions.md#adr-0004--one-repo-and-one-site-at-aiisayenkonet),
+[task-0165](../../tasks/task-0165.md)). It is now a standalone page:
+[`base.css`](../../../designer/base.css) carries the colours, type and
+heading rules it took from the homepage, and a link to the site's
+index page replaces the masthead and footer.

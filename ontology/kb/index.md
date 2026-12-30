@@ -121,4 +121,4 @@ Model](21-security-threat-model.md).
   the "Related" links at the bottom of each branch.
 - **Branches age differently.** Concepts (1–8) and most of Building
   are stable; Vendor (25) churns monthly; People (26) grows by
-  accretion. See [`CLAUDE.md`](../../CLAUDE.md#branch-volatility).
+  accretion. See [`CLAUDE.md`](https://github.com/alexisayenko/learning-llm/blob/main/ontology/CLAUDE.md#branch-volatility).

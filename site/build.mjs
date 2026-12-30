@@ -7,7 +7,11 @@ import csharp from 'highlight.js/lib/languages/csharp';
 
 const siteDir = dirname(fileURLToPath(import.meta.url));
 const repoDir = join(siteDir, '..');
-const outDir = join(siteDir, 'dist');
+// The whole of ai.isayenko.net is built into dist/; the journal lives under /llm/.
+// MkDocs writes dist/ontology/ afterwards (see package.json).
+const distDir = join(siteDir, 'dist');
+const base = '/llm';
+const outDir = join(distDir, base);
 const journalDir = 'docs/journal';
 const repoUrl = 'https://github.com/alexisayenko/learning-llm';
 const journalFiles = ['README.md', 'n-gram-language-model.md', 'neural-network.md'];
@@ -21,7 +25,7 @@ const pages = [
   ...extraPages,
 ].map((page) => ({ ...page, ids: new Set(), toc: [], widgets: new Set() }));
 const [home] = pages;
-const urlOf = (page) => (page.slug ? `/${page.slug}/` : '/');
+const urlOf = (page) => (page.slug ? `${base}/${page.slug}/` : `${base}/`);
 
 hljs.registerLanguage('csharp', csharp);
 
@@ -128,7 +132,7 @@ md.core.ruler.push('journal', (state) => {
         if (/^[a-z][a-z0-9+.-]*:/i.test(src)) continue;
         const target = resolveRepoPath(src);
         assets.set(target.repoPath, target.absolute);
-        child.attrSet('src', `/assets/${target.repoPath}`);
+        child.attrSet('src', `${base}/assets/${target.repoPath}`);
       }
     }
   }
@@ -180,7 +184,7 @@ const redirectScript = `<script>
 }
 </script>`;
 
-const mermaidScript = `<script src="/mermaid.min.js" defer></script>
+const mermaidScript = `<script src="${base}/mermaid.min.js" defer></script>
 <script>
 addEventListener('DOMContentLoaded', () => {
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
@@ -204,6 +208,7 @@ ${style}</style>
 <body>
 <div class="page${page.wide ? ' wide' : ''}">
 <div class="side">
+<p class="back"><a href="/">← ai.isayenko.net</a></p>
 ${siteNav(page)}
 <details class="toc" id="toc">
 <summary>On this page</summary>
@@ -220,18 +225,18 @@ if (matchMedia('(min-width: 1100px)').matches) document.getElementById('toc').op
 </script>
 ${page === home ? redirectScript : ''}
 ${page.usesMermaid ? mermaidScript : ''}
-${[...page.widgets].map((name) => `<script type="module" src="/widgets/${name}.js"></script>`).join('\n')}
+${[...page.widgets].map((name) => `<script type="module" src="${base}/widgets/${name}.js"></script>`).join('\n')}
 </body>
 </html>
 `;
 }
 
-rmSync(outDir, { recursive: true, force: true });
+rmSync(distDir, { recursive: true, force: true });
 for (const page of pages) {
   const dir = join(outDir, page.slug);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), renderPage(page));
-  console.log(`Built ${join('dist', page.slug, 'index.html')}: "${page.name}", ${page.toc.length} sections`);
+  console.log(`Built ${join('dist', base, page.slug, 'index.html')}: "${page.name}", ${page.toc.length} sections`);
 }
 if (pages.some((page) => page.usesMermaid)) {
   cpSync(join(siteDir, 'node_modules/mermaid/dist/mermaid.min.js'), join(outDir, 'mermaid.min.js'));
@@ -244,3 +249,23 @@ for (const [repoPath, absolute] of assets) {
   mkdirSync(dirname(to), { recursive: true });
   cpSync(absolute, to);
 }
+
+// The rest of the site: the index page, the designer and the redirects from the ontology's old paths.
+const version = Date.now().toString(36);
+const copyPage = (from, to) =>
+  writeFileSync(join(distDir, to), readFileSync(from, 'utf8').replaceAll('?v=BUILD', `?v=${version}`));
+copyPage(join(siteDir, 'index.html'), 'index.html');
+const designerDir = join(repoDir, 'designer');
+mkdirSync(join(distDir, 'designer'), { recursive: true });
+for (const file of ['base.css', 'nn-designer.css', 'nn-designer.js']) {
+  cpSync(join(designerDir, file), join(distDir, 'designer', file));
+}
+copyPage(join(designerDir, 'index.html'), join('designer', 'index.html'));
+const oldOntologyPages = readdirSync(join(repoDir, 'ontology/kb'))
+  .filter((file) => file.endsWith('.md') && file !== 'index.md')
+  .map((file) => file.replace(/\.md$/, ''));
+writeFileSync(
+  join(distDir, '_redirects'),
+  oldOntologyPages.flatMap((page) => [`/${page}/ /ontology/${page}/ 301`, `/${page} /ontology/${page}/ 301`]).join('\n') + '\n',
+);
+console.log(`Built the index page, the designer and ${oldOntologyPages.length} ontology redirects`);

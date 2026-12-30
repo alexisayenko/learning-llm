@@ -7,13 +7,25 @@ swap its commands for the project's own and keep the shape.
 
 ## Deploy this project
 
-<https://llm.isayenko.net/> is the static-assets Worker
-`learning-llm` ([`wrangler.toml`](../../site/wrangler.toml)). It
-serves [`../journal/`](../journal/README.md), one page per file,
-turned into HTML by [`site/build.mjs`](../../site/build.mjs):
-`README.md` at `/`, `n-gram-language-model.md` at
-`/n-gram-language-model/`, `neural-network.md` at
-`/neural-network/`. A new journal file is added to the
+<https://ai.isayenko.net/> is one Worker with static files,
+`learning-llm` ([`wrangler.toml`](../../site/wrangler.toml); the name
+predates the move, ADR-0004). `npm run build` in `site/` writes
+`site/dist/`:
+
+| Path | Built from | By |
+| --- | --- | --- |
+| `/` | `site/index.html` | [`site/build.mjs`](../../site/build.mjs) |
+| `/llm/` | [`../journal/`](../journal/README.md), one page per file, and `site/pages/` | `build.mjs` |
+| `/designer/` | [`designer/`](../../designer/index.html), copied; `?v=BUILD` becomes a build stamp | `build.mjs` |
+| `/ontology/` | [`ontology/`](../../ontology/README.md) | MkDocs, after `build.mjs` |
+| `_redirects` | the ontology's old root paths to `/ontology/…` | `build.mjs` |
+
+[`site/worker.js`](../../site/worker.js) sends every
+`llm.isayenko.net` address to the same path under `/llm/` (301).
+
+In the journal, `README.md` is `/llm/`, `n-gram-language-model.md`
+is `/llm/n-gram-language-model/` and `neural-network.md` is
+`/llm/neural-network/`. A new journal file is added to the
 `journalFiles` list in `build.mjs`. A page that is not part of
 the journal lives in [`site/pages/`](../../site/pages/) and is
 added to `extraPages` with its slug: `chart.md` at `/chart/`. It
@@ -22,15 +34,30 @@ on every page, and its links are resolved from its own folder.
 An entry with `wide: true` gets the class `wide` on its page: the
 table of contents is hidden, the text keeps its 44rem measure and
 a widget may use the full width, up to 1440px.
-Deploy is manual, from the repo root; there is no workflow.
+Deploys are made by
+[`deploy.yml`](../../.github/workflows/deploy.yml), from `main` only:
+it runs the designer's tests, builds and deploys. A push deploys only
+once the repository variable `DEPLOY_ENABLED` is `true`; a manual run
+(**Run workflow**) always deploys. It needs the repository secret
+`CLOUDFLARE_API_TOKEN`. By hand, from the repo root, with Node and
+`pip install -r ontology/requirements.txt`:
 
 ```sh
 (cd site && npm ci && set -a && . ~/.config/cloudflare/token.env && set +a && npx -y wrangler@4.176.0 deploy)
 ```
 
+### First cutover
+
+1. Remove the custom domain from GitHub Pages of
+   `project-ai-ontology` and delete the `ai` DNS record.
+2. Add the `CLOUDFLARE_API_TOKEN` secret, then run the workflow.
+3. Check the pages and redirects below.
+4. Set `DEPLOY_ENABLED` to `true`.
+5. Apply the homepage change that redirects
+   `/lab/neural-network-designer/`.
+
 The build step in `wrangler.toml` runs `npm run build`, which
-writes `site/dist/` (not committed): an `index.html` per page,
-the Mermaid script the diagrams need and the widget scripts the
+writes `site/dist/` (not committed): the pages above, the Mermaid script the diagrams need and the widget scripts the
 pages use. It ships the working-tree
 journal, uncommitted edits included. The build fails on a link
 to a file or heading that does not exist, in the same file or
@@ -46,7 +73,7 @@ links to the live page.
 
 ```markdown
 <!-- widget: line -->
-*Interactive figure — ...: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-line).*
+*Interactive figure — ...: [open it on the live page](https://ai.isayenko.net/llm/neural-network/#widget-line).*
 ```
 
 GitHub hides the comment and shows the fallback line. The build
@@ -105,19 +132,25 @@ again with a newer file updates the ticker. To remove one, delete
 its file and run the script for any other ticker. Then build and
 deploy.
 
-Check that each page comes back with its heading (four times
-`1`):
+Check that each page comes back with its heading (six times
+`1` or more), then the redirects (`301`):
 
 ```sh
-curl -s https://llm.isayenko.net/ | grep -c 'id="the-big-picture"'
-curl -s https://llm.isayenko.net/n-gram-language-model/ | grep -c 'id="1-get-a-text-corpus"'
-curl -s https://llm.isayenko.net/neural-network/ | grep -c 'id="what-comes-next"'
-curl -s https://llm.isayenko.net/chart/ | grep -c 'id="widget-chart"'
+B=https://ai.isayenko.net
+curl -s $B/ | grep -c 'href="/designer/"'
+curl -s $B/ontology/ | grep -c 'Ontology'
+curl -s $B/llm/ | grep -c 'id="the-big-picture"'
+curl -s $B/llm/neural-network/ | grep -c 'id="what-comes-next"'
+curl -s $B/llm/chart/ | grep -c 'id="widget-chart"'
+curl -s $B/designer/ | grep -c 'id="nn-theme"'
+curl -sI $B/01-artificial-intelligence/ | head -1
+curl -sI https://llm.isayenko.net/chart/ | head -1
 ```
 
 ## Principles
 
-- **Every workflow is manual.** Only `workflow_dispatch`; nothing
+- **Every workflow is manual.** (This project's own `deploy.yml`
+  also runs on push once enabled, ADR-0004.) Only `workflow_dispatch`; nothing
   on push, PR or schedule. Free private repos get ~2,000 Linux
   minutes a month and a $0 budget set to "Stop usage" means a
   surprise run can lock every later one out. The cost: a push or a

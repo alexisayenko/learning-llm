@@ -34,7 +34,7 @@ Y axis; move `b` and the whole line slides up or down, keeping
 its slope.
 
 <!-- widget: line -->
-*Interactive figure — set `k` and `b` with two sliders and watch the line: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-line).*
+*Interactive figure — set `k` and `b` with two sliders and watch the line: [open it on the live page](https://ai.isayenko.net/llm/neural-network/#widget-line).*
 
 Two things to get exactly right:
 
@@ -802,7 +802,7 @@ below which training stops early, as in chapter 11. Change one
 and train again to see what it does to the result.
 
 <!-- widget: neuron -->
-*Interactive figure — drag two points, press Train and watch one neuron find the line through them: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-neuron).*
+*Interactive figure — drag two points, press Train and watch one neuron find the line through them: [open it on the live page](https://ai.isayenko.net/llm/neural-network/#widget-neuron).*
 
 The figure runs the same three lines, and its learning rate
 starts at the same 0.01. On this plane that rate is close to the
@@ -1285,7 +1285,7 @@ dot marks the bend. Uncheck "activation: ReLU" to get the plain
 line back and compare.
 
 <!-- widget: hinge -->
-*Interactive figure — set `w` and `b` with two sliders, turn ReLU on and off, and watch one neuron draw a hinge: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-hinge).*
+*Interactive figure — set `w` and `b` with two sliders, turn ReLU on and off, and watch one neuron draw a hinge: [open it on the live page](https://ai.isayenko.net/llm/neural-network/#widget-hinge).*
 
 ### What w and b mean now
 
@@ -1697,7 +1697,7 @@ useless without the code that knows the formula to put them
 into.
 
 <!-- widget: layer -->
-*Interactive figure — draw a path, choose the number of neurons, press Train and watch a layer of hinges fit a polygonal line to it: [open it on the live page](https://llm.isayenko.net/neural-network/#widget-layer).*
+*Interactive figure — draw a path, choose the number of neurons, press Train and watch a layer of hinges fit a polygonal line to it: [open it on the live page](https://ai.isayenko.net/llm/neural-network/#widget-layer).*
 
 Things to try:
 

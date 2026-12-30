@@ -12,9 +12,9 @@ all.
 
 Markdown-only KB, structured as a 26-branch ontology grouped into
 four reading lenses — **Concepts → Building → Operating → World**.
-Each branch is one file under [`web/kb/`](web/kb/); files stay
+Each branch is one file under [`kb/`](kb/); files stay
 flat (`01-…26-`) and the grouping lives in
-[`web/kb/index.md`](web/kb/index.md). Branches cross-link where
+[`kb/index.md`](kb/index.md). Branches cross-link where
 concepts span categories (a vector DB lives in both retrieval and
 infrastructure; the agent loop echoes reinforcement learning;
 attention belongs to both deep learning and the Transformer).
@@ -26,38 +26,36 @@ the `.md` source stays authoritative).
 ## Quick start
 
 1. Read [`CLAUDE.md`](CLAUDE.md) for the key principle and framing.
-2. Read [`web/kb/index.md`](web/kb/index.md) for the full tree and
+2. Read [`kb/index.md`](kb/index.md) for the full tree and
    the map of all 23 branches.
 
 ## Structure
 
 ```text
-project-ai-ontology/
-├── web/
-│   ├── kb/                  # the ontology — one file per branch
-│   │   ├── index.md         # overview + full tree + branch map
-│   │   ├── 01-artificial-intelligence.md
-│   │   ├── …                # branches 02–25
-│   │   ├── 26-people-and-research-lineage.md
-│   │   └── tags.md          # tag index (MkDocs)
-│   └── mkdocs.yml           # MkDocs Material config
-├── CLAUDE.md                # agent-specific guidance
-├── README.md               # this file
-└── LICENSE
+ontology/
+├── kb/                  # the ontology — one file per branch
+│   ├── index.md         # overview + full tree + branch map
+│   ├── 01-artificial-intelligence.md
+│   ├── …                # branches 02–25
+│   ├── 26-people-and-research-lineage.md
+│   └── tags.md          # tag index (MkDocs)
+├── mkdocs.yml           # MkDocs Material config
+├── requirements.txt     # pinned MkDocs Material
+├── CLAUDE.md            # agent-specific guidance
+└── README.md            # this file
 ```
 
-Built and deployed by GitHub Actions → GitHub Pages
-([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) on
-push to `main`; live at <https://ai.isayenko.org>. `docs/` (project
-strategy) is created the day it's needed, not before.
+Built with the rest of the site and served at
+<https://ai.isayenko.net/ontology/>
+([deploy](../docs/tech/ci-cd.md#deploy-this-project)).
 
 ## Naming
 
 | Convention | Example |
 | --- | --- |
 | `NN-kebab-case.md` for branches | `07-transformer-architecture.md` |
-| Lowercase folders | `web/`, `kb/` |
-| `UPPERCASE.md` only for conventional files | `README.md`, `CLAUDE.md`, `LICENSE` |
+| Lowercase folders | `kb/` |
+| `UPPERCASE.md` only for conventional files | `README.md`, `CLAUDE.md` |
 
 The `NN-` numeric prefix preserves the ontology's branch order in
 file listings and MkDocs nav.

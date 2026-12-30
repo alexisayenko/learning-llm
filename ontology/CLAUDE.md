@@ -5,7 +5,7 @@ artificial intelligence end-to-end as a multi-level ontology.
 
 Fast-path context for Claude Code. Human-oriented entry point:
 [README.md](README.md). Full tree + branch map:
-[web/kb/index.md](web/kb/index.md).
+[kb/index.md](kb/index.md).
 
 ## Key principle
 
@@ -24,7 +24,7 @@ free of the graph are the first thing pruned.
 
 A personal, single-author knowledge base on AI/ML/LLMs.
 Markdown-only. Files stay flat (`01-…26-`); the four groups below
-are a reading lens in `web/kb/index.md`, not a folder hierarchy.
+are a reading lens in `kb/index.md`, not a folder hierarchy.
 
 - **I. Concepts** (1–8): AI · ML · Deep Learning · Math/Data ·
   Foundation Models · Language Models · Transformer · Internals
@@ -56,21 +56,19 @@ what to update:
 
 ## Tech stack
 
-Markdown source under `web/kb/`, rendered with **MkDocs Material**.
-Source `.md` is authoritative; the build is disposable. Built and
-deployed by **GitHub Actions → GitHub Pages**
-([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) on
-push to `main` — no local toolchain needed. Public URL:
-<https://ai.isayenko.org> (custom domain via `web/kb/CNAME`).
-
-(Diverges from `project-consciousness`, which builds locally and
-deploys to Cloudflare Workers — same MkDocs build, different host.)
+Markdown source under `kb/`, rendered with **MkDocs Material**
+(`mkdocs.yml`). Source `.md` is authoritative; the build is disposable.
+It is built and deployed with the rest of the site, at
+<https://ai.isayenko.net/ontology/>
+([deploy](../docs/tech/ci-cd.md#deploy-this-project)).
 
 ## Repo
 
-[alexisayenko/project-ai-ontology](https://github.com/alexisayenko/project-ai-ontology)
+The `ontology/` folder of
+[alexisayenko/learning-llm](https://github.com/alexisayenko/learning-llm),
+imported from `project-ai-ontology` with its history on 2026-12-30.
 
 ## Where to look for more
 
 - [README.md](README.md) — repo entry point + structure
-- [web/kb/index.md](web/kb/index.md) — full tree + branch map
+- [kb/index.md](kb/index.md) — full tree + branch map

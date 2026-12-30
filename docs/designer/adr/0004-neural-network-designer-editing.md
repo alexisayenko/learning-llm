@@ -4,7 +4,7 @@ Status: **accepted, applied**. Date: 2026-12-30.
 
 Takes over the decisions on linking, editing and graphs from
 [ADR 0003](0003-neural-network-designer.md), which keeps the model and the scope. Behaviour in
-detail: [`../ui-ux/neural-network-designer.md`](../ui-ux/neural-network-designer.md).
+detail: [`../ui-ux.md`](../ui-ux.md).
 
 ## Context
 

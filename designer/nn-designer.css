@@ -1,8 +1,8 @@
 /* Colour says where a number comes from: data (x and the target y) dark purple, weights dark green,
    the bias blue, the prediction ŷ yellow. Lighter tones on the dark theme. */
-:root { --nn-xy: #4b1d7a; --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; --nn-yhat-text: var(--nn-yhat); }
+:root { --nn-xy: #4b1d7a; --nn-w: #1f6536; --nn-b: #1470ad; --nn-yhat: #fab215; --nn-yhat-text: #946200; }
 @media (prefers-color-scheme: dark) {
-  :root { --nn-xy: #b99be8; --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; }
+  :root { --nn-xy: #b99be8; --nn-w: #74c08a; --nn-b: #6fbbe9; --nn-yhat: #fab215; --nn-yhat-text: #fab215; }
 }
 
 @media (max-width: 760px) {

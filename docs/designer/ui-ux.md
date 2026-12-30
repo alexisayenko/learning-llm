@@ -172,7 +172,8 @@ Four, on one layout; a theme changes only colours, type, line weight and button 
 page included. In all of them violet is given data and yellow (amber where the ground is light)
 computed. The three new ones have one fixed palette each, AA on its own ground.
 
-- **Original** (default): the page as it was, following the system's light or dark.
+- **Original** (default): the page as it was, following the system's light or dark. On the light
+  ground, yellow text is darkened for AA; wires, lines and point fills keep the bright yellow.
 - **Academic**: a textbook page. White, STIX Two Text, italic variables, hairline black rules, text
   buttons in small caps, numbered figure captions.
 - **Friendly**: warm, round, larger; Nunito.

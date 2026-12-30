@@ -1140,3 +1140,18 @@ test("variables are told apart from words and numbers", () => {
   assert.equal(marked("loss = (ŷ − y)² + b"), "loss = (<ŷ> − <y>)² + <b>");
   assert.equal(marked("training data, Sigmoid, Step *"), "training data, Sigmoid, Step *");
 });
+
+test("in the Original theme the yellow text reads on either ground, and the lines stay bright", () => {
+  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  const site = readFileSync(new URL("../web/assets/style.css", import.meta.url), "utf8");
+  const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const grounds = [...site.matchAll(/--bg: (#\w{6});/g)].map((m) => m[1]);
+  const texts = [...css.matchAll(/--nn-yhat: #fab215; --nn-yhat-text: (#\w{6});/g)].map((m) => m[1]);
+  assert.deepEqual([grounds.length, texts.length], [2, 2]);
+  texts.forEach((text, i) => {
+    const [low, high] = [light(text), light(grounds[i])].sort((a, b) => a - b);
+    assert.ok((high + 0.05) / (low + 0.05) >= 4.5, `${text} on ${grounds[i]}`);
+  });
+});

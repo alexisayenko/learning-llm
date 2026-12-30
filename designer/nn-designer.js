@@ -465,11 +465,45 @@ export function arrange(net, width, height) {
   });
 }
 
-// Keeps every neuron inside the drawing and takes overlapping ones apart, such as saved positions
-// from a wider window or from boxes that have since grown.
-export function settle(net, width, height) {
+// Keeps every neuron inside the drawing. With `apart`, for saved positions and a canvas of a new
+// width, overlapping ones are also set out afresh; a neuron is otherwise moved by nothing but a drag.
+export function settle(net, width, height, apart = true) {
   for (const node of net.nodes) moveNode(node, node.x, node.y, width, height);
-  if (net.nodes.some((a, i) => net.nodes.slice(i + 1).some((b) => overlapping(a, b)))) arrange(net, width, height);
+  if (apart && net.nodes.some((a, i) => net.nodes.slice(i + 1).some((b) => overlapping(a, b)))) arrange(net, width, height);
+}
+
+// A neuron dropped onto or against another moves to the nearest free place; the others stay. Where
+// there is none, it is left for `settle` to set them all out.
+export function part(net, node, width, height) {
+  const covers = () => net.nodes.some((other) => other !== node && overlapping(node, other));
+  if (!covers()) return;
+  const at = { x: node.x, y: node.y };
+  const { width: w, height: h } = nodeSize(node);
+  const others = net.nodes.filter((other) => other !== node);
+  const xs = [at.x, ...others.flatMap((o) => [o.x - w - NODE_GAP, o.x + nodeSize(o).width + NODE_GAP])];
+  const ys = [at.y, ...others.flatMap((o) => [o.y - h - TAIL_LENGTH - NAME_ROOM, o.y + nodeSize(o).height + TAIL_LENGTH + NAME_ROOM])];
+  let best = at;
+  let least = Infinity;
+  for (const x of xs) {
+    for (const y of ys) {
+      moveNode(node, x, y, width, height);
+      const far = Math.hypot(node.x - at.x, node.y - at.y);
+      if (far < least && !covers()) [best, least] = [{ x: node.x, y: node.y }, far];
+    }
+  }
+  Object.assign(node, best);
+}
+
+// Places a neuron just added where it would stand if all were set out, or as near as is free; the
+// others stay. Only without any free place are all set out.
+export function place(net, node, width, height) {
+  const nodes = net.nodes.map((each) => ({ ...each }));
+  nodes.at(-1).x = Number.MAX_SAFE_INTEGER;
+  arrange({ ...net, nodes }, width, height);
+  const { x, y } = nodes[net.nodes.indexOf(node)];
+  Object.assign(node, { x, y });
+  part(net, node, width, height);
+  if (net.nodes.some((other) => other !== node && overlapping(node, other))) arrange(net, width, height);
 }
 
 // Every adjustable number of one neuron, and where it lives: x and y in the selected row of the data.
@@ -797,16 +831,19 @@ function dataLinks(net, height) {
 }
 
 // The x of the selected row, to link from.
-export function dataBlock(net, height, picked = null) {
+export function dataBlock(net, height, picked = null, chosen = null) {
   const top = cellsTop(net, height);
   const cells = currentRow(net).x.map((value, i) => svgElement("g", { "data-column": i, ...(i === picked && { class: "is-pending" }) },
     svgElement("rect", { class: "nn-cell", x: DATA_X, y: top + i * CELL_HEIGHT, width: DATA_WIDTH, height: CELL_HEIGHT }),
     text(DATA_X + DATA_WIDTH / 2, top + i * CELL_HEIGHT + 20, `x${subscript(i + 1)} = ${format(value)}`, "nn-label nn-xy")));
-  return svgElement("g", { class: "nn-data-block" },
+  return dataGroup("x", chosen,
     // The example count stands under the cells: beside the gear, two-digit numbers ran into it.
     text(DATA_X, top + cells.length * CELL_HEIGHT + 16, `example ${net.data.row + 1} of ${net.data.rows.length}`, "nn-label nn-start"),
     dataGear(DATA_X + 8, top - 13, "x"), text(DATA_X + 22, top - 9, "training data", "nn-label nn-xy nn-start nn-data-title"), ...cells);
 }
+
+// A column of data with its caption; its gear shows while the column is the selected one.
+const dataGroup = (side, chosen, ...children) => svgElement("g", { class: `nn-data-block${side === chosen ? " is-selected" : ""}`, "data-side": side }, ...children);
 
 const outputLeft = (width) => width - DATA_X - 2 * OUTPUT_WIDTH - OUTPUT_GAP;
 const targetLeft = (width) => outputLeft(width) + OUTPUT_WIDTH + OUTPUT_GAP;
@@ -856,14 +893,14 @@ function outputWires(net, width, height) {
 }
 
 // Each output ŷ of the network, and its target y beside it.
-function outputBlock(net, width, height, pending) {
+function outputBlock(net, width, height, pending, chosen) {
   const left = outputLeft(width);
   const top = outputTop(net, height);
   const rows = net.wired.map((_, k) => ({ k, y: top + k * CELL_HEIGHT, ...outputOutcome(net, k) }));
   return [
     ...rows.map(({ k, y, final, yHat }) => svgElement("g", { class: `nn-target${pending ? " is-pending" : ""}`, "data-yhat": k },
       ...outputCell(left, y, hatName(net, k), final ? resultText(final, yHat) : "—", "yhat"))),
-    svgElement("g", { class: "nn-data-block" },
+    dataGroup("y", chosen,
       ...rows.flatMap(({ k, y }) => outputCell(targetLeft(width), y, targetName(net, k), format(currentRow(net).y[k]), "xy")),
       dataGear(targetLeft(width) + 8, top - 13, "y"),
       text(targetLeft(width) + 22, top - 9, "target", "nn-label nn-xy nn-start nn-data-title")),
@@ -929,6 +966,9 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   const save = () => stored((storage) => storage.setItem(STORAGE_KEY, JSON.stringify(serialize(net))));
   // None after a click on the empty canvas, or a second one on the selected neuron.
   let selected = net.nodes.at(-1) ?? null;
+  // The selected column of data, "x" or "y"; never at the same time as a neuron.
+  let chosen = null;
+  let settledWidth = null;
   // The neuron whose output was clicked, waiting for an input to feed.
   let pending = null;
   // The x cell that was clicked, waiting for an input to take it.
@@ -997,7 +1037,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     placePanel();
     const { width, height, scale } = space();
     // A neuron being dragged may pass over the other; they part when it is dropped.
-    if (gesture?.type !== "move") settle(net, width, height);
+    if (gesture?.type !== "move") {
+      const wide = canvas.getBoundingClientRect().width;
+      settle(net, width, height, wide !== settledWidth);
+      settledWidth = wide;
+    }
     // While dragging, the canvas is its own layer, so that the rest of the page is not repainted.
     canvas.classList.toggle("is-dragging", gesture?.type === "move");
     const connecting = pending !== null || gesture?.type === "wire";
@@ -1010,7 +1054,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       : [];
     const top = net.nodes.length ? [summary(net, width)] : [];
     put(canvas, svgElement("g", { transform: `scale(${scale})` },
-      ...zones(width, height), ...top, dataBlock(net, height, picked), ...outputBlock(net, width, height, pending),
+      ...zones(width, height), ...top, dataBlock(net, height, picked, chosen), ...outputBlock(net, width, height, pending, chosen),
       svgElement("g", { class: "nn-wires" }, ...wires(width, height)), ...groups, ...loose));
   }
 
@@ -1318,6 +1362,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   function render(problem) {
     const any = net.nodes.length > 0;
     if (selected && !net.nodes.includes(selected)) selected = net.nodes.at(-1) ?? null;
+    if (selected) chosen = null;
     if (!selected) closeSettings();
     if (!net.nodes.includes(pending)) pending = null;
     if (picked >= columns(net)) picked = null;
@@ -1552,12 +1597,6 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   function join(source, port) {
     pending = picked = null;
     const problem = connect(net, source, port);
-    // The links read from left to right: if one now runs backwards, the neurons are set out afresh.
-    const backwards = net.nodes.some((n) => inputs(n).some((p) => p.from && net.nodes.find((m) => m.id === p.from).x > n.x));
-    if (!problem && backwards) {
-      const { width, height } = space();
-      arrange(net, width, height);
-    }
     render(problem);
   }
 
@@ -1579,7 +1618,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     if (!moved) {
       if (type === "stub") return attach(port, picked ?? port.slot);
       picked = picked === column ? null : column;
-      pending = null;
+      chosen = picked === null ? null : "x";
+      selected = pending = null;
       return render();
     }
     if (type === "stub") {
@@ -1600,9 +1640,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     selected = node;
     render();
     const { width, height } = space();
-    // The new one goes to the right of those there.
-    node.x = Number.MAX_SAFE_INTEGER;
-    arrange(net, width, height);
+    place(net, node, width, height);
     draw();
     save();
   });
@@ -1622,7 +1660,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   }
   resetButton.addEventListener("click", () => {
     net = createNetwork();
-    selected = pending = picked = gesture = null;
+    selected = chosen = pending = picked = gesture = null;
     rowsFor = tableFor = "";
     table.hidden = true;
     closeSettings();
@@ -1680,6 +1718,11 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       const port = portById(stub.dataset.toggle);
       const node = net.nodes.find((n) => n.ports.includes(port));
       drag("stub", { x: node.x - STUB, y: node.y + port.y }, { port });
+    } else if (event.target.closest(".nn-data-block")) {
+      const { side } = event.target.closest(".nn-data-block").dataset;
+      chosen = chosen === side ? null : side;
+      selected = pending = picked = null;
+      render();
     } else if (link && "unwire" in link.dataset) {
       unwireOutput(net, Number(link.dataset.unwire));
       render();
@@ -1721,10 +1764,10 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       }
       canvas.setPointerCapture(event.pointerId);
     } else if (pending || picked !== null) {
-      pending = picked = null;
+      pending = picked = chosen = null;
       render();
-    } else if (event.target === canvas && selected) {
-      selected = null;
+    } else if (event.target === canvas && (selected || chosen)) {
+      selected = chosen = null;
       render();
     }
   });
@@ -1770,6 +1813,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
         if (wasSelected) selected = null;
         return render();
       }
+      const { width, height } = space();
+      part(net, node, width, height);
       draw();
       return save();
     }

@@ -22,7 +22,9 @@ canvas with the formulas under it and the side panel to its right.
 
 - A table of its own: one row per example, columns x₁ … xₙ and one target y.
 - On the canvas the x of the selected example is a column of cells at the left edge, the gear and "training data" above it (over the y cells the gear and "target", over the ŷ cells, a gap apart, "prediction")
-  and the example count ("example 3 of 12") under it. A drag from a cell makes
+  The gear shows only while its column is selected (a click on the cells or the caption; one selection
+  at a time, neurons included; again or on the empty canvas lets go) or has the keyboard's focus.
+  The example count ("example 3 of 12") stands under the x cells. A drag from a cell makes
   a link; a click on a cell does nothing.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
 - The table edits like a spreadsheet: click a cell and type (x and y ±1000; a comma works too; past the
@@ -156,7 +158,9 @@ under the graph, and a dot marks the current input.
   A click on it, or the button in its corner, enlarges it to twice that over
   the page, nothing moving; a press anywhere else, Escape or the button shrinks it back. Dragging and
   zooming work in both sizes.
-- Neurons never stay on top of each other: dropped or restored so, they are placed side by side.
+- Neurons never stay on top of each other. One dropped onto or against another moves to the nearest
+  free place; restored or squeezed by a narrower window so, they are placed side by side. A neuron
+  that is not being dragged never moves otherwise: adding one or linking leaves the others in place.
 - A canvas too narrow for the x cells, the neurons and the output cells shows the drawing scaled
   down. When it would be below 80% beside the side panel, the panel moves under the canvas, centred.
 

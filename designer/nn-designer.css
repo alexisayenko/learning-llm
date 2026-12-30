@@ -346,6 +346,12 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-feed .nn-wire { stroke-width: 1; }
 .nn-stub .nn-wire { stroke-width: 2; }
 .nn-stub path.nn-hit { stroke-width: 18; }
+/* Unseen until its column is selected or it has the keyboard's focus; it keeps its place. */
+.nn-data-block { cursor: pointer; }
+.nn-data-block .nn-gear { opacity: 0; pointer-events: none; }
+.nn-data-block.is-selected .nn-gear,
+.nn-data-block .nn-gear:focus-visible { opacity: 1; pointer-events: auto; }
+.nn-data-block.is-selected .nn-cell { stroke-width: 2; }
 .nn-data-block [data-column] { cursor: grab; touch-action: none; }
 .nn-target.is-pending { cursor: pointer; }
 .nn-data-block .is-pending .nn-cell,

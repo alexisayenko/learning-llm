@@ -11,7 +11,7 @@ import {
   addOutput, removeOutput, outputs, outputOutcome, MAX_OUTPUTS,
   dataBlock,
   clampView, zoomView, HOME_VIEW, MIN_HALF, MAX_HALF, MAX_PAN,
-  nextCell, parseCell, DATA_LIMIT, tuned, scaleLabel, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
+  nextCell, parseCell, DATA_LIMIT, tuned, scaleLabel, part, place, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
 } from "../web/assets/nn-designer.js";
 
 // Nothing is linked by default. Most tests want a working network: every x linked, and ŷ taken from
@@ -1058,4 +1058,62 @@ test("the network graph's zoom and place are saved; older states and bad ones lo
   assert.deepEqual(restore(text).view, net.view);
   assert.equal(restore(JSON.stringify({ ...JSON.parse(text), view: { x: "a" } })).view, undefined);
   assert.equal(restore(JSON.stringify({ ...JSON.parse(text), view: { x: 0, y: 0, half: 999 } })).view.half, 50);
+});
+
+test("the gears of the data columns show only on the selected or focused column", () => {
+  const node = (name, attributes = {}) => ({ name, attributes, children: [], setAttribute(key, value) { attributes[key] = value; }, append(...list) { this.children.push(...list); } });
+  globalThis.document = { createElementNS: (_, name) => node(name) };
+  try {
+    const net = createNetwork();
+    assert.doesNotMatch(dataBlock(net, 600).attributes.class, /is-selected/);
+    assert.match(dataBlock(net, 600, null, "x").attributes.class, /is-selected/);
+    assert.doesNotMatch(dataBlock(net, 600, null, "y").attributes.class, /is-selected/);
+  } finally {
+    delete globalThis.document;
+  }
+  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  assert.match(css, /\.nn-data-block \.nn-gear \{ opacity: 0; pointer-events: none; \}/);
+  assert.match(css, /\.nn-data-block\.is-selected \.nn-gear,\s*\.nn-data-block \.nn-gear:focus-visible \{ opacity: 1;/);
+});
+
+test("a neuron dropped against another moves aside alone; the other stays", () => {
+  const net = createNetwork();
+  const [first, second] = [addNeuron(net), addNeuron(net)];
+  Object.assign(first, { x: 300, y: 200 });
+  for (const [x, y] of [[300, 200], [380, 230], [240, 150]]) {
+    Object.assign(second, { x, y });
+    part(net, second, 1400, 700);
+    assert.ok(!overlapping(first, second), `${x},${y}`);
+    assert.deepEqual([first.x, first.y], [300, 200]);
+    assert.ok(Math.hypot(second.x - x, second.y - y) < 320);
+  }
+  Object.assign(second, { x: 900, y: 80 });
+  part(net, second, 1400, 700);
+  assert.deepEqual([second.x, second.y], [900, 80]);
+});
+
+test("dragging the second neuron under the first never moves the first", () => {
+  const net = createNetwork();
+  const [first, second] = [addNeuron(net), addNeuron(net)];
+  for (let y = 40; y <= 700; y += 20) {
+    Object.assign(first, { x: 300, y: 200 });
+    Object.assign(second, { x: 300, y });
+    part(net, second, 1243, 700);
+    settle(net, 1243, 700, false);
+    assert.deepEqual([first.x, first.y], [300, 200], `dropped at ${y}`);
+  }
+  // Even with no room to part them.
+  Object.assign(second, { x: 300, y: 200 });
+  settle(net, 1243, 700, false);
+  assert.deepEqual([first.x, first.y, second.x, second.y], [300, 200, 300, 200]);
+});
+
+test("an added neuron takes a free place and the others stay", () => {
+  const net = createNetwork();
+  const first = addNeuron(net);
+  Object.assign(first, { x: 420, y: 250 });
+  const second = addNeuron(net);
+  place(net, second, 1243, 700);
+  assert.deepEqual([first.x, first.y], [420, 250]);
+  assert.ok(!overlapping(first, second));
 });

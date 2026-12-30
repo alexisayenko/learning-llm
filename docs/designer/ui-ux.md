@@ -177,7 +177,7 @@ computed. The three new ones have one fixed palette each, AA on its own ground.
 - **Academic**: a textbook page. White, STIX Two Text, italic variables, hairline black rules, text
   buttons in small caps, numbered figure captions.
 - **Friendly**: warm, round, larger; Nunito.
-- **Professional**: a developer's tool. Dark, Inter with JetBrains Mono for values and formulas,
+- **Professional**: a developer's tool. Dark navy, Inter with JetBrains Mono for values and formulas,
   compact filled buttons, a dotted grid.
 
 The theme and the Theory language are kept in `localStorage` under `nnDesignerPrefs`, apart from the

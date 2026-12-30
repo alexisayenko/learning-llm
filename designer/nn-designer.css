@@ -632,7 +632,7 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 }
 :root[data-nn-theme="professional"] {
   color-scheme: dark;
-  --bg: #0f141a; --fg: #e4ebf2; --muted: #9dabb9; --accent: #5cc8ff; --rule: #34424f; --rule-soft: #222d37;
+  --bg: #0f1f3d; --fg: #e6edf8; --muted: #a9b9d4; --accent: #5cc8ff; --rule: #34507e; --rule-soft: #1f335a;
   --nn-xy: #c6a8ff; --nn-w: #74dc94; --nn-b: #6cc4ff; --nn-yhat: #ffc247; --nn-yhat-text: #ffc247;
   --nn-font: "Inter", "Segoe UI", system-ui, sans-serif;
   --nn-mono: "JetBrains Mono", Consolas, monospace;
@@ -710,12 +710,12 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 [data-nn-theme="professional"] .nn-result { font-size: 0.8rem; }
 [data-nn-theme="professional"] .nn-neuron .nn-choice select { font-size: 0.7rem; padding: 0; }
 [data-nn-theme="professional"] .nn-toolbar { gap: 4px; }
-[data-nn-theme="professional"] .nn-toolbar button { min-height: 28px; padding: 0 10px; color: var(--fg); background: #1a232d; font-size: 0.8rem; }
+[data-nn-theme="professional"] .nn-toolbar button { min-height: 28px; padding: 0 10px; color: var(--fg); background: #1a2e55; font-size: 0.8rem; }
 [data-nn-theme="professional"] .nn-toolbar button:not(:disabled):hover { border-color: var(--accent); }
 [data-nn-theme="professional"] .nn-toolbar button:disabled { color: var(--muted); }
-[data-nn-theme="professional"] .nn-canvas { background: radial-gradient(#2b3845 1px, transparent 1.5px) 0 0 / 20px 20px; border-radius: 6px; }
-[data-nn-theme="professional"] .nn-body { rx: 6px; fill: #151c24; stroke: #8394a5; stroke-width: 1.2; }
+[data-nn-theme="professional"] .nn-canvas { background: radial-gradient(#2e4772 1px, transparent 1.5px) 0 0 / 20px 20px; border-radius: 6px; }
+[data-nn-theme="professional"] .nn-body { rx: 6px; fill: #16294c; stroke: #8ca3c8; stroke-width: 1.2; }
 [data-nn-theme="professional"] .nn-node.is-selected .nn-body { stroke: var(--accent); stroke-width: 2; }
 [data-nn-theme="professional"] .nn-cell { rx: 3px; stroke-width: 1.2; }
 [data-nn-theme="professional"] .nn-table,
-[data-nn-theme="professional"] .nn-neuron { border-color: #6c7f91; border-radius: 6px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.85), 0 0 24px rgb(255 255 255 / 0.14); }
+[data-nn-theme="professional"] .nn-neuron { border-color: #6f89b5; border-radius: 6px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.85), 0 0 24px rgb(255 255 255 / 0.14); }

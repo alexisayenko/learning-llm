@@ -1155,3 +1155,19 @@ test("in the Original theme the yellow text reads on either ground, and the line
     assert.ok((high + 0.05) / (low + 0.05) >= 4.5, `${text} on ${grounds[i]}`);
   });
 });
+
+test("the Professional theme stands on navy, and its colours read on it", () => {
+  const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  const theme = css.match(/:root\[data-nn-theme="professional"\] \{[^}]*\}/)[0];
+  const colour = (name) => theme.match(new RegExp(`--${name}: (#\\w{6});`))[1];
+  const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const light = (hex) => channels(hex).map((c) => c / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const [red, green, blue] = channels(colour("bg"));
+  assert.ok(blue > green && green > red);
+  for (const name of ["fg", "muted", "accent", "nn-xy", "nn-w", "nn-b", "nn-yhat-text"]) {
+    assert.ok((light(colour(name)) + 0.05) / (light(colour("bg")) + 0.05) >= 4.5, name);
+  }
+  assert.notEqual(colour("nn-xy"), colour("nn-yhat-text"));
+});

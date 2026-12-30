@@ -1,27 +1,28 @@
 # Neural network designer
 
 `/lab/neural-network-designer/`: a desktop page for building a network of up to two neurons by hand
-and watching what each number does. Decisions: [ADR 0003](../adr/0003-neural-network-designer.md).
+and watching what each number does. Decisions: [ADR 0003](../adr/0003-neural-network-designer.md)
+(model and scope), [ADR 0004](../adr/0004-neural-network-designer-editing.md) (wiring and editing).
 Sources: [page](../../web/lab/neural-network-designer.md),
 [script](../../web/assets/nn-designer.js), [styles](../../web/assets/nn-designer.css).
 
 Two tabs: **Designer** (default) and **Theory**. The designer is kept in the browser
 (`localStorage`, key `nnDesigner`) across reloads: the rows and the selected one, the inputs, the
-neurons with their weights, biases, links, activation and place. **Reset** clears it: no neurons and
-the three example rows. Stored data that cannot be read is ignored.
+column labels, the neurons with their names, weights, biases, links, activation and place, and the
+output wire. **Reset** clears it: no neurons and the three example rows. Stored data that cannot be read is ignored.
 
 ## Designer
 
 Top to bottom: the box **Model of a neuron** (collapsed at first: a general diagram, the symbols, the
 three kinds of numbers, the activation functions), the buttons **Add neuron** and **Remove neuron**,
-**Connect all** and **Remove input links**, then the canvas with the formulas under it and the side
-panel to its right.
+**Connect all**, **Remove input links**, **Data table** and **Reset**, a one-line hint, then the
+canvas with the formulas under it and the side panel to its right.
 
 ### Training data
 
 - A table of its own: one row per example, columns x₁ … xₙ and one target y.
-- On the canvas the x of the selected row is a column of cells at the left edge. Clicking it opens
-  and closes the table over the canvas.
+- On the canvas the x of the selected row is a column of cells at the left edge. A click on it opens
+  and closes the table over the canvas; a drag from a cell makes a link.
 - The table window casts a clear shadow, so that it reads as a popup, with a glow on the dark theme.
 - The table edits like a spreadsheet: click a cell and type (x ±5, y ±10; a comma works too).
   **Tab**, **Enter** (down, with Shift up) and the arrows move between cells. No pasting of blocks.
@@ -31,7 +32,7 @@ panel to its right.
   or a faint **+ label**, to type; Enter or leaving keeps it, Escape does not, empty removes it. Kept
   with the data; **Reset** clears it, and removing a column drops its label.
 - **Data table** in the toolbar, or a click on an x or y cell, opens and closes it. It is the only
-  place where values and the number of inputs are changed.
+  place where values, labels and the number of inputs are changed.
 - Row numbers stand in a muted gutter without a header, a gap away from the data. A click on one
   selects the row; editing a cell selects its row too.
 - There is no "+" column. Pointing at the line between two x columns, or after the last, shows a
@@ -51,7 +52,6 @@ panel to its right.
   a and then ŷ, or drag from a to ŷ. Clicking the wire removes it; wiring another neuron moves it.
 - With no output wired, ŷ, error and loss show a dash, the network graph is empty and the hint says
   what to do. Training, when it exists, must not run in that state.
-- Clicking the y cell opens the table.
 - Error and loss stand in the top right corner.
 
 ### Neurons and links
@@ -73,7 +73,8 @@ panel to its right.
   link at most; connecting again moves it. Self-links and loops are refused. The feeding neuron is
   placed on the left.
 - Disconnect by clicking the link.
-- The network's output is that of the fed neuron, or else of the last one added.
+- The network's output is the neuron wired to ŷ.
+- While a neuron is dragged only it and its lines are redrawn.
 
 ### Neuron popup
 
@@ -87,22 +88,22 @@ panel to its right.
 ### Canvas and formulas
 
 x and y are dark purple (lighter on the dark theme). The weight and bias lines alternate between two
-lengths, which keeps a box with many inputs narrow. Each neuron shows its activation function, its
-inputs, its output, and its weights and bias as
+lengths, which keeps a box with many inputs narrow. Each neuron shows its name, its activation
+function, its inputs, its output, and its weights and bias as
 lines ending in a knob under the box. error = ŷ − y and loss = (ŷ − y)². Under the canvas the same numbers are worked out: S and the activation of each
 neuron in chain order, then ŷ = a, error and loss. Sigmoid results have 3 decimals, loss 4, the rest 2.
 
-### Side panel
+### Graphs
 
-1. The graph **Network**; **Selected neuron** is in the neuron popup. Both are live, −5 to 5 on each
-   axis.
-   - Selected neuron: its output against its first input.
-   - Network: ŷ against the first x of the chain.
-   - Other inputs stay at their values, said under the graph. A dot marks the current input.
-   - The network graph fills the side column, with a legend: ŷ; dashed, the selected neuron's own
-    output a against x₁; and its share of ŷ, which is ŷ less ŷ with that a at 0. For the output
-    neuron a is ŷ (the dashes run along it) and no share is drawn. A neuron that does not feed ŷ has
-    its curve only, and is said so. A diamond on ŷ marks where the selected neuron's S crosses zero.
+Both are live, −5 to 5 on each axis, against the first input; other inputs stay at their values, said
+under the graph, and a dot marks the current input.
+
+- **Selected neuron**, in the neuron popup: the neuron's output.
+- **Network**, the side panel: ŷ against the first x of the chain, filling the column, with a legend:
+  ŷ; dashed, the selected neuron's own output a; and its share of ŷ, which is ŷ less ŷ with that a
+  at 0. For the output neuron a is ŷ (the dashes run along it) and no share is drawn. A neuron that
+  does not feed ŷ has its curve only, and is said so. A diamond on ŷ marks where the selected neuron's
+  S crosses zero.
 
 ### Fitting the window
 

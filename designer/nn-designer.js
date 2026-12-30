@@ -573,30 +573,33 @@ function dataBlock(net, height) {
 const outputLeft = (width) => width - DATA_X - 2 * OUTPUT_WIDTH;
 const outputTop = (height) => Math.max(72, (height - CELL_HEIGHT) / 2);
 
-// The network's output: the wire from the last neuron's a into ŷ, and the target y beside it.
+const outputCell = (x, top, name, value, kind) => [
+  svgElement("rect", { class: `nn-cell nn-${kind}`, x, y: top, width: OUTPUT_WIDTH, height: CELL_HEIGHT }),
+  text(x + OUTPUT_WIDTH / 2, top + 20, `${name} = ${value}`, `nn-label nn-${kind}`),
+];
+
+// The wire from the last neuron's a into ŷ; none until it is wired.
+function outputWire(net, width, height) {
+  const final = finalNode(net);
+  if (!final) return [];
+  const end = { x: outputLeft(width), y: outputTop(height) + CELL_HEIGHT / 2 };
+  const d = curve(outputTip(final), end);
+  return [svgElement("g", { class: "nn-link", "data-unwire": "" },
+    svgElement("path", { class: "nn-hit", d }),
+    svgElement("path", { class: "nn-wire nn-yhat", d }),
+    svgElement("path", { class: "nn-wire nn-yhat", d: `M${end.x} ${end.y}${HEAD}` }))];
+}
+
+// The network's output ŷ, and the target y beside it.
 function outputBlock(net, width, height, pending) {
   const left = outputLeft(width);
   const top = outputTop(height);
   const final = finalNode(net);
-  const cell = (x, name, value, kind) => [
-    svgElement("rect", { class: `nn-cell nn-${kind}`, x, y: top, width: OUTPUT_WIDTH, height: CELL_HEIGHT }),
-    text(x + OUTPUT_WIDTH / 2, top + 20, `${name} = ${value}`, `nn-label nn-${kind}`),
-  ];
-  const wire = [];
-  if (final) {
-    const end = { x: left, y: top + CELL_HEIGHT / 2 };
-    const d = curve(outputTip(final), end);
-    wire.push(svgElement("g", { class: "nn-link", "data-unwire": "" },
-      svgElement("path", { class: "nn-hit", d }),
-      svgElement("path", { class: "nn-wire nn-yhat", d }),
-      svgElement("path", { class: "nn-wire nn-yhat", d: `M${end.x} ${end.y}${HEAD}` })));
-  }
   return [
-    ...wire,
     svgElement("g", { class: `nn-target${pending ? " is-pending" : ""}`, "data-yhat": "" },
-      ...cell(left, "ŷ", final ? resultText(final, outcome(net).yHat) : "—", "yhat")),
+      ...outputCell(left, top, "ŷ", final ? resultText(final, outcome(net).yHat) : "—", "yhat")),
     svgElement("g", { class: "nn-data-block", role: "button", "aria-label": "Open the data table" },
-      ...cell(left + OUTPUT_WIDTH, "y", format(currentRow(net).y), "xy")),
+      ...outputCell(left + OUTPUT_WIDTH, top, "y", format(currentRow(net).y), "xy")),
   ];
 }
 
@@ -672,6 +675,30 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   // The side panel goes below the canvas when beside it the drawing would be shrunk too far.
   const placePanel = () => work.classList.toggle("is-wide", work.clientWidth - PANEL_ROOM < layoutWidth(net) * MIN_SCALE);
 
+  // Every line that ends at a neuron: what has to be redrawn around one being dragged.
+  const wires = (width, height) => [...outputWire(net, width, height), ...dataLinks(net, height), ...links(net)];
+
+  // While a neuron is dragged only it and its lines change, so nothing else is rebuilt.
+  function follow() {
+    const { node } = gesture;
+    const { width, height } = space();
+    canvas.querySelector(`.nn-node[data-id="${node.id}"]`).setAttribute("transform", `translate(${node.x} ${node.y})`);
+    const drawn = canvas.querySelectorAll(".nn-wires path");
+    wires(width, height).flatMap((link) => [...link.querySelectorAll("path")]).forEach((path, i) => {
+      const d = path.getAttribute("d");
+      if (drawn[i].getAttribute("d") !== d) drawn[i].setAttribute("d", d);
+    });
+  }
+
+  // A pointer may report many times a frame; the drawing is brought up to date once.
+  let frame = 0;
+  function catchUp() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (gesture?.type === "move") follow();
+    else if (gesture) draw();
+  }
+
   function draw() {
     // A hidden tab has no size: clamping to it would push every neuron into the corner.
     if (!canvas.getBoundingClientRect().width) return;
@@ -689,7 +716,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       : [];
     const top = net.nodes.length ? [summary(net, width)] : [];
     canvas.replaceChildren(svgElement("g", { transform: `scale(${scale})` },
-      ...top, dataBlock(net, height), ...outputBlock(net, width, height, pending), ...dataLinks(net, height), ...links(net), ...groups, ...loose));
+      ...top, dataBlock(net, height), ...outputBlock(net, width, height, pending),
+      svgElement("g", { class: "nn-wires" }, ...wires(width, height)), ...groups, ...loose));
   }
 
   function renderResult() {
@@ -1155,11 +1183,13 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       const { width, height } = space();
       moveNode(gesture.node, at.x - gesture.dx, at.y - gesture.dy, width, height);
     }
-    draw();
+    frame ||= requestAnimationFrame(catchUp);
   });
 
   canvas.addEventListener("pointerup", (event) => {
     if (gesture?.pointerId !== event.pointerId) return;
+    // What lies under the pointer is looked up below, so the drawing must not lag behind.
+    if (frame) catchUp();
     const { type, node, moved, column, port } = gesture;
     gesture = null;
     // A press that does not move a neuron is a click on it.

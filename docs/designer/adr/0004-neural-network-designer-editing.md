@@ -1,0 +1,56 @@
+# 0004 — Neural network designer: wiring, data and editing
+
+Status: **accepted, applied**. Date: 2026-12-30.
+
+Takes over the decisions on linking, editing and graphs from
+[ADR 0003](0003-neural-network-designer.md), which keeps the model and the scope. Behaviour in
+detail: [`../ui-ux/neural-network-designer.md`](../ui-ux/neural-network-designer.md).
+
+## Context
+
+The first versions linked inputs and the output by themselves and kept every control in a side panel.
+With two neurons and up to ten inputs it was not clear what was connected, or which neuron a control
+belonged to.
+
+## Decisions
+
+### Nothing is linked by default
+
+The owner's decision: the user makes every link, from x to an input and from an a to ŷ. With no
+output wired there is no prediction, error or loss, and nothing to train on. A state saved before the
+output wire was stored keeps the links it showed.
+
+### Input k of every neuron takes x_k
+
+Every neuron has one input per x column. A link from another neuron replaces the x on the input it
+enters. A neuron has one output, which may feed several neurons (with two neurons there is only one
+to feed). Built as proposed, not yet confirmed by the owner: the selected row feeds the diagram.
+
+### An unlinked input is 0 and is drawn as a stub
+
+It adds nothing to the sum, and its weight gets no gradient in training later; the weight is kept and
+returns with the link. It is a short stub labelled xᵢ = 0. No faint or dashed line stands for a link
+that is not there; an unwired output is a stub too.
+
+### Data is edited in one table
+
+The table is the only place for values, the number of inputs and the columns' labels. The side
+panel's Data sliders were removed, so there is one way to change a number. Inputs are inserted
+between columns and removed from a selected column, so there is no permanent button column.
+
+### What belongs to one neuron is in its popup
+
+Name, f, its graph, weights and bias, opened by clicking the neuron, so it is plain whose they are.
+The popup keeps apart the name (metadata, a label only), the hyperparameter f and the trained
+parameters. The side panel keeps the network's graph.
+
+### Each neuron and the network have a graph
+
+Fixed axes from −5 to 5, so that a change of a weight or the bias visibly moves the line. The network
+graph adds the selected neuron's own output and its share of ŷ (ŷ less ŷ with that output at 0).
+There is no switch to turn a neuron off: removing it and disconnecting it cover that.
+
+### A drag redraws only what moves
+
+The drawing is rebuilt as a whole after a change. While a neuron is dragged, only its position and the
+lines' paths are updated, once per frame.

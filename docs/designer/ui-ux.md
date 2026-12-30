@@ -47,9 +47,9 @@ canvas with the formulas under it and the side panel to its right.
 
 ### Outputs
 
-- A neuron's output is always called a (a₁, a₂ with two).
+- A neuron's output is always called h (h₁, h₂ with two), its activation function a[·].
 - At the right edge are the cells ŷ (orange) and y (purple). No output is wired at first: click an
-  a and then ŷ, or drag from a to ŷ. Clicking the wire removes it; wiring another neuron moves it.
+  h and then ŷ, or drag from h to ŷ. Clicking the wire removes it; wiring another neuron moves it.
 - With no output wired, ŷ, error and loss show a dash, the network graph is empty and the hint says
   what to do. Training, when it exists, must not run in that state.
 - Error and loss stand in the top right corner.
@@ -74,7 +74,8 @@ canvas with the formulas under it and the side panel to its right.
   placed on the left.
 - Disconnect by clicking the link.
 - The network's output is the neuron wired to ŷ.
-- While a neuron is dragged only it and its lines are redrawn.
+- While a neuron is dragged only it and its lines are redrawn; a moving slider rewrites only what
+  changes and is saved when let go.
 
 ### Neuron popup
 
@@ -82,7 +83,7 @@ canvas with the formulas under it and the side panel to its right.
 - The selected neuron shows a gear (a thin outline, in the SVG itself) in its top right corner, with a larger hit area on touch
   screens. A click on the gear, a double click on the neuron, or Enter (or Space) on the focused
   neuron opens a popup beside it: on top the gear mark, the name (up to 20 characters, only a label)
-  and ×; below, **Hyperparameters** (f) and **Parameters** (weights ±3 and bias ±5; sliders step by
+  and ×; below, **Hyperparameters** (a[·]) and **Parameters** (weights ±3 and bias ±5; sliders step by
   0.1 and have − and + buttons) with the neuron's graph to their right, under them where
   narrow. The weight of an unconnected input is disabled. Changes show at once; it scrolls inside
   only when the window is too low. The ×, Escape or a press outside closes it.
@@ -103,13 +104,13 @@ under the graph, and a dot marks the current input.
 - **Selected neuron**, in the neuron popup, without a heading: the neuron's output. With two or more
   inputs it also shows one of them (x₂; hovering or focusing a later weight picks that one): a dashed
   curve with that input at 0, and at the current point the step between the two, labelled w₂·x₂ with no
-  activation and Δa with one (w₂·x₂ then stands under the graph). An unconnected input is said to
-  shift nothing. What its first input takes in every row (x₁, or the a of the neuron feeding it) is a purple dot
+  activation and Δh with one (w₂·x₂ then stands under the graph). An unconnected input is said to
+  shift nothing. What its first input takes in every row (x₁, or the h of the neuron feeding it) is a purple dot
   on the x axis, where within ±5; the selected row's is larger, with its value and a thin guide up to the line. A click (or
   Enter) on a dot selects that row.
 - **Network**, the side panel: ŷ against the first x of the chain, filling the column, with a legend:
-  ŷ; dashed, the selected neuron's own output a; and its share of ŷ, which is ŷ less ŷ with that a
-  at 0. For the output neuron a is ŷ (the dashes run along it) and no share is drawn. A neuron that
+  ŷ; dashed, the selected neuron's own output h; and its share of ŷ, which is ŷ less ŷ with that h
+  at 0. For the output neuron h is ŷ (the dashes run along it) and no share is drawn. A neuron that
   does not feed ŷ has its curve only, and is said so. A diamond on ŷ marks where the selected neuron's
   S crosses zero.
 

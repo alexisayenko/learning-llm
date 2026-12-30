@@ -15,7 +15,7 @@ styles: [nn-designer.css]
 <div id="nn-designer" role="tabpanel" aria-labelledby="nn-tab-designer">
 <details class="nn-info">
   <summary>Model of a neuron</summary>
-  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output a on the right; the prediction ŷ and the target y of the network">
+  <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output h on the right; the prediction ŷ and the target y of the network">
     <path class="nn-wire" d="M28 70H140m-11 -5l11 5l-11 5M28 122H140m-11 -5l11 5l-11 5M28 218H140m-11 -5l11 5l-11 5"/>
     <path class="nn-wire nn-yhat" d="M540 140h112m-11 -5l11 5l-11 5"/>
     <rect class="nn-body" x="140" y="20" width="400" height="244" rx="26"/>
@@ -31,13 +31,13 @@ styles: [nn-designer.css]
     <text class="nn-limit" x="248" y="68">n</text>
     <text class="nn-limit" x="248" y="162">i = 1</text>
     <text class="nn-math" x="284" y="118">(<tspan class="nn-w">wᵢ</tspan> · xᵢ) + <tspan class="nn-b">b</tspan></text>
-    <text class="nn-math" x="174" y="224"><tspan class="nn-yhat">a</tspan> = f(S)</text>
+    <text class="nn-math" x="174" y="224"><tspan class="nn-yhat">h</tspan> = a[S]</text>
     <text class="nn-caption nn-data-caption" x="80" y="36">inputs</text>
     <text x="80" y="60" class="nn-xy">x₁</text>
     <text x="80" y="112" class="nn-xy">x₂</text>
     <text x="80" y="174" class="nn-xy">⋮</text>
     <text x="80" y="208" class="nn-xy">xₙ</text>
-    <text class="nn-yhat" x="596" y="130">a</text>
+    <text class="nn-yhat" x="596" y="130">h</text>
     <text class="nn-yhat nn-end" x="668" y="36">ŷ (prediction)</text>
     <text class="nn-end nn-xy" x="668" y="64">y (target)</text>
     <text class="nn-w" x="200" y="348">w₁</text>
@@ -57,8 +57,8 @@ styles: [nn-designer.css]
         <dt class="nn-w">w₁ … wₙ</dt><dd>Weights, one per input: how strongly that input counts. A positive weight raises S, a negative one lowers it, zero ignores the input.</dd>
         <dt class="nn-b">b</dt><dd>Bias: a number added whatever the inputs are. It shifts the point where the neuron starts to respond.</dd>
         <dt>S</dt><dd>Weighted sum: each input times its weight (i runs from 1 to n), all added up, plus <span class="nn-b">b</span>.</dd>
-        <dt>f</dt><dd>Activation function: turns S into <span class="nn-yhat">a</span>.</dd>
-        <dt class="nn-yhat">a</dt><dd>Activation, the output of a neuron; the last neuron's <span class="nn-yhat">a</span> is called <span class="nn-yhat">ŷ</span> (prediction).</dd>
+        <dt>a[·]</dt><dd>Activation function: turns S into <span class="nn-yhat">h</span> = a[S].</dd>
+        <dt class="nn-yhat">h</dt><dd>Activation, the output of a neuron (a hidden unit); the last neuron's <span class="nn-yhat">h</span> is called <span class="nn-yhat">ŷ</span> (prediction).</dd>
         <dt class="nn-yhat">ŷ</dt><dd>Prediction, read y-hat.</dd>
         <dt class="nn-xy">y</dt><dd>Target, or label: the expected answer.</dd>
         <dd class="nn-note"><span class="nn-yhat">ŷ</span> and y belong to the whole network, not to one neuron.</dd>
@@ -70,7 +70,7 @@ styles: [nn-designer.css]
       <h3>Three kinds of numbers</h3>
       <dl class="nn-stacked">
         <dt>Data</dt><dd>x₁ … xₙ and the target y. An example and its expected answer; training examples during training. They are given, not fitted.</dd>
-        <dt>Hyperparameters</dt><dd>The activation function f. Chosen by you, before training.</dd>
+        <dt>Hyperparameters</dt><dd>The activation function a[·]. Chosen by you, before training.</dd>
         <dt>Parameters</dt><dd><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>. Fitted during training, updated once per iteration. Each is drawn as a line ending in a knob.</dd>
       </dl>
     </section>
@@ -80,13 +80,13 @@ styles: [nn-designer.css]
       <p class="nn-lead">Without activation functions a chain of neurons of any length collapses into one straight line.</p>
       <p class="nn-lead">One neuron is something flat plus one activation: a line with one input, a plane with two, a hyperplane with more. ReLU folds it once, Sigmoid bends it smoothly, Step cuts it into 0 and 1.</p>
       <dl>
-        <dt>None<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for None"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M14 40L46 8"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = S. The sum passes through unchanged.</dd>
-        <dt>ReLU<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for ReLU"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24H30L46 8"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = max(0, S). Replace negative with zero.</dd>
-        <dt>Sigmoid<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for Sigmoid"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24L14 23.7L18 23.3L22 22.3L26 20.2L30 17L34 13.8L38 11.7L42 10.7L46 10.3L54 10"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = 1 / (1 + e<sup>−S</sup>). Squeezes any S into the range from 0 to 1; S = 0 gives 0.5.</dd>
-        <dt>Step *<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of a against S for Step"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24H30M30 10H54"/><text x="56" y="34">S</text><text x="36" y="8">a</text></svg></dt><dd><span class="nn-yhat">a</span> = 1 if S &gt; 0, else 0. Gives only 0 or 1.</dd>
+        <dt>None<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of h against S for None"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M14 40L46 8"/><text x="56" y="34">S</text><text x="36" y="8">h</text></svg></dt><dd><span class="nn-yhat">h</span> = S. The sum passes through unchanged.</dd>
+        <dt>ReLU<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of h against S for ReLU"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24H30L46 8"/><text x="56" y="34">S</text><text x="36" y="8">h</text></svg></dt><dd><span class="nn-yhat">h</span> = max(0, S). Replace negative with zero.</dd>
+        <dt>Sigmoid<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of h against S for Sigmoid"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24L14 23.7L18 23.3L22 22.3L26 20.2L30 17L34 13.8L38 11.7L42 10.7L46 10.3L54 10"/><text x="56" y="34">S</text><text x="36" y="8">h</text></svg></dt><dd><span class="nn-yhat">h</span> = 1 / (1 + e<sup>−S</sup>). Squeezes any S into the range from 0 to 1; S = 0 gives 0.5.</dd>
+        <dt>Step *<svg class="nn-curve" viewBox="0 0 60 44" role="img" aria-label="Graph of h against S for Step"><path class="nn-axis" d="M4 24H56M30 42V4"/><path class="nn-graph" d="M6 24H30M30 10H54"/><text x="56" y="34">S</text><text x="36" y="8">h</text></svg></dt><dd><span class="nn-yhat">h</span> = 1 if S &gt; 0, else 0. Gives only 0 or 1.</dd>
       </dl>
       <p>* outdated: this is the perceptron's activation; its slope is zero, so gradient training cannot use it.</p>
-      <p>Why have one: without f, any number of layers still adds up to a single weighted sum plus a bias. A non-linear f is what lets a network of layers fit curves. For one neuron alone it only shapes the output.</p>
+      <p>Why have one: without a[·], any number of layers still adds up to a single weighted sum plus a bias. A non-linear a[·] is what lets a network of layers fit curves. For one neuron alone it only shapes the output.</p>
     </section>
   </div>
 </details>
@@ -117,9 +117,9 @@ styles: [nn-designer.css]
           <div class="nn-neuron-values">
             <fieldset class="nn-group nn-hyper">
               <legend>Hyperparameters</legend>
-              <p>The activation function f, chosen before training.</p>
+              <p>The activation function a[·], chosen before training.</p>
               <div class="nn-row nn-choice">
-                <label for="nn-f">f</label>
+                <label for="nn-f">a[·]</label>
                 <select id="nn-f">
                   <option value="none">None: keep S as it is</option>
                   <option value="relu">ReLU: replace negative with zero</option>
@@ -180,7 +180,7 @@ styles: [nn-designer.css]
 </section>
 <section>
   <h2>Neuron</h2>
-  <p>A neuron with one input is a composition of a linear function (a straight line on a plane) and a function that adds nonlinearity. That second function is called the neuron's activation function.</p>
+  <p>A neuron with one input is a composition of a linear function (a straight line on a plane) and a function that adds nonlinearity. That second function is called the neuron's activation function, written a[·]; the neuron's output is h = a[S].</p>
 </section>
 </div>
 

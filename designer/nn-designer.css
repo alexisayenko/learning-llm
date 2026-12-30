@@ -343,7 +343,7 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-neuron .nn-group legend { padding: 0 6px 0 0; }
 .nn-neuron .nn-group p { margin: 0 0 4px; font-size: 0.72rem; }
 .nn-neuron .nn-row { margin-bottom: 2px; font-size: 0.88rem; }
-.nn-neuron .nn-row > label:first-child { flex: 0 0 1.2em; }
+.nn-neuron .nn-row > label:first-child { flex: 0 0 auto; min-width: 1.2em; }
 .nn-neuron .nn-name { flex: 0 0 5.8em; }
 .nn-neuron .nn-row button { flex: 0 0 28px; min-height: 26px; }
 .nn-neuron .nn-row input[type="range"] { height: 26px; }

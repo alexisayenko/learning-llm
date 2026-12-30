@@ -205,8 +205,8 @@ const equals = (value, digits) => (Math.abs(Number(format(value, digits).replace
 const subscript = (number) => String(number).replace(/\d/g, (digit) => "₀₁₂₃₄₅₆₇₈₉"[digit]);
 // With two neurons their sums are told apart by number.
 const numberOf = (net, node) => (net.nodes.length > 1 ? subscript(net.nodes.indexOf(node) + 1) : "");
-// Every neuron's output is its activation a; ŷ is the a that is wired to the network's output.
-export const outputName = (net, node) => `a${numberOf(net, node)}`;
+// Every neuron's output is its activation h; ŷ is the h that is wired to the network's output.
+export const outputName = (net, node) => `h${numberOf(net, node)}`;
 
 // The lines under the drawing: sum and activation of each neuron in the order of the chain, then the
 // error and the loss. Each line is a list of pieces; the kind marks a weight, the bias or a neuron's output.
@@ -226,7 +226,7 @@ export function formula(net) {
     const work = { none: "S", relu: `max(0, ${format(s)})`, sigmoid: `1 / (1 + e^(${format(-s)}))`, step: `step(${format(s)})` }[node.activation];
     return [
       [piece(`S${numberOf(net, node)} = `), ...terms, piece(" "), piece(bias, "b"), piece(` ${equals(s, 2)} ${format(s)}`)],
-      [piece(outputName(net, node), "yhat"), piece(` = ${work.replace("S", `S${numberOf(net, node)}`)} ${equals(yHat, places(node))} `), piece(resultText(node, yHat), "yhat")],
+      [piece(outputName(net, node), "yhat"), piece(` = a[S${numberOf(net, node)}] = ${work.replace("S", `S${numberOf(net, node)}`)} ${equals(yHat, places(node))} `), piece(resultText(node, yHat), "yhat")],
     ];
   });
   const { yHat, error, loss } = outcome(net);
@@ -410,10 +410,10 @@ export function neuronGraph(net, node, k = 1) {
   const index = list.indexOf(port);
   const source = sourceOf(net, port);
   const x = source ? outputName(net, source) : `x${subscript(index + 1)}`;
-  const a = graph.yName;
+  const h = graph.yName;
   const hint = list.length > 2 ? " Point at a weight to see its input." : "";
   if (port.cut && !source) {
-    return { ...graph, legend: [["yhat", a]], note: `${x} is not connected: it shifts nothing.${hint}` };
+    return { ...graph, legend: [["yhat", h]], note: `${x} is not connected: it shifts nothing.${hint}` };
   }
   const without = (value) => evaluate(net, node, { port: axis, value, zero: port }).yHat;
   const from = [graph.dot[0], without(graph.dot[0])];
@@ -422,15 +422,15 @@ export function neuronGraph(net, node, k = 1) {
   return {
     ...graph,
     zero: graph.points.map(([value]) => [value, without(value)]),
-    shift: { from, to: graph.dot, label: linear ? product : `Δ${a} = ${format(graph.dot[1] - from[1])}` },
-    legend: [["yhat", `${a} as it is`], ["zero", `${a} with ${x} = 0`]],
+    shift: { from, to: graph.dot, label: linear ? product : `Δ${h} = ${format(graph.dot[1] - from[1])}` },
+    legend: [["yhat", `${h} as it is`], ["zero", `${h} with ${x} = 0`]],
     note: `${linear ? "" : `${product}, added to S.`}${hint}`.trim(),
   };
 }
 
 // The network against the first x of its chain, with what the selected neuron has in that curve:
-// `own` is its output a, `part` what it adds to ŷ (ŷ less ŷ with its a at 0), `marks` its bend, jump or
-// midpoint, where its sum S crosses zero. The output neuron's a is ŷ itself, so it has no `part`.
+// `own` is its output h, `part` what it adds to ŷ (ŷ less ŷ with its h at 0), `marks` its bend, jump or
+// midpoint, where its sum S crosses zero. The output neuron's h is ŷ itself, so it has no `part`.
 export function networkGraph(net, selected) {
   const final = finalNode(net);
   if (!final) {
@@ -445,14 +445,14 @@ export function networkGraph(net, selected) {
   const { point, ...curveOf } = response(net, final, port, probe);
   const held = chain.flatMap(inputs).some((p) => !p.from && !p.cut && p.column !== port.column);
   const own = curveOf.points.map(([x]) => [x, evaluate(net, selected, probe(x)).yHat]);
-  const a = outputName(net, selected);
-  const graph = { ...curveOf, yName: "ŷ", held, own, part: [], marks: [], legend: [["yhat", "ŷ, the network"], ["own", `${a}, ${nameOf(net, selected)}`]] };
+  const h = outputName(net, selected);
+  const graph = { ...curveOf, yName: "ŷ", held, own, part: [], marks: [], legend: [["yhat", "ŷ, the network"], ["own", `${h}, ${nameOf(net, selected)}`]] };
   if (!chain.includes(selected)) return { ...graph, note: "The selected neuron does not feed ŷ." };
   if (selected === final) {
-    graph.legend = [["yhat", "ŷ, the network"], ["own", `${a} = ŷ, ${nameOf(net, selected)}`]];
+    graph.legend = [["yhat", "ŷ, the network"], ["own", `${h} = ŷ, ${nameOf(net, selected)}`]];
   } else {
     graph.part = graph.points.map(([x, y]) => [x, y - evaluate(net, final, { ...probe(x), off: selected.id }).yHat]);
-    graph.legend.push(["part", `its share: ŷ − (ŷ with ${a} = 0)`]);
+    graph.legend.push(["part", `its share: ŷ − (ŷ with ${h} = 0)`]);
   }
   const sum = (x) => evaluate(net, selected, probe(x)).s;
   let previous = null;
@@ -474,6 +474,29 @@ function svgElement(name, attributes, ...children) {
   element.append(...children);
   return element;
 }
+
+// Makes the children of an element equal to the new ones, writing only what differs, so the rest is not repainted.
+export function patch(parent, ...children) {
+  const old = [...parent.childNodes];
+  children.forEach((next, i) => {
+    const now = old[i];
+    if (typeof next !== "string" && now?.isEqualNode?.(next)) return;
+    const plain = typeof next === "string" || next.nodeType === 3;
+    if (!now) return parent.append(next);
+    if (now.nodeName !== (plain ? "#text" : next.nodeName)) return now.replaceWith(next);
+    if (plain) {
+      const value = typeof next === "string" ? next : next.data;
+      if (now.data !== value) now.data = value;
+      return;
+    }
+    for (const { name } of [...now.attributes]) if (!next.hasAttribute(name)) now.removeAttribute(name);
+    for (const { name, value } of [...next.attributes]) if (now.getAttribute(name) !== value) now.setAttribute(name, value);
+    patch(now, ...next.childNodes);
+  });
+  for (const extra of old.slice(children.length)) extra.remove();
+}
+
+const replace = (parent, ...children) => parent.replaceChildren(...children);
 
 const text = (x, y, content, className = "nn-label") => svgElement("text", { class: className, x, y }, content);
 
@@ -558,7 +581,7 @@ function drawing(net, node, pending, connecting) {
     svgElement("path", { class: "nn-wire nn-yhat", d: `M${width} ${middle}h${linked ? WIRE_LENGTH : STUB}` }),
     svgElement("rect", { class: "nn-body", width, height, rx: 14 }),
     text(width / 2, -8, nameOf(net, node), "nn-label nn-title"),
-    text(width / 2, middle + 5, `f: ${activationNames[node.activation]}`),
+    text(width / 2, middle + 5, `a[·]: ${activationNames[node.activation]}`),
     text(linked ? width + WIRE_LENGTH / 2 : width + 4, middle - 7, `${outputName(net, node)} = ${resultText(node, yHat)}`, `nn-label nn-yhat${linked ? "" : " nn-start"}`),
   ];
   list.forEach((port, i) => {
@@ -653,7 +676,7 @@ const outputCell = (x, top, name, value, kind) => [
   text(x + OUTPUT_WIDTH / 2, top + 20, `${name} = ${value}`, `nn-label nn-${kind}`),
 ];
 
-// The wire from the last neuron's a into ŷ; none until it is wired.
+// The wire from the last neuron's h into ŷ; none until it is wired.
 function outputWire(net, width, height) {
   const final = finalNode(net);
   if (!final) return [];
@@ -708,8 +731,8 @@ const MIN_SCALE = 0.8;
 
 const HELP = "Connect x: click a stub, or drag an x cell to it. Click a link to remove it.";
 // With two neurons; kept short so the hint stays on one line.
-const HELP_TWO = "Connect: a, then an input or ŷ. Click a link to remove it.";
-const UNWIRED = "No ŷ yet: click a, then ŷ (or drag). Click a stub to connect x.";
+const HELP_TWO = "Connect: h, then an input or ŷ. Click a link to remove it.";
+const UNWIRED = "No ŷ yet: click h, then ŷ (or drag). Click a stub to connect x.";
 
 export function mount({ canvas, result, hint, addButton, removeButton, linkButton, unlinkButton, resetButton, dataButton, table, popup, panel }) {
   // Storage may be blocked or full; the page then works without keeping anything.
@@ -776,7 +799,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     if (gesture && gesture.type !== "move") draw();
   }
 
-  function draw() {
+  function draw(put = replace) {
     // A hidden tab has no size: clamping to it would push every neuron into the corner.
     if (!canvas.getBoundingClientRect().width) return;
     placePanel();
@@ -794,13 +817,13 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       ? [svgElement("path", { class: `nn-wire nn-loose${gesture.type === "wire" ? " nn-yhat" : ""}`, d: curve(gesture.from, gesture.at) })]
       : [];
     const top = net.nodes.length ? [summary(net, width)] : [];
-    canvas.replaceChildren(svgElement("g", { transform: `scale(${scale})` },
+    put(canvas, svgElement("g", { transform: `scale(${scale})` },
       ...top, dataBlock(net, height), ...outputBlock(net, width, height, pending),
       svgElement("g", { class: "nn-wires" }, ...wires(width, height)), ...groups, ...loose));
   }
 
-  function renderResult() {
-    result.replaceChildren(...formula(net).map((line) => {
+  function renderResult(put = replace) {
+    put(result, ...formula(net).map((line) => {
       const output = document.createElement("output");
       output.append(...line.map(({ text, kind }) => (kind ? Object.assign(document.createElement("span"), { className: `nn-${kind}`, textContent: text }) : text)));
       return output;
@@ -818,14 +841,16 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     const slider = row.querySelector("input");
     const set = () => {
       target[prop] = Number(slider.value);
-      render();
+      slide();
     };
     slider.addEventListener("input", set);
+    slider.addEventListener("change", save);
     for (const button of row.querySelectorAll("[data-step]")) {
       button.addEventListener("click", () => {
         if (button.dataset.step === "1") slider.stepUp();
         else slider.stepDown();
         set();
+        save();
       });
     }
     return row;
@@ -1057,16 +1082,24 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     });
   }
 
-  function renderGraphs() {
+  function renderGraphs(put = replace) {
     for (const [name, graph] of [["neuron", neuronGraph(net, selected, shownInput)], ["network", networkGraph(net, selected)]]) {
       // The selected neuron's graph is in its popup, the network's in the side panel.
       const figure = (name === "neuron" ? popup : panel).querySelector(`[data-graph=${name}]`);
-      figure.querySelector("svg").replaceChildren(...plot(graph));
-      figure.querySelector("ul").replaceChildren(...(graph.legend ?? []).map(([key, label]) => element("li", { className: `nn-key-${key}`, textContent: label })));
-      figure.querySelector("p").textContent = [graph.held && "Other inputs held at their values.", graph.note].filter(Boolean).join(" ");
+      put(figure.querySelector("svg"), ...plot(graph));
+      put(figure.querySelector("ul"), ...(graph.legend ?? []).map(([key, label]) => element("li", { className: `nn-key-${key}`, textContent: label })));
+      put(figure.querySelector("p"), [graph.held && "Other inputs held at their values.", graph.note].filter(Boolean).join(" "));
     }
   }
 
+  // A slider changes only its own neuron: write what differs and save when it is let go.
+  // Browsers send one input event a frame, so no throttling is needed.
+  function slide() {
+    draw(patch);
+    renderPanel();
+    renderResult(patch);
+    renderGraphs(patch);
+  }
   function render(problem) {
     const any = net.nodes.length > 0;
     if (!net.nodes.includes(selected)) selected = net.nodes.at(-1) ?? null;

@@ -16,7 +16,7 @@ belonged to.
 
 ### Nothing is linked by default
 
-The owner's decision: the user makes every link, from x to an input and from an a to ŷ. With no
+The owner's decision: the user makes every link, from x to an input and from an h to ŷ. With no
 output wired there is no prediction, error or loss, and nothing to train on. A state saved before the
 output wire was stored keeps the links it showed.
 
@@ -40,10 +40,10 @@ between columns and removed from a selected column, so there is no permanent but
 
 ### What belongs to one neuron is in its popup
 
-Name, f, its graph, weights and bias, opened from the neuron itself, so it is plain whose they are.
+Name, a[·], its graph, weights and bias, opened from the neuron itself, so it is plain whose they are.
 A single click only selects (the owner's choice), so that selecting and dragging do not cover the
 drawing with a popup: it opens from the gear on the selected neuron, by double click or by keyboard.
-The popup keeps apart the name (metadata, a label only), the hyperparameter f and the trained
+The popup keeps apart the name (metadata, a label only), the hyperparameter a[·] and the trained
 parameters. The side panel keeps the network's graph.
 
 ### Each neuron and the network have a graph
@@ -57,3 +57,7 @@ There is no switch to turn a neuron off: removing it and disconnecting it cover 
 The drawing is rebuilt as a whole after a change. While a neuron is dragged, only its position and the
 lines' paths are updated, at once on each pointer move (the browser delivers them once a frame), and
 the canvas is its own compositor layer for the time of the drag.
+
+A slider writes only the attributes and text that differ, in the drawing, the formulas and both
+graphs, and saves when it is let go. It is not throttled: the browser sends one input event a frame,
+and waiting for a frame callback added a frame of delay.

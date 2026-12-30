@@ -32,8 +32,9 @@ Step. Step stays on the list, marked outdated.
 
 ### Names of the outputs
 
-A neuron's output is always **a** (a₁, a₂). The network's outputs are drawn apart from the neurons:
-a ŷ cell, fed by the a wired to the network output, and a y cell
+A neuron's output is always **h** (h₁, h₂) and its activation function **a[·]**, as in Prince,
+_Understanding Deep Learning_ (the owner's choice, 2026-12-30). The network's outputs are drawn apart from the neurons:
+a ŷ cell, fed by the h wired to the network output, and a y cell
 with the target. y and ŷ belong to the network, not to a neuron.
 
 ### Colour says where a number comes from

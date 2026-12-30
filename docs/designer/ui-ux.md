@@ -79,7 +79,8 @@ canvas with the formulas under it and the side panel to its right.
 - There are at most three neurons, numbered along the links: a feeding neuron before those it feeds.
 - A weight or the bias is set on the drawing itself: a drag sideways on its knob, label or value
   (right is bigger, 4px a step of 0.1, the popup sliders' ranges), or the arrow keys on the focused
-  knob. The cursor shows it; the neuron does not move and becomes the selected one. The weight of an
+  knob. The cursor shows it (no box: that marks a place to connect to; the knob focused
+  from the keyboard is filled and larger); the neuron does not move and becomes the selected one. The weight of an
   unconnected input cannot be set.
 - Neurons are dragged with the mouse; clicking one only selects it. A second, unhurried click on the
   selected neuron, or a click on the empty canvas, leaves no neuron selected.
@@ -114,7 +115,10 @@ canvas with the formulas under it and the side panel to its right.
 x and y are dark purple (lighter on the dark theme). The weight and bias lines alternate between two
 lengths, which keeps a box with many inputs narrow. Each neuron shows its name, its activation
 function, its inputs, its output, and its weights and bias as
-lines ending in a knob under the box. error = ŷ − y and loss = (ŷ − y)². Under the canvas the same numbers are worked out: S and the activation of each
+lines ending in a knob under the box. error = ŷ − y and loss = (ŷ − y)². Under the canvas, in small type, the same numbers are worked out, a group
+to a neuron and one to the outputs, side by side where they fit, the lines of a group aligned at "=";
+an output without a source has no lines, and with none wired there is no loss line. With several
+neurons the selected one's group is outlined like its box, and a click on a group selects its neuron: S and the activation of each
 neuron in chain order, then ŷ = a, error and loss. Sigmoid results have 3 decimals, loss 4, the rest 2.
 
 ### Graphs
@@ -146,7 +150,10 @@ under the graph, and a dot marks the current input.
 ### Fitting the window
 
 - The designer takes the whole window width. The canvas is 78% of the window's height; the network
-  graph beside it is 36% of the row, at least 360px, at most 68% of the window's height.
+  graph beside it is small: 18% of the row, at least 200px, at most 34% of the window's height, the
+  note under it left out. A click on it, or the button in its corner, enlarges it to twice that over
+  the page, nothing moving; a press anywhere else, Escape or the button shrinks it back. Dragging and
+  zooming work in both sizes.
 - Neurons never stay on top of each other: dropped or restored so, they are placed side by side.
 - A canvas too narrow for the x cells, the neurons and the output cells shows the drawing scaled
   down. When it would be below 80% beside the side panel, the panel moves under the canvas, centred.

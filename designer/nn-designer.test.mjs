@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  addInput as addBareInput, addNeuron as addBareNeuron, connect as connectBare, wireOutput, unwireOutput, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, inputs,
+  addInput as addBareInput, addNeuron as addBareNeuron, connect as connectBare, wireOutput, unwireOutput, createNetwork, createNode, disconnect, evaluate, finalNode, format, formula, formulaGroups, sides, inputs,
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
   MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
   patch,
@@ -529,7 +529,8 @@ test("by default nothing is linked: no input links, no output wire, no predictio
   assert.equal(evaluate(net, node).s, -1);
   assert.deepEqual(outcome(net), { yHat: null, error: null, loss: null });
   assert.deepEqual(networkValues(net).map(([, value]) => value), ["—", "1.0", "—", "—"]);
-  assert.deepEqual(lines(net).slice(-3), ["ŷ = —", "error = —", "loss = —"]);
+  assert.equal(lines(net).length, 2);
+  assert.doesNotMatch(lines(net).join(), /—|ŷ|loss/);
   assert.deepEqual(networkGraph(net, node).points, []);
 });
 
@@ -865,7 +866,8 @@ test("the loss adds up the squared errors of the wired outputs; an unwired one s
   wireOutput(net, second, 1);
   const own = evaluate(net, second).yHat;
   assert.equal(outcome(net).loss, (own + 1) ** 2);
-  assert.deepEqual(lines(net).slice(-5, -3), ["ŷ₁ = —", "error₁ = —"]);
+  assert.doesNotMatch(lines(net).join(), /ŷ₁|error₁|—/);
+  assert.ok(lines(net).some((l) => l.startsWith("ŷ₂ = ")));
   wireOutput(net, first, 0);
   const errors = [evaluate(net, first).yHat - 1, own + 1];
   assert.equal(outcome(net).loss, errors[0] ** 2 + errors[1] ** 2);
@@ -1077,4 +1079,28 @@ test("a weight or the bias dragged on the drawing steps by 0.1 within the slider
   assert.equal(tuned(2.9, 40, 3), 3);
   assert.equal(tuned(-4, -40, 5), -5);
   assert.equal(tuned(1.234, 0, 3), 1.234);
+});
+
+test("the working comes in a group to a neuron and one for the outputs, each line cut at its =", () => {
+  const net = createNetwork();
+  const [a] = [addNeuron(net), addNeuron(net)];
+  assert.deepEqual(formulaGroups(net).map((g) => g.length), [2, 2, 3]);
+  unwireOutput(net, 0);
+  assert.deepEqual(formulaGroups(net).map((g) => g.length), [2, 2]);
+  for (const line of formula(net)) {
+    const [left, right] = sides(line).map((side) => side.map((p) => p.text).join(""));
+    assert.match(left, /^[Sh][₁₂]$/);
+    assert.match(right, /^[=≈] /);
+  }
+  assert.ok(a);
+});
+
+test("the network graph has a button that enlarges it, after the graph itself", () => {
+  const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
+  assert.match(page, /data-graph="network">[\s\S]*?<svg viewBox="0 0 180 180"[\s\S]*?class="nn-enlarge" aria-expanded="false"/);
+});
+
+test("a weight knob gets no dashed box, unlike a place to connect to", () => {
+  const styles = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
+  assert.match(styles, /\.nn-tune rect\.nn-hit:hover \{ stroke: none; \}/);
 });

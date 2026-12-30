@@ -274,7 +274,19 @@ const targetName = (net, k) => `y${outputNumber(net, k)}`;
 
 // The lines under the drawing: sum and activation of each neuron in the order of the chain, then the
 // error and the loss. Each line is a list of pieces; the kind marks a weight, the bias or a neuron's output.
-export function formula(net) {
+// A line cut at its first "=" or "≈", so that the lines of a group can be set one under another there.
+export function sides(line) {
+  const at = line.findIndex((p) => /[=≈]/.test(p.text));
+  const { text, kind } = line[at];
+  const cut = text.search(/[=≈]/);
+  const part = (value) => (value ? [{ text: value, kind }] : []);
+  return [[...line.slice(0, at), ...part(text.slice(0, cut).trimEnd())], [...part(text.slice(cut)), ...line.slice(at + 1)]];
+}
+
+export const formula = (net) => formulaGroups(net).flat();
+
+// The working, group by group: each neuron, then the outputs that have a source with the loss.
+export function formulaGroups(net) {
   const piece = (text, kind) => ({ text, kind });
   const factor = (n, digits = 2) => (n < 0 ? `(${format(n, digits)})` : format(n, digits));
   const chain = inOrder(net);
@@ -297,7 +309,7 @@ export function formula(net) {
     const hat = piece(hatName(net, k), "yhat");
     const y = piece(targetName(net, k), "xy");
     const name = `error${outputNumber(net, k)}`;
-    if (!final) return { lines: [[hat, piece(" = —")], [piece(`${name} = —`)]] };
+    if (!final) return { lines: [] };
     const shown = resultText(final, error);
     return {
       final, hat, y, error,
@@ -316,7 +328,10 @@ export function formula(net) {
     const numbers = wired.map((o) => `${o.squared}²`).join(" + ");
     return [piece("loss = "), ...names, piece(` ${exact ? "=" : "≈"} ${numbers} = ${format(outcome(net).loss, 4)}`)];
   };
-  return [...steps, ...all.flatMap((o) => o.lines), wired.length ? sum() : [piece("loss = —")]];
+  const groups = [];
+  for (let i = 0; i < steps.length; i += 2) groups.push(steps.slice(i, i + 2));
+  if (wired.length) groups.push([...all.flatMap((o) => o.lines), sum()]);
+  return groups;
 }
 
 // What is kept across reloads: the data and the neurons; a link from a neuron is its index.
@@ -907,10 +922,12 @@ function summary(net, width) {
 
 // One line, like the other hints, so the canvas does not jump between the two clicks of a connection.
 // The side panel and the gap before it, and how small the drawing may get beside them.
-// The network's graph gets this share of the row, within these bounds and the window's height.
+// Enlarged, the network's graph gets this share of the row, within these bounds and the window's
+// height; small, as it stands beside the canvas, half of that.
 const PANEL_SHARE = 0.36;
 const PANEL_MIN = 360;
 const PANEL_HEIGHT = 0.68;
+const SMALL_MIN = 200;
 const PANEL_GAP = 28;
 const MIN_SCALE = 0.8;
 
@@ -965,7 +982,9 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   const work = canvas.closest(".nn-work");
   // The side panel goes below the canvas when beside it the drawing would be shrunk too far.
   const placePanel = () => {
-    const side = Math.max(PANEL_MIN, Math.min(work.clientWidth * PANEL_SHARE, window.innerHeight * PANEL_HEIGHT));
+    const big = Math.max(PANEL_MIN, Math.min(work.clientWidth * PANEL_SHARE, window.innerHeight * PANEL_HEIGHT));
+    const side = Math.max(SMALL_MIN, big / 2);
+    work.style.setProperty("--nn-big", `${Math.round(big)}px`);
     work.style.setProperty("--nn-panel", `${Math.round(side)}px`);
     work.classList.toggle("is-wide", work.clientWidth - side - PANEL_GAP < layoutWidth(net) * MIN_SCALE);
   };
@@ -1017,10 +1036,18 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
   }
 
   function renderResult(put = replace) {
-    put(result, ...formula(net).map((line) => {
-      const output = document.createElement("output");
-      output.append(...line.map(({ text, kind }) => (kind ? Object.assign(document.createElement("span"), { className: `nn-${kind}`, textContent: text }) : text)));
-      return output;
+    const side = (className, pieces) => element("span", { className }, ...pieces.map(({ text, kind }) => (kind ? element("span", { className: `nn-${kind}`, textContent: text }) : text)));
+    // The first groups are the neurons', in the order of the working; the selected one's is outlined,
+    // as its box is on the canvas.
+    const chain = inOrder(net);
+    put(result, ...formulaGroups(net).map((group, i) => {
+      const made = element("div", { className: "nn-eq" }, ...group.map((line) => {
+        const [left, right] = sides(line);
+        return element("output", {}, side("nn-lhs", left), side("nn-rhs", right));
+      }));
+      if (chain[i]) made.dataset.node = chain[i].id;
+      if (chain[i] && chain[i] === selected && chain.length > 1) made.classList.add("is-selected");
+      return made;
     }));
   }
 
@@ -1366,7 +1393,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     return true;
   }
   // A graph: drag to move it, wheel or pinch to zoom, double click or the button to go back.
-  function pannable(figure, name, current, set) {
+  function pannable(figure, name, current, set, clicked) {
     const graphArea = figure.querySelector("svg");
     const look = (next) => {
       set(next);
@@ -1389,17 +1416,21 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) };
     };
     let panning = false;
+    // A drag ends in a click too; only a press that stayed put counts as one.
+    let dragged = false;
+    graphArea.addEventListener("click", () => !dragged && clicked?.());
     graphArea.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || pointers.size > 1) return;
       event.preventDefault();
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      dragged = pointers.size > 1;
     });
     graphArea.addEventListener("pointermove", (event) => {
       const last = pointers.get(event.pointerId);
       if (!last) return;
       // A small shake is still a click on a mark.
       if (!panning && pointers.size === 1 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 4) return;
-      panning = true;
+      panning = dragged = true;
       if (!graphArea.hasPointerCapture(event.pointerId)) graphArea.setPointerCapture(event.pointerId);
       const before = middle();
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -1424,7 +1455,26 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     figure.querySelector(".nn-home").addEventListener("click", () => look(HOME_VIEW));
   }
   pannable(popup.querySelector("[data-graph=neuron]"), "neuron", () => view, (next) => (view = next));
-  pannable(panel.querySelector("[data-graph=network]"), "network", () => networkView, (next) => (networkView = next));
+  // The network's graph is small beside the canvas and can be enlarged over the page.
+  const networkFigure = panel.querySelector("[data-graph=network]");
+  const enlarge = networkFigure.querySelector(".nn-enlarge");
+  const expand = (on) => {
+    if (on === networkFigure.classList.contains("is-expanded")) return;
+    // Its place is held, so that nothing on the page moves.
+    panel.style.minHeight = on ? `${panel.offsetHeight}px` : "";
+    networkFigure.classList.toggle("is-expanded", on);
+    enlarge.setAttribute("aria-expanded", on);
+    enlarge.title = enlarge.ariaLabel = on ? "Shrink graph" : "Enlarge graph";
+    if (on) networkFigure.scrollIntoView({ block: "nearest" });
+  };
+  enlarge.addEventListener("click", () => expand(!networkFigure.classList.contains("is-expanded")));
+  document.addEventListener("pointerdown", (event) => {
+    if (!networkFigure.contains(event.target)) expand(false);
+  }, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") expand(false);
+  });
+  pannable(networkFigure, "network", () => networkView, (next) => (networkView = next), () => expand(true));
   popup.addEventListener("click", (event) => pickRow(event.target));
   popup.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && pickRow(event.target, true)) event.preventDefault();
@@ -1474,7 +1524,16 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     table.hidden = !table.hidden;
     render();
   });
+  result.addEventListener("click", (event) => {
+    const id = event.target.closest("[data-node]")?.dataset.node;
+    const node = net.nodes.find((n) => n.id === id);
+    if (!node || node === selected) return;
+    selected = node;
+    pending = picked = null;
+    render();
+  });
   canvas.addEventListener("keydown", (event) => {
+    canvas.classList.remove("is-pointed");
     const side = event.target.closest("[data-gear]")?.dataset.gear;
     if (side && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
@@ -1659,6 +1718,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       const { target, prop, limit } = parameters(net, node).find((p) => p.key === key);
       gesture = { type: "tune", node, key, limit, value: target[prop], x: event.clientX, pointerId: event.pointerId, start: pointOf(event), moved: false };
       canvas.classList.add("is-tuning");
+      // The focus taken by a press is not shown; a key brings the cue back.
+      canvas.classList.add("is-pointed");
       canvas.setPointerCapture(event.pointerId);
       tuneAt(node, key).focus({ preventScroll: true });
     } else if (group) {

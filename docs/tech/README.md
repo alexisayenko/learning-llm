@@ -35,7 +35,7 @@ Don't pre-create — extract on first real entry. See
 
 | Environment | What | How it is deployed | Secrets |
 | --- | --- | --- | --- |
-| <https://ai.isayenko.net> (and the `llm.isayenko.net` redirect) | index page, [ontology](../../ontology/README.md), [journal](../journal/README.md), [designer](../designer/ui-ux.md); Cloudflare Worker `learning-llm` | by hand from `main` ([`ci-cd.md`](ci-cd.md#deploy-this-project)); the GitHub workflow is held ([cutover state](ci-cd.md#cutover-state)) | local Cloudflare token; repo secret `CLOUDFLARE_API_TOKEN` not yet added |
+| <https://ai.isayenko.net> (and the `llm.isayenko.net` redirect) | index page, [ontology](../../ontology/README.md), [journal](../journal/README.md), [designer](../designer/ui-ux.md); Cloudflare Worker `learning-llm` | by hand from `main` ([`ci-cd.md`](ci-cd.md#deploy-this-project)); no deploy workflow | local Cloudflare token |
 
 ## Known gaps
 

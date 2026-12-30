@@ -68,8 +68,8 @@ Worker with static files:
 `npm run build` in `site/` writes `site/dist/` (needs Node and
 `pip install -r ../ontology/requirements.txt`). `llm.isayenko.net`
 redirects to `/llm/` ([`site/worker.js`](site/worker.js)). The site has
-been live since 2026-12-30. Deploy from `main` only, for now by hand (the
-GitHub workflow is held):
+been live since 2026-12-30. Deploy from `main` only, by hand; there is
+no deploy workflow:
 [docs/tech/ci-cd.md](docs/tech/ci-cd.md#deploy-this-project).
 
 The designer has tests (`npm test` in `site/`); the LLM code has

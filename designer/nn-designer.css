@@ -315,6 +315,7 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-stub path.nn-hit { stroke-width: 18; }
 .nn-data-block [data-column] { cursor: grab; touch-action: none; }
 .nn-target.is-pending { cursor: pointer; }
+.nn-data-block .is-pending .nn-cell,
 .nn-target.is-pending .nn-cell { stroke-dasharray: 3 3; stroke-width: 2.5; }
 /* A neuron's popup: its name on top, f and the numbers beside its graph, one column where narrow. */
 .nn-neuron {

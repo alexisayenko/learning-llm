@@ -41,7 +41,8 @@ canvas with the formulas under it and the side panel to its right.
   **+** that puts a new input there; values, weights, links and labels of the later columns move on.
   It is also reached by **Tab**, and on touch screens it comes with the selected column.
 - A click on an x header selects the whole column, and only then is its red trash can shown.
-- A small **+** in the gutter, under the last row number, adds a row (a copy of the selected one). The × in the top right corner
+- A small **+** in the gutter, under the last row number, adds a row (a copy of the selected one). y columns are added, labelled
+  and removed like x columns, by the + on the lines of the y group and the trash of a selected column. The × in the top right corner
   closes the window.
 - Text in the table is not selected by dragging over it; the cell being edited selects as usual.
 - The selected row feeds the diagram, and its y is compared with ŷ.
@@ -49,6 +50,11 @@ canvas with the formulas under it and the side panel to its right.
 ### Outputs
 
 - A neuron's output is always called h (h₁, h₂ with two), its activation function a[·].
+- There are 1 to 10 outputs, a y column each. At the right edge stands a row of cells per output, ŷ
+  (orange) and y (purple), numbered when there are several. A neuron gives at most one ŷ and a ŷ
+  takes one neuron, so two neurons can stand side by side as two outputs. An unwired ŷ and its error
+  show a dash; the loss adds up the squared errors of the wired ones. The corner of the canvas keeps
+  the error only when there is one output.
 - At the right edge are the cells ŷ (orange) and y (purple). No output is wired at first: click an
   h and then ŷ, or drag from h to ŷ. Clicking the wire removes it; wiring another neuron moves it.
 - With no output wired, ŷ, error and loss show a dash, the network graph is empty and the hint says
@@ -62,9 +68,10 @@ canvas with the formulas under it and the side panel to its right.
 - There are 1 to 10 x columns, added and removed in the table for all neurons at once; a new
   column has x = 1, w = 0.5.
 - Nothing is linked at first. An unconnected input is a short stub at the neuron's edge, labelled
-  xᵢ = 0: it gives the neuron 0, whatever the data say, and its weight is kept. Connect it by a click
-  on the stub, or by dragging between the x cell and the stub or the neuron (xᵢ goes to input xᵢ
-  only). A click on a link removes it. An unwired output is a short stub too.
+  0: it gives the neuron 0, whatever the data say, and its weight is kept. Any x goes to any input,
+  one source per input, and the same x may feed several: drag an x cell to an input, or click the
+  cell and then the input. A click on a stub, or a drop on the neuron's box, takes the x of the
+  input's own number. A link is labelled with its source. A click on a link removes it. An unwired output is a short stub too.
   **Connect all** and **Remove input links** do all the inputs; the link between neurons is not an
   input link and stays.
 - A neuron has one output.

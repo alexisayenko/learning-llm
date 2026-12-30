@@ -37,6 +37,13 @@ _Understanding Deep Learning_ (the owner's choice, 2026-12-30). The network's ou
 a ŷ cell, fed by the h wired to the network output, and a y cell
 with the target. y and ŷ belong to the network, not to a neuron.
 
+### Several outputs
+
+_2026-12-30, the owner's choice._ The data may hold several target columns y1…ym, each with its own
+ŷ. A neuron's h can be wired to one ŷ and a ŷ takes one neuron; the two neurons either stand in
+parallel or in series. The loss is the sum of the squared errors of the wired outputs. The saved state
+holds the targets and wires as lists and still reads the earlier single values.
+
 ### Colour says where a number comes from
 
 Data (x, y) is dark purple, a lighter purple on the dark

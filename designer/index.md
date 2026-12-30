@@ -15,6 +15,8 @@ styles: [nn-designer.css]
 <div id="nn-designer" role="tabpanel" aria-labelledby="nn-tab-designer">
 <details class="nn-info">
   <summary>Model of a neuron</summary>
+  <p class="nn-lead">“Neuron” and “unit” are synonyms.</p>
+  <p class="nn-lead">A hidden neuron (hidden unit) sits in an inner layer: its h goes to other neurons, not straight to the output, so the data table has no column for it.</p>
   <svg viewBox="0 0 680 384" role="img" aria-label="General model of a neuron: inputs x1 to xn on the left, weights w1 to wn and bias b below, output h on the right; the prediction ŷ and the target y of the network">
     <path class="nn-wire" d="M28 70H140m-11 -5l11 5l-11 5M28 122H140m-11 -5l11 5l-11 5M28 218H140m-11 -5l11 5l-11 5"/>
     <path class="nn-wire nn-yhat" d="M540 140h112m-11 -5l11 5l-11 5"/>
@@ -52,26 +54,26 @@ styles: [nn-designer.css]
     <section>
       <h3>Symbols</h3>
       <dl>
-        <dd class="nn-note">“Neuron” and “unit” are synonyms.</dd>
-        <dt class="nn-xy">x₁ … xₙ</dt><dd>Inputs: the numbers the neuron receives. n is how many there are.</dd>
-        <dt class="nn-w">w₁ … wₙ</dt><dd>Weights, one per input: how strongly that input counts. A positive weight raises S, a negative one lowers it, zero ignores the input.</dd>
-        <dt class="nn-b">b</dt><dd>Bias: a number added whatever the inputs are. It shifts the point where the neuron starts to respond.</dd>
-        <dt>S</dt><dd>Weighted sum: each input times its weight (i runs from 1 to n), all added up, plus <span class="nn-b">b</span>.</dd>
-        <dt>a[·]</dt><dd>Activation function: turns S into <span class="nn-yhat">h</span> = a[S].</dd>
-        <dt class="nn-yhat">h</dt><dd>Activation, the output of a neuron (a hidden unit); the last neuron's <span class="nn-yhat">h</span> is called <span class="nn-yhat">ŷ</span> (prediction).</dd>
-        <dt class="nn-yhat">ŷ</dt><dd>Prediction, read y-hat.</dd>
-        <dt class="nn-xy">y</dt><dd>Target, or label: the expected answer.</dd>
+        <dt class="nn-xy">x₁ … xₙ</dt><dd>Inputs: the known facts about an example, from which the neuron works out its answer; n is how many there are.</dd>
+        <dt class="nn-w">w₁ … wₙ</dt><dd>Weights, one per input: they set how much, and which way, each input counts (positive raises S, negative lowers it, zero ignores it).</dd>
+        <dt class="nn-b">b</dt><dd>Bias: shifts the point where the neuron starts to respond, whatever the inputs are.</dd>
+        <dt>S</dt><dd>Weighted sum: gathers all the inputs into one number (each times its weight, i from 1 to n, plus <span class="nn-b">b</span>) for a[·] to work on.</dd>
+        <dt>a[·]</dt><dd>Activation function: adds nonlinearity, so that the line can bend; without it a chain of neurons of any length collapses into one straight line.</dd>
+        <dt class="nn-yhat">h</dt><dd>The neuron's answer, <span class="nn-yhat">h</span> = a[S]: what it passes on, to another neuron or out as <span class="nn-yhat">ŷ</span>.</dd>
+        <dt class="nn-yhat">ŷ</dt><dd>Prediction, read y-hat: the answer the whole network is built to give.</dd>
+        <dt class="nn-xy">y</dt><dd>Target, or label: the right answer, there to judge <span class="nn-yhat">ŷ</span> against.</dd>
         <dd class="nn-note"><span class="nn-yhat">ŷ</span> and y belong to the whole network, not to one neuron.</dd>
-        <dt>error</dt><dd><span class="nn-yhat">ŷ</span> − y: how far off, and which way.</dd>
-        <dt>loss</dt><dd>(<span class="nn-yhat">ŷ</span> − y)²: the error squared.</dd>
+        <dd class="nn-note">A network can have several outputs, <span class="nn-yhat">ŷ₁ … ŷₘ</span>, each with its own target y₁ … yₘ.</dd>
+        <dt>error</dt><dd><span class="nn-yhat">ŷ</span> − y: shows how far off the prediction is, and which way.</dd>
+        <dt>loss</dt><dd>(<span class="nn-yhat">ŷ</span> − y)², added up over the outputs: one number for how wrong the network is, which training tries to make small.</dd>
       </dl>
     </section>
     <section>
       <h3>Three kinds of numbers</h3>
       <dl class="nn-stacked">
-        <dt>Data</dt><dd>x₁ … xₙ and the target y. An example and its expected answer; training examples during training. They are given, not fitted.</dd>
-        <dt>Hyperparameters</dt><dd>The activation function a[·]. Chosen by you, before training.</dd>
-        <dt>Parameters</dt><dd><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>. Fitted during training, updated once per iteration. Each is drawn as a line ending in a knob.</dd>
+        <dt>Data</dt><dd>The examples the network learns from: inputs x₁ … xₙ and targets y₁ … yₘ, given and never fitted.</dd>
+        <dt>Hyperparameters</dt><dd>Your choices about what kind of function the network can be, such as a[·], made before training.</dd>
+        <dt>Parameters</dt><dd><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>: the numbers training adjusts, once per iteration, so that the predictions come close to the targets. Each is drawn as a line ending in a knob.</dd>
       </dl>
     </section>
     <section>
@@ -118,7 +120,7 @@ styles: [nn-designer.css]
           <div class="nn-neuron-values">
             <fieldset class="nn-group nn-hyper">
               <legend>Hyperparameters</legend>
-              <p>The activation function a[·], chosen before training.</p>
+              <p>The activation function a[·] adds nonlinearity, so that the line can bend; chosen before training.</p>
               <div class="nn-row nn-choice">
                 <label for="nn-f">a[·]</label>
                 <select id="nn-f">
@@ -131,7 +133,7 @@ styles: [nn-designer.css]
             </fieldset>
             <fieldset class="nn-group nn-learned">
               <legend>Parameters</legend>
-              <p>Fitted during training.</p>
+              <p>Adjusted in training, so that ŷ comes close to y.</p>
               <div class="nn-learned-rows"></div>
             </fieldset>
           </div>
@@ -183,6 +185,10 @@ styles: [nn-designer.css]
 <section>
   <h2>Neuron</h2>
   <p>A neuron with one input is a composition of a linear function (a straight line on a plane) and a function that adds nonlinearity. That second function is called the neuron's activation function, written a[·]; the neuron's output is h = a[S].</p>
+</section>
+<section>
+  <h2>Several outputs</h2>
+  <p>A network may answer with several numbers at once, ŷ₁ … ŷₘ, each compared with its own target. The loss adds up their squared errors.</p>
 </section>
 </div>
 

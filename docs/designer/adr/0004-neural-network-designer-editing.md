@@ -20,16 +20,25 @@ The owner's decision: the user makes every link, from x to an input and from an 
 output wired there is no prediction, error or loss, and nothing to train on. A state saved before the
 output wire was stored keeps the links it showed.
 
-### Input k of every neuron takes x_k
+### One input per x column
 
-Every neuron has one input per x column. A link from another neuron replaces the x on the input it
-enters. A neuron has one output, which may feed several neurons (with two neurons there is only one
+Every neuron has one input per x column; what each takes is below. A link from another neuron replaces
+the x on the input it enters. A neuron has one output, which may feed several neurons (with two neurons there is only one
 to feed). Built as proposed, not yet confirmed by the owner: the selected row feeds the diagram.
+
+### Any x goes to any input
+
+The owner's choice (2026-12-30): an input is a slot with its own weight, and takes any x or the other
+neuron's h, one at a time; several inputs may take the same x. **Connect all** gives each free input
+the x of its own number. A neuron's graph moves every input of that neuron that takes its first
+input's x. There is still one slot per x column: adding or removing a column adds or removes the slot
+at that place, and inputs elsewhere that took a removed x are unlinked. A saved state without the
+columns loads with each input on its own.
 
 ### An unlinked input is 0 and is drawn as a stub
 
 It adds nothing to the sum, and its weight gets no gradient in training later; the weight is kept and
-returns with the link. It is a short stub labelled xᵢ = 0. No faint or dashed line stands for a link
+returns with the link. It is a short stub labelled 0. No faint or dashed line stands for a link
 that is not there; an unwired output is a stub too.
 
 ### Data is edited in one table

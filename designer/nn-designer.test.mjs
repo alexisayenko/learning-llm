@@ -6,6 +6,9 @@ import {
   inputValue, moveNode, networkValues, nodeSize, outcome, outputName, parameters, removeInput, removeNeuron,
   MAX_INPUTS, MAX_NEURONS, TAIL_LENGTH, NODE_LEFT, OUTPUT_ROOM, serialize, restore, addRow, removeRow, currentRow, linkAll, unlinkAll, toggleLink, mountTabs, neuronGraph, networkGraph, GRAPH_LIMIT,
   patch,
+  feed,
+  outputPath,
+  addOutput, removeOutput, outputs, outputOutcome, MAX_OUTPUTS,
   dataBlock,
   clampView, zoomView, HOME_VIEW, MIN_HALF, MAX_HALF, MAX_PAN,
   nextCell, parseCell, labelOf, setLabel, MAX_LABEL, nameOf, MAX_NAME, NAME_ROOM, arrange, fit, layoutWidth, overlapping, settle,
@@ -157,8 +160,8 @@ test("the target is data set by hand, and a negative one is bracketed in the err
   const net = createNetwork();
   const node = addNeuron(net);
   const target = parameters(net, node).find((p) => p.key === "y");
-  assert.deepEqual([target.prop, Boolean(target.learned), currentRow(net)[target.prop]], ["y", false, 1]);
-  currentRow(net).y = -1;
+  assert.deepEqual([target.prop, Boolean(target.learned), currentRow(net).y[target.prop]], [0, false, 1]);
+  currentRow(net).y = [-1];
   assert.equal(lines(net)[3], "error = ŷ − y = 1.5 − (−1.0) = 2.5");
 });
 
@@ -249,7 +252,7 @@ test("every neuron's output is an h, numbered when there are two; ŷ is the last
 test("the corner of the canvas names the prediction, the target, the error and the loss", () => {
   const net = createNetwork();
   addNeuron(net);
-  currentRow(net).y = 2;
+  currentRow(net).y = [2];
   assert.deepEqual(networkValues(net).map(([name, value]) => `${name} = ${value}`),
     ["ŷ (prediction) = 1.5", "y (target) = 2.0", "error = −0.5", "loss = 0.25"]);
 });
@@ -340,7 +343,7 @@ test("clicking a tab shows its panel and hides the other", () => {
 test("the theory is a list of sections numbered by CSS", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const theory = page.slice(page.indexOf('<div id="nn-theory"'), page.indexOf("<script"));
-  assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency", "Approximation", "Neuron"]);
+  assert.deepEqual([...theory.matchAll(/<section>\s*<h2>([^<]+)<\/h2>/g)].map((m) => m[1]), ["Function", "Linear dependency", "Approximation", "Neuron", "Several outputs"]);
   const css = readFileSync(new URL("../web/assets/nn-designer.css", import.meta.url), "utf8");
   assert.match(css, /counter-increment: nn-section/);
   assert.match(css, /content: counter\(nn-section\)/);
@@ -352,7 +355,7 @@ test("the theory points say one output per input, equal steps, and approximation
   assert.match(theory, /Each input gets exactly one output\./);
   assert.match(theory, /<h2>Linear dependency<\/h2>\s*<p>The simplest relationship is the linear one: equal steps in x give equal steps in y\.<\/p>\s*<\/section>/);
   assert.match(theory, /<section>\s*<h2>Approximation<\/h2>\s*<p>On a finite interval, any continuous function \(curve\) can be approximated as closely as you like by a chain of straight segments, a polygonal chain\.<\/p>\s*<\/section>/);
-  assert.match(theory, /<section>\s*<h2>Neuron<\/h2>\s*<p>A neuron with one input is a composition of a linear function \(a straight line on a plane\) and a function that adds nonlinearity\. That second function is called the neuron's activation function, written a\[·\]; the neuron's output is h = a\[S\]\.<\/p>\s*<\/section>\s*<\/div>/);
+  assert.match(theory, /<section>\s*<h2>Neuron<\/h2>\s*<p>A neuron with one input is a composition of a linear function \(a straight line on a plane\) and a function that adds nonlinearity\. That second function is called the neuron's activation function, written a\[·\]; the neuron's output is h = a\[S\]\.<\/p>\s*<\/section>\s*<section>\s*<h2>Several outputs<\/h2>/);
 });
 
 // Two ReLU neurons in series with one input each: w1 = 1, b1 = 0, w2 = −1, b2 = 2.
@@ -540,7 +543,7 @@ test("an output is wired to ŷ by hand, and unwired again", () => {
   assert.equal(finalNode(net), undefined);
   wireOutput(net, first);
   removeNeuron(net, first);
-  assert.equal(net.output, null);
+  assert.deepEqual(net.wired, [null]);
 });
 
 test("a state saved before the output wire was stored keeps its links", () => {
@@ -651,14 +654,14 @@ test("a column can be given a label; it goes with its column and is kept", () =>
   assert.deepEqual(restore(JSON.stringify(serialize(net))).data.labels, net.data.labels);
   setLabel(net, 0, "  ");
   assert.equal(labelOf(net, 0), "");
-  assert.deepEqual(createNetwork().data.labels, { x: ["", ""], y: "" });
+  assert.deepEqual(createNetwork().data.labels, { x: ["", ""], y: [""] });
 });
 
 test("a state without labels, or with unreadable ones, loads with them empty", () => {
   const saved = serialize(createNetwork());
   for (const labels of [undefined, null, 7, { x: [1, {}], y: [] }]) {
     const net = restore(JSON.stringify({ ...saved, data: { ...saved.data, labels } }));
-    assert.deepEqual(net.data.labels, { x: ["", ""], y: "" });
+    assert.deepEqual(net.data.labels, { x: ["", ""], y: [""] });
   }
 });
 
@@ -817,4 +820,162 @@ test("the neuron's graph is worked out for the range in sight", () => {
   const graph = neuronGraph(net, node, 1, { x: 20, y: 0, half: 10 });
   assert.deepEqual([graph.points[0][0], graph.points.at(-1)[0]], [10, 30]);
   assert.deepEqual(graph.rows ?? [], []);
+});
+
+const two = () => {
+  const net = createNetwork();
+  const first = addBareNeuron(net);
+  const second = addBareNeuron(net);
+  addOutput(net);
+  linkAll(net);
+  currentRow(net).y = [1, -1];
+  return { net, first, second };
+};
+
+test("y columns are added and removed, between one and ten, with their targets and labels", () => {
+  const net = createNetwork();
+  for (let i = 0; i < 20; i++) addOutput(net);
+  assert.equal(outputs(net), MAX_OUTPUTS);
+  assert.ok(net.data.rows.every((row) => row.y.length === MAX_OUTPUTS));
+  setLabel(net, 2 + 9, "last");
+  setLabel(net, 2, "price");
+  addOutput(net);
+  removeOutput(net, 0);
+  assert.equal(labelOf(net, 2 + 8), "last");
+  for (let i = 0; i < 20; i++) removeOutput(net);
+  assert.equal(outputs(net), 1);
+  assert.deepEqual([net.wired, net.data.labels.y], [[null], [""]]);
+});
+
+test("each ŷ takes one neuron and each neuron gives one ŷ", () => {
+  const { net, first, second } = two();
+  wireOutput(net, first, 0);
+  wireOutput(net, second, 1);
+  assert.deepEqual(net.wired, [first.id, second.id]);
+  wireOutput(net, first, 1);
+  assert.deepEqual(net.wired, [null, first.id]);
+  removeNeuron(net, first);
+  assert.deepEqual(net.wired, [null, null]);
+});
+
+test("the loss adds up the squared errors of the wired outputs; an unwired one shows a dash", () => {
+  const { net, first, second } = two();
+  assert.equal(outcome(net).loss, null);
+  wireOutput(net, second, 1);
+  const own = evaluate(net, second).yHat;
+  assert.equal(outcome(net).loss, (own + 1) ** 2);
+  assert.deepEqual(lines(net).slice(-5, -3), ["ŷ₁ = —", "error₁ = —"]);
+  wireOutput(net, first, 0);
+  const errors = [evaluate(net, first).yHat - 1, own + 1];
+  assert.equal(outcome(net).loss, errors[0] ** 2 + errors[1] ** 2);
+  assert.match(lines(net).at(-1), /^loss = \(ŷ₁ − y₁\)² \+ \(ŷ₂ − y₂\)² [=≈] /);
+});
+
+test("the loss changes with a weight as the chain rule over both outputs says", () => {
+  const { net, first, second } = two();
+  for (const node of [first, second]) node.activation = "sigmoid";
+  wireOutput(net, first, 0);
+  wireOutput(net, second, 1);
+  connectBare(net, first, inputs(second)[0]);
+  const port = inputs(first)[1];
+  const slope = (node) => { const h = evaluate(net, node).yHat; return h * (1 - h); };
+  const e1 = outputOutcome(net, 0).error;
+  const e2 = outputOutcome(net, 1).error;
+  const dh1 = slope(first) * inputValue(net, port);
+  const expected = 2 * e1 * dh1 + 2 * e2 * slope(second) * inputs(second)[0].weight * dh1;
+  const at = (w) => { port.weight = w; return outcome(net).loss; };
+  const w = port.weight;
+  const measured = (at(w + 1e-6) - at(w - 1e-6)) / 2e-6;
+  assert.ok(Math.abs(measured - expected) < 1e-6, `${measured} ${expected}`);
+});
+
+test("the network graph shows the output the selected neuron gives, else the first wired", () => {
+  const { net, first, second } = two();
+  wireOutput(net, second, 1);
+  assert.equal(networkGraph(net, second).yName, "ŷ₂");
+  assert.equal(networkGraph(net, first).yName, "ŷ₂");
+  wireOutput(net, first, 0);
+  assert.deepEqual([networkGraph(net, first).yName, networkGraph(net, second).yName], ["ŷ₁", "ŷ₂"]);
+});
+
+test("several outputs survive a reload, and a state saved with one y still loads", () => {
+  const { net, first, second } = two();
+  wireOutput(net, second, 0);
+  wireOutput(net, first, 1);
+  assert.deepEqual(serialize(restore(JSON.stringify(serialize(net)))), serialize(net));
+  const one = createNetwork();
+  const node = addNeuron(one);
+  const saved = serialize(one);
+  const old = { ...saved, output: 0, data: { ...saved.data, rows: saved.data.rows.map(({ x, y }) => ({ x, y: y[0] })), labels: { x: ["", ""], y: "price" } } };
+  const again = restore(JSON.stringify(old));
+  assert.deepEqual(again.data.rows.map((row) => row.y), [[1], [0], [0]]);
+  assert.deepEqual([again.data.labels.y, finalNode(again).activation], [["price"], node.activation]);
+  assert.equal(restore(JSON.stringify({ ...saved, output: [0, 0] })), null);
+});
+
+test("an output wire goes over a neuron standing in its way", () => {
+  const net = createNetwork();
+  const first = addBareNeuron(net);
+  const second = addBareNeuron(net);
+  Object.assign(first, { x: 200, y: 100 });
+  Object.assign(second, { x: 500, y: 100 });
+  const end = { x: 900, y: 200 };
+  assert.match(outputPath(net, first, end), /C[^C]* 72H638C/);
+  assert.doesNotMatch(outputPath(net, second, end), /H/);
+});
+
+test("any x goes to any input, the same one to several, and it is kept", () => {
+  const net = createNetwork();
+  const first = addBareNeuron(net);
+  const second = addBareNeuron(net);
+  const [a, b] = inputs(second);
+  connectBare(net, first, b);
+  feed(a, 1);
+  feed(inputs(first)[0], 1);
+  assert.equal(inputValue(net, a), currentRow(net).x[1]);
+  assert.equal(evaluate(net, second).s, a.weight * 1 + b.weight * evaluate(net, first).yHat + second.bias);
+  assert.equal(neuronGraph(net, second).xName, "x₂");
+  assert.deepEqual(serialize(restore(JSON.stringify(serialize(net)))), serialize(net));
+  linkAll(net);
+  assert.deepEqual([a.column, inputs(first)[1].column, b.from], [1, 1, first.id]);
+  feed(b, 0);
+  assert.equal(b.from, undefined);
+  unlinkAll(net);
+  assert.deepEqual([a.column, b.column], [0, 1]);
+});
+
+test("adding and removing columns keeps each input on its x", () => {
+  const net = createNetwork();
+  const node = addBareNeuron(net);
+  const [a, b] = inputs(node);
+  feed(a, 1);
+  feed(b, 1);
+  addBareInput(net, 0);
+  assert.deepEqual([a.column, b.column, inputs(node)[0].column, inputs(node)[0].cut], [2, 2, 0, true]);
+  removeInput(net, 2);
+  assert.deepEqual(inputs(node).map((p) => [p.column, Boolean(p.cut)]), [[0, true], [1, true]]);
+});
+
+test("a graph moves every input of the neuron that takes its x", () => {
+  const net = createNetwork();
+  const node = addBareNeuron(net);
+  const [a, b] = inputs(node);
+  node.activation = "none";
+  feed(a, 0);
+  feed(b, 0);
+  const graph = neuronGraph(net, node);
+  const at = (x) => graph.points.find(([value]) => value === x)[1];
+  assert.equal(at(1) - at(0), a.weight + b.weight);
+  assert.equal(graph.held, false);
+});
+
+test("a state saved before inputs could take any x loads with each on its own", () => {
+  const net = createNetwork();
+  const node = addNeuron(net);
+  const saved = serialize(net);
+  for (const port of saved.nodes[0].inputs) delete port.column;
+  assert.deepEqual(serialize(restore(JSON.stringify(saved))), serialize(net));
+  saved.nodes[0].inputs[0].column = 9;
+  assert.equal(restore(JSON.stringify(saved)), null);
+  assert.equal(inputs(node).length, 2);
 });

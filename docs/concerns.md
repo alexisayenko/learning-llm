@@ -49,8 +49,7 @@ database. A bounded goal — it closes when the last build step
 ships. Spans product (the concepts each step teaches) and tech
 (the C# / .NET implementation).
 
-- Lives in: the C# / .NET code (no folder yet — created by the
-  first build task), [`tasks/`](tasks/)
+- Lives in: the C# / .NET code (`llm/`), [`tasks/`](tasks/)
 - Source spec: [`product/README.md`](product/README.md) (concepts
   to cover), [`milestones.md`](milestones.md#planned) (build
   order)

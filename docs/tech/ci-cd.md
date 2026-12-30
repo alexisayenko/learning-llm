@@ -35,8 +35,25 @@ An entry with `wide: true` gets the class `wide` on its page: the
 table of contents is hidden, the text keeps its 44rem measure and
 a widget may use the full width, up to 1440px.
 Deploys run from `main` only and are made by hand; this project has
-no deploy workflow and no CI secret. From the repo root, with Node and
-`pip install -r ontology/requirements.txt`:
+no deploy workflow and no CI secret. It needs Node 22 or later and
+Python with `ontology/requirements.txt` installed.
+
+On the Windows machine `EECY-WS-13`, run it in a WSL bash shell
+(`wsl.exe -e bash -l`): Git Bash has no Node or MkDocs, and the
+default `node` in WSL does not start, so Node 22 goes first on
+`PATH`. MkDocs lives in the venv `~/.cache/ai-site-venv`; if it is
+gone, recreate it with `python3 -m venv` and `pip install -r`.
+The token file there holds the bare token, so it is read into the
+variable, not sourced:
+
+```sh
+cd /mnt/c/Alex/learning-llm
+export PATH="$HOME/.local/lib/node-v22.23.5-linux-x64/bin:$HOME/.cache/ai-site-venv/bin:$PATH"
+(cd site && npm ci && npm test && export CLOUDFLARE_API_TOKEN="$(tr -d '\r\n' < ~/.config/cloudflare/token.Edit-Cloudflare-Workers)" && npx -y wrangler@4.176.0 deploy)
+```
+
+On a machine with Node on `PATH` and a
+`~/.config/cloudflare/token.env` file, from the repo root:
 
 ```sh
 (cd site && npm ci && npm test && set -a && . ~/.config/cloudflare/token.env && set +a && npx -y wrangler@4.176.0 deploy)

@@ -57,7 +57,7 @@ styles: [nn-designer.css]
         <dt class="nn-xy">x₁ … xₙ</dt><dd>Inputs: the known facts about an example, from which the neuron works out its answer; n is how many there are.</dd>
         <dt class="nn-w">w₁ … wₙ</dt><dd>Weights, one per input: they set how much, and which way, each input counts (positive raises S, negative lowers it, zero ignores it).</dd>
         <dt class="nn-b">b</dt><dd>Bias: shifts the point where the neuron starts to respond, whatever the inputs are.</dd>
-        <dt>S</dt><dd>Weighted sum: gathers all the inputs into one number (each times its weight, i from 1 to n, plus <span class="nn-b">b</span>) for a[·] to work on.</dd>
+        <dt>S</dt><dd>S is the weighted sum of the inputs together with the bias <span class="nn-b">b</span>: it gathers all the inputs into one number.<br>S = Σ <span class="nn-w">wᵢ</span>·xᵢ + <span class="nn-b">b</span> (i = 1…n)</dd>
         <dt>a[·]</dt><dd>Activation function: adds nonlinearity, so that the line can bend; without it a chain of neurons of any length collapses into one straight line.</dd>
         <dt class="nn-yhat">h</dt><dd>The neuron's answer, <span class="nn-yhat">h</span> = a[S]: what it passes on, to another neuron or out as <span class="nn-yhat">ŷ</span>.</dd>
         <dt class="nn-yhat">ŷ</dt><dd>Prediction, read y-hat: the answer the whole network is built to give.</dd>

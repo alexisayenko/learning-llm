@@ -38,8 +38,8 @@ canvas with the formulas under it and the side panel to its right.
 - There is no "+" column. Pointing at the line between two x columns, or after the last, shows a
   **+** that puts a new input there; values, weights, links and labels of the later columns move on.
   It is also reached by **Tab**, and on touch screens it comes with the selected column.
-- A click on an x header selects the whole column, and only then is its **×** shown.
-- **+** under the table adds a row (a copy of the selected one). **×** beside a row number removes it;
+- A click on an x header selects the whole column, and only then is its red trash can shown.
+- A small **+** in the gutter, under the last row number, adds a row (a copy of the selected one). A red trash can beside a row number removes it;
   it shows on hover or keyboard focus, and always on touch screens. The × in the top right corner
   closes the window.
 - Text in the table is not selected by dragging over it; the cell being edited selects as usual.
@@ -81,10 +81,11 @@ canvas with the formulas under it and the side panel to its right.
 - Each neuron's name stands above its box: **neuron 1**, **neuron 2** unless renamed.
 - The selected neuron shows a gear (⚙) in its top right corner, with a larger hit area on touch
   screens. A click on the gear, a double click on the neuron, or Enter (or Space) on the focused
-  neuron opens a popup beside it, in three sections: **Metadata** (name, up to 20 characters, only a label), **Hyperparameters**
-  (f), then the graph **Selected neuron**, and **Parameters** (weights ±3 and bias ±5; sliders step by 0.1 and have − and + buttons). The
-  weight of an unconnected input is disabled. Changes show at once; a long popup scrolls inside.
-  The × in its corner, Escape or a press outside closes it.
+  neuron opens a popup beside it: on top the gear mark, the name (up to 20 characters, only a label)
+  and ×; below, **Hyperparameters** (f) and **Parameters** (weights ±3 and bias ±5; sliders step by
+  0.1 and have − and + buttons) with the graph **Selected neuron** to their right, under them where
+  narrow. The weight of an unconnected input is disabled. Changes show at once; it scrolls inside
+  only when the window is too low. The ×, Escape or a press outside closes it.
 
 ### Canvas and formulas
 

@@ -127,7 +127,7 @@ test("numbers use a real minus sign and never show a negative zero", () => {
 test("the neuron popup has metadata, hyperparameters and parameters; the data is left to its table", () => {
   const page = readFileSync(new URL("../web/lab/neural-network-designer.md", import.meta.url), "utf8");
   const groups = page.split("<fieldset").slice(1);
-  assert.deepEqual(groups.map((g) => g.match(/<legend>([^<]*)/)[1]), ["Metadata", "Hyperparameters", "Parameters"]);
+  assert.deepEqual(groups.map((g) => g.match(/<legend[^>]*>([^<]*)/)[1]), ["Metadata", "Hyperparameters", "Parameters"]);
   assert.deepEqual(groups.map((g) => ["nn-f", "nn-learned-rows"].filter((c) => g.includes(c))), [[], ["nn-f"], ["nn-learned-rows"]]);
   assert.doesNotMatch(page, /data-input|nn-data-rows/);
   assert.match(page, /<button type="button" id="nn-data-open">Data table<\/button>/);

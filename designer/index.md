@@ -104,40 +104,44 @@ styles: [nn-designer.css]
     <div class="nn-stage">
       <svg id="nn-canvas" class="nn-canvas" role="group" aria-label="Network canvas"></svg>
       <div id="nn-neuron" class="nn-neuron" role="dialog" aria-label="Neuron settings" hidden>
-        <button type="button" class="nn-close" data-neuron="close" aria-label="Close" title="Close">×</button>
-        <fieldset class="nn-group nn-meta">
-          <legend>Metadata</legend>
-          <p>A name for you to tell the neuron by; the calculation does not use it.</p>
-          <div class="nn-row nn-choice">
-            <label for="nn-name">Name</label>
-            <input type="text" id="nn-name" maxlength="20" autocomplete="off">
-          </div>
-        </fieldset>
-        <fieldset class="nn-group nn-hyper">
-          <legend>Hyperparameters</legend>
-          <p>The activation function f: chosen by you, before training.</p>
-          <div class="nn-row nn-choice">
-            <label for="nn-f">f</label>
-            <select id="nn-f">
-              <option value="none">None: keep S as it is</option>
-              <option value="relu">ReLU: replace negative with zero</option>
-              <option value="sigmoid">Sigmoid: squash any number into 0…1</option>
-              <option value="step">Step *: 0 or 1</option>
-            </select>
-          </div>
-        </fieldset>
-        <div class="nn-graphs">
-          <figure data-graph="neuron">
-            <figcaption>Selected neuron<span data-number></span></figcaption>
-            <svg viewBox="0 0 180 180" role="img" aria-label="Output of the selected neuron against its first input"></svg>
-            <p></p>
-          </figure>
+        <div class="nn-neuron-head">
+          <span class="nn-neuron-mark" aria-hidden="true">⚙︎</span>
+          <fieldset class="nn-meta">
+            <legend class="nn-hidden">Metadata</legend>
+            <label class="nn-hidden" for="nn-name">Name</label>
+            <input type="text" id="nn-name" maxlength="20" autocomplete="off" title="A name to tell the neuron by; the calculation does not use it.">
+          </fieldset>
+          <button type="button" class="nn-close" data-neuron="close" aria-label="Close" title="Close">×</button>
         </div>
-        <fieldset class="nn-group nn-learned">
-          <legend>Parameters</legend>
-          <p><span class="nn-w">w₁ … wₙ</span> and <span class="nn-b">b</span>: fitted during training, updated once per iteration.</p>
-          <div class="nn-learned-rows"></div>
-        </fieldset>
+        <div class="nn-neuron-body">
+          <div class="nn-neuron-values">
+            <fieldset class="nn-group nn-hyper">
+              <legend>Hyperparameters</legend>
+              <p>The activation function f, chosen before training.</p>
+              <div class="nn-row nn-choice">
+                <label for="nn-f">f</label>
+                <select id="nn-f">
+                  <option value="none">None: keep S as it is</option>
+                  <option value="relu">ReLU: replace negative with zero</option>
+                  <option value="sigmoid">Sigmoid: squash any number into 0…1</option>
+                  <option value="step">Step *: 0 or 1</option>
+                </select>
+              </div>
+            </fieldset>
+            <fieldset class="nn-group nn-learned">
+              <legend>Parameters</legend>
+              <p>Fitted during training.</p>
+              <div class="nn-learned-rows"></div>
+            </fieldset>
+          </div>
+          <div class="nn-graphs">
+            <figure data-graph="neuron">
+              <figcaption>Selected neuron<span data-number></span></figcaption>
+              <svg viewBox="0 0 180 180" role="img" aria-label="Output of the selected neuron against its first input"></svg>
+              <p></p>
+            </figure>
+          </div>
+        </div>
       </div>
       <div id="nn-table" class="nn-table" hidden>
         <button type="button" class="nn-close" data-table="close" aria-label="Close" title="Close">×</button>

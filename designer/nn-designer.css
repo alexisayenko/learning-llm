@@ -297,22 +297,44 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-data-block [data-column] { cursor: pointer; touch-action: none; }
 .nn-target.is-pending { cursor: pointer; }
 .nn-target.is-pending .nn-cell { stroke-dasharray: 3 3; stroke-width: 2.5; }
+/* A neuron's popup: its name on top, f and the numbers beside its graph, one column where narrow. */
 .nn-neuron {
   position: absolute;
   z-index: 1;
-  width: 320px;
+  width: 590px;
   max-width: calc(100% - 8px);
-  max-height: min(620px, calc(100dvh - 16px));
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
   overflow: auto;
   overscroll-behavior: contain;
   box-sizing: border-box;
-  padding: 8px 12px 0;
+  padding: 8px 12px 10px;
 }
 .nn-neuron[hidden] { display: none; }
-.nn-neuron .nn-group { clear: both; }
-.nn-neuron .nn-meta { clear: none; margin-right: 34px; }
-.nn-neuron .nn-graphs { grid-template-columns: minmax(0, 220px); justify-content: center; }
-.nn-neuron input[type="text"] { flex: 1; min-width: 0; min-height: 30px; padding: 0 8px; font: inherit; font-size: 0.85rem; color: var(--fg); background: var(--bg); border: 1px solid var(--rule); }
+.nn-neuron-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.nn-neuron-mark { color: var(--muted); font-size: 1.2rem; }
+.nn-neuron .nn-meta { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.nn-neuron input[type="text"] { width: 100%; max-width: 18em; box-sizing: border-box; min-height: 30px; padding: 0 8px; font: inherit; font-size: 0.95rem; font-weight: 500; color: var(--fg); background: var(--bg); border: 1px solid var(--rule); }
+.nn-neuron .nn-close { float: none; position: static; margin: 0 -6px 0 0; }
+.nn-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nn-neuron-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.nn-neuron-values { flex: 1 1 280px; min-width: 0; }
+.nn-neuron .nn-graphs { flex: 0 1 230px; grid-template-columns: minmax(0, 1fr); margin: 0 auto; }
+.nn-neuron .nn-group { margin: 0 0 6px; padding: 2px 0 0; border: 0; border-top: 1px solid var(--rule); }
+.nn-neuron .nn-group legend { padding: 0 6px 0 0; }
+.nn-neuron .nn-group p { margin: 0 0 4px; font-size: 0.72rem; }
+.nn-neuron .nn-row { margin-bottom: 2px; font-size: 0.88rem; }
+.nn-neuron .nn-row > label:first-child { flex: 0 0 1.2em; }
+.nn-neuron .nn-name { flex: 0 0 5.8em; }
+.nn-neuron .nn-row button { flex: 0 0 28px; min-height: 26px; }
+.nn-neuron .nn-row input[type="range"] { height: 26px; }
+.nn-neuron .nn-choice select { min-height: 30px; }
+@media (hover: none) {
+  .nn-neuron .nn-row button { flex-basis: 44px; min-height: 44px; }
+  .nn-neuron .nn-row input[type="range"],
+  .nn-neuron .nn-choice select,
+  .nn-neuron input[type="text"] { min-height: 44px; }
+}
 .nn-table {
   position: absolute;
   top: 8px;
@@ -389,11 +411,11 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-table button.nn-remove-one,
 .nn-table button.nn-add-one { font: inherit; background: transparent; border: 0; cursor: pointer; min-width: 26px; min-height: 30px; padding: 0 4px; color: var(--fg); }
 .nn-table tbody tr.is-selected th .nn-pick { color: var(--accent); font-weight: 700; }
-.nn-table button.nn-remove-one { color: var(--muted); min-width: 20px; opacity: 0; }
+.nn-table button.nn-remove-one { color: var(--accent); min-width: 20px; opacity: 0; }
 .nn-table tbody tr:hover .nn-remove-one,
 .nn-table th.is-col .nn-remove-column,
 .nn-table button.nn-remove-one:focus { opacity: 1; }
-.nn-table button.nn-remove-one:hover { color: var(--accent); }
+.nn-trash { width: 14px; height: 14px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .nn-table button.nn-remove-one:disabled { visibility: hidden; }
 .nn-table button.nn-add-one { color: var(--accent); border: 1px dashed var(--rule); }
 .nn-table button.nn-add-one:disabled { opacity: 0.35; cursor: default; }
@@ -404,6 +426,7 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 .nn-table button.nn-col { font: inherit; color: inherit; min-width: 30px; min-height: 30px; padding: 0 4px; background: transparent; border: 0; cursor: pointer; }
 /* Row numbers stand in a quiet gutter of their own, a gap away from the data. */
 .nn-table tbody th,
+.nn-table tfoot th,
 .nn-table .nn-corner { border: 0; padding: 0 10px 0 0; background: var(--bg); }
 .nn-table tbody th .nn-pick { color: var(--muted); font-size: 0.75rem; }
 .nn-table thead th { position: relative; }
@@ -431,7 +454,7 @@ path.nn-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events:
 /* Text is not selected by dragging over the table; the field being edited keeps its own selection. */
 .nn-table { -webkit-user-select: none; user-select: none; }
 .nn-table input { -webkit-user-select: text; user-select: text; }
-.nn-table button.nn-add-row { display: block; width: 100%; margin-top: 4px; }
+.nn-table button.nn-add-row { display: block; margin-top: 2px; }
 @media (hover: none) {
   .nn-table button.nn-remove-one { opacity: 1; }
   .nn-table td input { height: 44px; }

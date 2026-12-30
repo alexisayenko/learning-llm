@@ -470,6 +470,9 @@ function plot({ xName, yName, points, dot, own = [], part = [], marks = [] }) {
 const activationNames = { none: "none", relu: "ReLU", sigmoid: "Sigmoid", step: "Step *" };
 
 const HEAD = "m-9 -4l9 4l-9 4";
+// Removing a row or a column: a trash can, unlike any letter or the × that only closes.
+const trash = () => svgElement("svg", { class: "nn-trash", viewBox: "0 0 16 16", "aria-hidden": "true" },
+  svgElement("path", { d: "M2 4h12M6 4V2h4v2M3.5 4l1 10h7l1-10M6.5 7v4M9.5 7v4" }));
 // The longest pause, in milliseconds, between the presses of a double click.
 const DOUBLE_PRESS = 500;
 
@@ -898,7 +901,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
       if (c >= count) return element("th", { scope: "col", className: "nn-y" }, title);
       const pickColumn = button("nn-col", `Select column ${name}`, "", () => selectColumn(selectedColumn === c ? null : c));
       pickColumn.append(title);
-      const remove = button("nn-remove-one nn-remove-column", `Remove ${name}`, "×", () => reshape(() => removeInput(net, c), () => [-1, Math.min(c, columns(net) - 1)]));
+      const remove = button("nn-remove-one nn-remove-column", `Remove ${name}`, trash(), () => reshape(() => removeInput(net, c), () => [-1, Math.min(c, columns(net) - 1)]));
       remove.disabled = count <= 1;
       const head = element("th", { scope: "col" }, placed(pickColumn, -1, c), remove);
       // On the line after the column, a "+" that puts a new input there.
@@ -910,7 +913,7 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     });
     const rows = net.data.rows.map((row, r) => {
       const pick = button("nn-pick", `Use row ${r + 1}`, String(r + 1), () => selectRow(r));
-      const remove = button("nn-remove-one", `Remove row ${r + 1}`, "×", () => reshape(() => removeRow(net, r), () => [Math.min(r, net.data.rows.length - 1), -1]));
+      const remove = button("nn-remove-one", `Remove row ${r + 1}`, trash(), () => reshape(() => removeRow(net, r), () => [Math.min(r, net.data.rows.length - 1), -1]));
       remove.disabled = net.data.rows.length <= 1;
       const cells = names.map((name, c) => {
         const [target, prop, limit] = c < count ? [row.x, c, 5] : [row, "y", 10];
@@ -938,8 +941,8 @@ export function mount({ canvas, result, hint, addButton, removeButton, linkButto
     tableBody.replaceChildren(
       element("table", {}, element("thead", {},
         element("tr", { className: "nn-labels" }, element("td", {}), ...labels),
-        element("tr", {}, element("td", { className: "nn-corner" }), ...heads)), element("tbody", {}, ...rows)),
-      addOne,
+        element("tr", {}, element("td", { className: "nn-corner" }), ...heads)), element("tbody", {}, ...rows),
+        element("tfoot", {}, element("tr", {}, element("th", {}, addOne)))),
     );
   }
 
